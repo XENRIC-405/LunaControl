@@ -6,7 +6,20 @@ A lightweight native Windows control panel for the **Lenovo Legion Go (first
 generation)** — a single-exe alternative to Legion Space and GoTweaks.
 English UI by default, Russian switchable in Appearance.
 
-<!-- Screenshots: add panel/overlay screenshots here -->
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/panel.png" width="260" alt="Panel sections"><br>Panel sections</td>
+    <td align="center"><img src="docs/screenshots/tdp.png" width="260" alt="Modes (TDP) and EPP"><br>Modes (TDP) and EPP</td>
+    <td align="center"><img src="docs/screenshots/fan-fps.png" width="260" alt="FPS limit and fan curve"><br>FPS limit and fan curve</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/overlay-settings.png" width="260" alt="Overlay settings"><br>Overlay settings</td>
+    <td align="center"><img src="docs/screenshots/overlay-ingame.png" width="260" alt="Overlay in game"><br>Overlay in game</td>
+    <td align="center"><img src="docs/screenshots/gamepad.png" width="260" alt="Gamepad settings"><br>Gamepad: vibration, lighting, remap</td>
+  </tr>
+</table>
 
 ## Features
 
