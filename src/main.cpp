@@ -1,4 +1,4 @@
-// LunaControl v2.1.2 - side panel utility for Lenovo Legion Go (first gen).
+// LunaControl v2.1.6 - side panel utility for Lenovo Legion Go (first gen).
 // Native Win32, single exe. Dark panel docked to the right edge.
 // Ctrl+Alt+C show/hide, Esc hide, Ctrl+Alt+Q quit.
 //
@@ -227,6 +227,8 @@ static const StrPair STR_TABLE[] = {
     {L"Инструменты", L"Tools"},
     {L"Качается…", L"Downloading…"},
     {L"Клавиатура", L"Keyboard"},
+    {L"Клавиатура закрыта", L"Keyboard closed"},
+    {L"Клавиатура открыта", L"Keyboard opened"},
     {L"Клавиша Enter", L"Key Enter"},
     {L"Клавиша Esc", L"Key Esc"},
     {L"Клавиша Space", L"Key Space"},
@@ -346,6 +348,9 @@ static const StrPair STR_TABLE[] = {
     {L"Потоки CPU: без лимита (%d), парковка снята", L"CPU threads: no limit (%d), parking cap removed"},
     {L"Ошибка потоков CPU, текущее значение: %d%%", L"CPU threads error, current value: %d%%"},
     {L"Меньше потоков — тише и холоднее, максимум справа = без лимита. Действует сразу, обратимо кнопкой «Без лимита».", L"Fewer threads = quieter and cooler, far right = no limit. Applies immediately, reversible with the No limit button."},
+    {L"Потоки CPU: лимит %d из %d (%d%%) применён и проверен чтением", L"CPU threads: limit %d of %d (%d%%) applied and verified by readback"},
+    {L"Имя профиля: A — клавиатура, B или Esc — назад к навигации", L"Profile name: A opens keyboard, B or Esc returns to navigation"},
+    {L"Редактирование имени: B или Esc — назад к навигации", L"Editing name: B or Esc returns to navigation"},
     {L"%s: калибровка не удалась — %s (статус %d, причина 0x%04X). Повтори по инструкции", L"%s: calibration failed — %s (status %d, reason 0x%04X). Retry following the instruction"},
     {L"триггер нажат не до упора, не отпущен до конца или нажат меньше двух раз", L"trigger not fully pressed, not fully released, or pressed fewer than twice"},
     {L"стик отклонён не до упора, не в центре или повёрнут меньше двух оборотов", L"stick not fully deflected, not centered, or rotated fewer than two turns"},
@@ -1133,25 +1138,82 @@ static int ThreadsToPercent(int threads, int logical) {
     int pct = (threads * 100 + logical / 2) / logical;
     return pct < 1 ? 1 : (pct > 100 ? 100 : pct);
 }
+// v2.1.3: read AC and DC separately; the effective value is the
+// one for the current power source. Previously AC was read and DC
+// only on error, so on battery the UI could show the AC value.
+static bool ReadPowerSettingAcDc(const GUID& setting, DWORD* ac, DWORD* dc) {
+    GUID* scheme = nullptr;
+    if (PowerGetActiveScheme(nullptr, &scheme) != ERROR_SUCCESS || !scheme)
+        return false;
+    DWORD e1 = PowerReadACValueIndex(nullptr, scheme, &SUB_PROCESSOR, &setting, ac);
+    DWORD e2 = PowerReadDCValueIndex(nullptr, scheme, &SUB_PROCESSOR, &setting, dc);
+    LocalFree(scheme);
+    return e1 == ERROR_SUCCESS && e2 == ERROR_SUCCESS;
+}
+static bool OnAcPower() {
+    SYSTEM_POWER_STATUS st{};
+    if (!GetSystemPowerStatus(&st)) return true;
+    return st.ACLineStatus != 0; // 1 = AC, 255 = unknown -> treat as AC
+}
+static int ReadCpuThreadsPct() { // CPMAX percent for current source, -1 unknown
+    DWORD ac = 0xFFFFFFFF, dc = 0xFFFFFFFF;
+    if (!ReadPowerSettingAcDc(GUID_CPMAX, &ac, &dc)) return -1;
+    DWORD pct = OnAcPower() ? ac : dc;
+    return pct <= 100 ? (int)pct : -1;
+}
 static int ReadCpuThreads() { // threads count, logical = no limit, -1 unknown
-    DWORD pct = 0xFFFFFFFF;
-    if (!ReadPowerSetting(GUID_CPMAX, &pct) || pct > 100) return -1;
+    int pct = ReadCpuThreadsPct();
+    if (pct < 0) return -1;
     int logical = LogicalProcessors();
     if (pct >= 100) return logical;
-    int t = (int)((pct * (DWORD)logical + 50) / 100);
+    int t = (pct * logical + 50) / 100;
     return t < 2 ? 2 : t;
 }
+// v2.1.3: cap semantics. CPMAXCORES is the cap; CPMINCORES is only
+// lowered when it would override the cap (Microsoft: CPMAX below
+// CPMIN is rounded up to CPMIN internally). The old code forced
+// CPMIN=CPMAX, pinning exactly that many logical processors
+// unparked even at idle, and activated the scheme between the two
+// writes. Now: all four values (min/max x AC/DC) written first,
+// one PowerSetActiveScheme, then full readback verification.
 static bool WriteCpuThreads(int threads) {
     int logical = LogicalProcessors();
     int pct = ThreadsToPercent(threads, logical);
-    bool ok1 = WritePowerSetting(GUID_CPMIN, (DWORD)pct, "CPMINCORES");
-    bool ok2 = WritePowerSetting(GUID_CPMAX, (DWORD)pct, "CPMAXCORES");
-    DWORD backMin = 0xFFFFFFFF, backMax = 0xFFFFFFFF;
-    ReadPowerSetting(GUID_CPMIN, &backMin);
-    ReadPowerSetting(GUID_CPMAX, &backMax);
-    Log("cpu threads write threads=%d logical=%d pct=%d ok=%d/%d readback min=%lu max=%lu",
-        threads, logical, pct, ok1?1:0, ok2?1:0, backMin, backMax);
-    return ok1 && ok2 && (int)backMax == pct;
+    GUID* scheme = nullptr;
+    if (PowerGetActiveScheme(nullptr, &scheme) != ERROR_SUCCESS || !scheme) {
+        Log("cpu threads: PowerGetActiveScheme failed");
+        return false;
+    }
+    DWORD minAc = 0xFFFFFFFF, minDc = 0xFFFFFFFF;
+    PowerReadACValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMIN, &minAc);
+    PowerReadDCValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMIN, &minDc);
+    DWORD newMinAc = (minAc <= 100 && (int)minAc < pct) ? minAc : (DWORD)pct;
+    DWORD newMinDc = (minDc <= 100 && (int)minDc < pct) ? minDc : (DWORD)pct;
+    if (threads >= logical) { // no limit: lift cap, leave CPMIN alone
+        newMinAc = minAc <= 100 ? minAc : 100;
+        newMinDc = minDc <= 100 ? minDc : 100;
+    }
+    DWORD e1 = PowerWriteACValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMIN, newMinAc);
+    DWORD e2 = PowerWriteDCValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMIN, newMinDc);
+    DWORD e3 = PowerWriteACValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMAX, (DWORD)pct);
+    DWORD e4 = PowerWriteDCValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMAX, (DWORD)pct);
+    DWORD e5 = PowerSetActiveScheme(nullptr, scheme);
+    DWORD bMinAc = 0xFFFFFFFF, bMinDc = 0xFFFFFFFF;
+    DWORD bMaxAc = 0xFFFFFFFF, bMaxDc = 0xFFFFFFFF;
+    PowerReadACValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMIN, &bMinAc);
+    PowerReadDCValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMIN, &bMinDc);
+    PowerReadACValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMAX, &bMaxAc);
+    PowerReadDCValueIndex(nullptr, scheme, &SUB_PROCESSOR, &GUID_CPMAX, &bMaxDc);
+    LocalFree(scheme);
+    Log("cpu threads write threads=%d logical=%d pct=%d minAC %lu->%lu minDC %lu->%lu "
+        "err min=%lu/%lu max=%lu/%lu activate=%lu readback min=%lu/%lu max=%lu/%lu",
+        threads, logical, pct, minAc, newMinAc, minDc, newMinDc,
+        e1, e2, e3, e4, e5, bMinAc, bMinDc, bMaxAc, bMaxDc);
+    return e1 == ERROR_SUCCESS && e2 == ERROR_SUCCESS &&
+           e3 == ERROR_SUCCESS && e4 == ERROR_SUCCESS &&
+           e5 == ERROR_SUCCESS &&
+           (int)bMaxAc == pct && (int)bMaxDc == pct &&
+           (int)bMinAc <= pct && (int)bMinDc <= pct;
 }
 static void UpdateThreadsLabel(); // defined with UI labels below
 
@@ -2458,6 +2520,7 @@ static HWND g_hProfInfo[4];
 static HWND g_hAutoEnable, g_hAutoSelVal, g_hAutoList; // v1.9.3
 static HWND g_hProfNameEdit = nullptr; // v1.9.4 rename field
 static bool g_profNameTouchFocus = false; // tap -> touch keyboard
+static bool g_profNameEditing = false; // v2.1.3 stick A opened keyboard
 static HWND g_lastFg = nullptr; // foreground window before panel opened
 static const int FPS_VALUES[8] = {0, 30, 40, 50, 60, 90, 120, 144};
 static int g_fpsLimit = -1; // -1 = unknown/unreadable
@@ -2558,8 +2621,25 @@ static void UpdateThreadsLabel() {
     int logical = LogicalProcessors();
     wchar_t b[64];
     if (v >= logical) swprintf(b, 64, L"%d · %s", logical, T(L"Без лимита"));
-    else swprintf(b, 64, L"%d / %d", v, logical);
+    else swprintf(b, 64, L"%d/%d · %d%%", v, logical,
+                  ThreadsToPercent(v, logical));
     SetWindowTextW(g_hThreadsVal, b);
+}
+// v2.1.3: slider/label always reflect the system value. Before,
+// neither startup nor panel-open synced them: label stayed "--"
+// and slider sat at max whatever the real cap was.
+static void SyncThreadsUi(const char* why) {
+    if (!g_hThreads) return;
+    int th = ReadCpuThreads();
+    int pct = ReadCpuThreadsPct();
+    DWORD minAc = 0xFFFFFFFF, minDc = 0xFFFFFFFF;
+    DWORD maxAc = 0xFFFFFFFF, maxDc = 0xFFFFFFFF;
+    ReadPowerSettingAcDc(GUID_CPMIN, &minAc, &minDc);
+    ReadPowerSettingAcDc(GUID_CPMAX, &maxAc, &maxDc);
+    Log("cpu threads sync (%s): threads=%d pct=%d onAC=%d min=%lu/%lu max=%lu/%lu",
+        why, th, pct, OnAcPower() ? 1 : 0, minAc, minDc, maxAc, maxDc);
+    if (th > 0) SendMessageW(g_hThreads, TBM_SETPOS, TRUE, th);
+    UpdateThreadsLabel();
 }
 
 // ---------- gamepad (Legion Go controllers, HID) ----------
@@ -4487,6 +4567,227 @@ static bool SendKeys(const WORD* vks, int n, const char* what) {
         (UINT)in.size(), sent == in.size() ? 0 : GetLastError());
     return sent == in.size();
 }
+
+// v2.1.4: the keyboard action toggles the touch keyboard.
+// State comes from the actual keyboard window visibility, not a
+// remembered bool, so closing the keyboard by hand (its own X)
+// stays in sync with the next Legion R press.
+// v2.1.5: on Windows 11 the IPTip_Main_Window is only a hidden
+// stub (user log: visible=0 rect=0,0-0,0 on every press, so the
+// toggle always showed and never hid). The real Win11 touch
+// keyboard window belongs to TextInputHost.exe (class
+// Windows.UI.Core.CoreWindow); TabTip.exe only launches it.
+// Detection therefore enumerates top-level windows and logs
+// every candidate owned by TabTip.exe / TextInputHost.exe /
+// osk.exe (plus ApplicationFrameHost.exe windows whose title
+// names the text input app, in case the frame hosts it).
+// Open state = a visible candidate larger than 50x50 (the stub
+// and hidden states are excluded); the largest such window
+// wins. Hide posts WM_CLOSE to that window and verifies; if it
+// is still visible, WM_SYSCOMMAND/SC_CLOSE, then SW_HIDE as the
+// last resort -- each step logged. Show launches TabTip.exe
+// as before (osk.exe only as fallback).
+// v2.1.6: that fallback path worked but felt laggy and the
+// keyboard sometimes did not reopen (user log): WM_CLOSE kills
+// TextInputHost (new pid on every open), so reopening races the
+// host startup, plus the 250 ms verify sleep on every close.
+// Primary path is now the COM ITipInvocation::Toggle interface
+// (CLSID 4CE576FA-83DC-4F88-951C-9D0782B4E376, IID
+// 37C994E7-432B-4834-A2F7-DCE1F13B834B) -- the touch-keyboard
+// toggle used by community tools; it shows/hides the keyboard
+// without killing the host, so reopening is instant. The probe
+// above still runs for status/log; rapid presses are debounced
+// (400 ms); if COM creation or Toggle fails, the v2.1.5
+// WM_CLOSE/show path runs as fallback. Log says which path.
+static std::wstring WindowExeName(HWND w, DWORD* pidOut); // below
+struct KbCandidate {
+    HWND hwnd = nullptr;
+    DWORD pid = 0;
+    std::wstring proc;  // lower-case exe base name
+    std::wstring cls;
+    std::wstring title;
+    RECT rc{};
+    bool vis = false;   // IsWindowVisible && rect > 50x50
+};
+static BOOL CALLBACK KbEnumProc(HWND h, LPARAM lp) {
+    auto* out = (std::vector<KbCandidate>*)lp;
+    if (out->size() >= 32) return FALSE;
+    DWORD pid = 0;
+    std::wstring proc = WindowExeName(h, &pid);
+    bool known = proc == L"tabtip.exe" ||
+                 proc == L"textinputhost.exe" ||
+                 proc == L"osk.exe";
+    bool frameHost = proc == L"applicationframehost.exe";
+    if (!known && !frameHost) return TRUE;
+    KbCandidate c;
+    c.hwnd = h;
+    c.pid = pid;
+    c.proc = proc;
+    wchar_t buf[256] = {};
+    GetClassNameW(h, buf, 256);
+    c.cls = buf;
+    buf[0] = 0;
+    GetWindowTextW(h, buf, 256);
+    c.title = buf;
+    for (auto& ch : c.title)
+        if (ch == L'\r' || ch == L'\n') ch = L' ';
+    if (frameHost &&
+        c.title.find(L"Text Input") == std::wstring::npos &&
+        c.title.find(L"клавиатур") == std::wstring::npos &&
+        c.title.find(L"Клавиатур") == std::wstring::npos)
+        return TRUE; // some other UWP frame, not the keyboard
+    GetWindowRect(h, &c.rc);
+    c.vis = IsWindowVisible(h) &&
+            (c.rc.right - c.rc.left) > 50 &&
+            (c.rc.bottom - c.rc.top) > 50;
+    out->push_back(c);
+    return TRUE;
+}
+static bool KbStillOpen(HWND h) {
+    if (!h || !IsWindow(h) || !IsWindowVisible(h)) return false;
+    RECT rc{};
+    GetWindowRect(h, &rc);
+    return (rc.right - rc.left) > 50 && (rc.bottom - rc.top) > 50;
+}
+// ITipInvocation: undocumented but long-stable COM interface of
+// the Windows touch keyboard (TabTip). Toggle(HWND) shows the
+// keyboard if hidden and hides it if shown, anchored to the
+// given window. Vtable: IUnknown (3 slots) + Toggle.
+struct ITipInvocation : IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE Toggle(HWND hwnd) = 0;
+};
+static const CLSID CLSID_TipInvocation = {
+    0x4CE576FA, 0x83DC, 0x4F88,
+    {0x95, 0x1C, 0x9D, 0x07, 0x82, 0xB4, 0xE3, 0x76}};
+static const IID IID_ITipInvocation = {
+    0x37C994E7, 0x432B, 0x4834,
+    {0xA2, 0xF7, 0xDC, 0xE1, 0xF1, 0x3B, 0x83, 0x4B}};
+static bool ToggleKeyboardCom(HWND target) {
+    HRESULT hrInit = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    // S_FALSE = already initialized on this thread (fine, but then
+    // we must not CoUninitialize); RPC_E_CHANGED_MODE = thread is
+    // MTA, COM calls still work.
+    bool uninit = (hrInit == S_OK);
+    ITipInvocation* tip = nullptr;
+    HRESULT hr = CoCreateInstance(
+        CLSID_TipInvocation, nullptr,
+        CLSCTX_INPROC_SERVER | CLSCTX_LOCAL_SERVER,
+        IID_ITipInvocation, (void**)&tip);
+    HRESULT hrToggle = E_FAIL;
+    if (SUCCEEDED(hr) && tip) {
+        hrToggle = tip->Toggle(target);
+        tip->Release();
+    }
+    Log("keyboard toggle com target=%p init=0x%08lX create=0x%08lX "
+        "toggle=0x%08lX",
+        (void*)target, (unsigned long)hrInit, (unsigned long)hr,
+        (unsigned long)hrToggle);
+    if (uninit) CoUninitialize();
+    return SUCCEEDED(hr) && SUCCEEDED(hrToggle);
+}
+static void ToggleKeyboard() {
+    static DWORD lastToggleTick = 0;
+    DWORD nowTick = GetTickCount();
+    if (lastToggleTick && nowTick - lastToggleTick < 400) {
+        Log("keyboard toggle debounce ignored dt=%lu ms",
+            (unsigned long)(nowTick - lastToggleTick));
+        return;
+    }
+    lastToggleTick = nowTick;
+    std::vector<KbCandidate> cands;
+    EnumWindows(KbEnumProc, (LPARAM)&cands);
+    const KbCandidate* kb = nullptr;
+    long long kbArea = 0;
+    for (auto& c : cands) {
+        Log("keyboard toggle candidate proc=%ls pid=%lu class=%ls "
+            "title=%ls hwnd=%p visible=%d rect=%ld,%ld-%ld,%ld",
+            c.proc.c_str(), c.pid, c.cls.c_str(), c.title.c_str(),
+            (void*)c.hwnd, c.vis ? 1 : 0,
+            c.rc.left, c.rc.top, c.rc.right, c.rc.bottom);
+        if (!c.vis) continue;
+        long long area = (long long)(c.rc.right - c.rc.left) *
+                         (c.rc.bottom - c.rc.top);
+        if (!kb || area > kbArea) { kb = &c; kbArea = area; }
+    }
+    // Keep the v2.1.4 probe line format for the chosen window
+    // (or the stub / nothing when the keyboard is closed).
+    if (kb) {
+        Log("keyboard toggle probe class=%ls hwnd=%p visible=%d "
+            "rect=%ld,%ld-%ld,%ld",
+            kb->cls.c_str(), (void*)kb->hwnd, 1,
+            kb->rc.left, kb->rc.top, kb->rc.right, kb->rc.bottom);
+    } else if (!cands.empty()) {
+        const KbCandidate& c = cands[0];
+        Log("keyboard toggle probe class=%ls hwnd=%p visible=%d "
+            "rect=%ld,%ld-%ld,%ld",
+            c.cls.c_str(), (void*)c.hwnd, 0,
+            c.rc.left, c.rc.top, c.rc.right, c.rc.bottom);
+    } else {
+        Log("keyboard toggle probe class=none hwnd=%p visible=%d "
+            "rect=%ld,%ld-%ld,%ld",
+            (void*)nullptr, 0, 0L, 0L, 0L, 0L);
+    }
+    Log("keyboard toggle probe candidates=%d open=%d proc=%ls "
+        "class=%ls",
+        (int)cands.size(), kb ? 1 : 0,
+        kb ? kb->proc.c_str() : L"none",
+        kb ? kb->cls.c_str() : L"none");
+    HidePanelRestoreFg(); // panel behavior unchanged
+    {
+        HWND target = FgValid() ? g_lastFg
+                      : (g_hwnd ? g_hwnd : GetDesktopWindow());
+        if (ToggleKeyboardCom(target)) {
+            Log("keyboard toggle path=com was_open=%d", kb ? 1 : 0);
+            SetStatus(T(kb ? L"Клавиатура закрыта"
+                           : L"Клавиатура открыта"));
+            return;
+        }
+        Log("keyboard toggle path=fallback (COM failed)");
+    }
+    if (kb) {
+        HWND h = kb->hwnd;
+        BOOL ok = PostMessageW(h, WM_CLOSE, 0, 0);
+        Log("keyboard toggle hide proc=%ls class=%ls hwnd=%p "
+            "rect=%ld,%ld-%ld,%ld method=WM_CLOSE ok=%d err=%lu",
+            kb->proc.c_str(), kb->cls.c_str(), (void*)h,
+            kb->rc.left, kb->rc.top, kb->rc.right, kb->rc.bottom,
+            ok ? 1 : 0, ok ? 0 : GetLastError());
+        Sleep(250);
+        if (KbStillOpen(h)) {
+            ok = PostMessageW(h, WM_SYSCOMMAND, SC_CLOSE, 0);
+            Log("keyboard toggle hide proc=%ls class=%ls hwnd=%p "
+                "method=WM_SYSCOMMAND/SC_CLOSE ok=%d err=%lu",
+                kb->proc.c_str(), kb->cls.c_str(), (void*)h,
+                ok ? 1 : 0, ok ? 0 : GetLastError());
+            Sleep(250);
+        }
+        if (KbStillOpen(h)) {
+            ok = ShowWindow(h, SW_HIDE);
+            Log("keyboard toggle hide proc=%ls class=%ls hwnd=%p "
+                "method=SW_HIDE ok=%d err=%lu",
+                kb->proc.c_str(), kb->cls.c_str(), (void*)h,
+                ok ? 1 : 0, ok ? 0 : GetLastError());
+        }
+        Log("keyboard toggle hide result still_open=%d",
+            KbStillOpen(h) ? 1 : 0);
+        if (!KbStillOpen(h)) SetStatus(T(L"Клавиатура закрыта"));
+        return;
+    }
+    const wchar_t* tabtip =
+        L"C:\\Program Files\\Common Files\\microsoft shared\\ink\\TabTip.exe";
+    HINSTANCE r = ShellExecuteW(nullptr, L"open", tabtip, nullptr,
+                                nullptr, SW_SHOWNORMAL);
+    Log("keyboard toggle show TabTip ShellExecute %ls result=%lld err=%lu",
+        tabtip, (long long)(INT_PTR)r,
+        (INT_PTR)r > 32 ? 0 : GetLastError());
+    if ((INT_PTR)r <= 32) {
+        r = ShellExecuteW(nullptr, L"open", L"osk.exe", nullptr,
+                          nullptr, SW_SHOWNORMAL);
+        Log("keyboard toggle show osk fallback result=%lld err=%lu",
+            (long long)(INT_PTR)r, (INT_PTR)r > 32 ? 0 : GetLastError());
+    }
+    if ((INT_PTR)r > 32) SetStatus(T(L"Клавиатура открыта"));
+}
 static DWORD g_killArmTick = 0;
 static void SystemAction(int idx) {
     static const char* names[11] = {
@@ -4506,23 +4807,11 @@ static void SystemAction(int idx) {
                 (INT_PTR)r > 32 ? 0 : GetLastError());
             break;
         }
-        case 2: { // touch keyboard (TabTip), osk only as fallback
-            HidePanelRestoreFg();
-            const wchar_t* tabtip =
-                L"C:\\Program Files\\Common Files\\microsoft shared\\ink\\TabTip.exe";
-            HINSTANCE r = ShellExecuteW(nullptr, L"open", tabtip, nullptr,
-                                        nullptr, SW_SHOWNORMAL);
-            Log("system keyboard TabTip ShellExecute %ls result=%lld err=%lu",
-                tabtip, (long long)(INT_PTR)r,
-                (INT_PTR)r > 32 ? 0 : GetLastError());
-            if ((INT_PTR)r <= 32) {
-                r = ShellExecuteW(nullptr, L"open", L"osk.exe", nullptr,
-                                  nullptr, SW_SHOWNORMAL);
-                Log("system keyboard osk fallback result=%lld err=%lu",
-                    (long long)(INT_PTR)r, (INT_PTR)r > 32 ? 0 : GetLastError());
-            }
+        case 2: // touch keyboard toggle (v2.1.4): Legion R short
+                // by default, Quick actions button, remap/macro
+                // assignments to Keyboard all land here
+            ToggleKeyboard();
             break;
-        }
         case 3: // minimize foreground window
             if (FgValid()) {
                 ShowWindow(g_hwnd, SW_HIDE);
@@ -6428,6 +6717,7 @@ static void LoadCurrentValues() {
         Log("initial EPP=%lu", epp);
     }
     UpdateEppLabel();
+    SyncThreadsUi("startup");
     DWORD boost = 0;
     if (ReadPowerSetting(GUID_BOOST, &boost)) {
         SendMessageW(g_hBoost, BM_SETCHECK, boost ? BST_CHECKED : BST_UNCHECKED, 0);
@@ -6604,13 +6894,15 @@ static void ApplyThreads() {
     if (ok && threads >= logical)
         swprintf(buf, 200, T(L"Потоки CPU: без лимита (%d), парковка снята"), logical);
     else if (ok)
-        swprintf(buf, 200, T(L"Потоки CPU: %d из %d применено (парковка ядер, обратимо)"), threads, logical);
+        swprintf(buf, 200, T(L"Потоки CPU: лимит %d из %d (%d%%) применён и проверен чтением"),
+                 ReadCpuThreads(), logical, ReadCpuThreadsPct());
     else {
         DWORD pct = 0; ReadPowerSetting(GUID_CPMAX, &pct);
         swprintf(buf, 200, T(L"Ошибка потоков CPU, текущее значение: %d%%"), (int)pct);
     }
     SetStatus(buf);
     Log("apply cpu threads %d/%d ok=%d", threads, logical, ok?1:0);
+    SyncThreadsUi("after apply");
 }
 
 // ---------- profiles (v0.6) ----------
@@ -6922,9 +7214,7 @@ static void RefreshAllPanelUi(const char* why) {
     if (ReadPowerSetting(GUID_PERFEPP, &epp) && epp <= 100 && g_hEpp)
         SendMessageW(g_hEpp, TBM_SETPOS, TRUE, (LPARAM)epp);
     if (g_hEpp) UpdateEppLabel();
-    { int th = ReadCpuThreads();
-      if (th > 0 && g_hThreads) SendMessageW(g_hThreads, TBM_SETPOS, TRUE, th); }
-    if (g_hThreads) UpdateThreadsLabel();
+    SyncThreadsUi("ui refresh");
     DWORD boost = 0;
     if (ReadPowerSetting(GUID_BOOST, &boost) && g_hBoost)
         SendMessageW(g_hBoost, BM_SETCHECK,
@@ -7671,7 +7961,7 @@ static void BackupSettings() {
 
 // ---------- v2.1.0: tray, export/import, update check ----------
 static void ApplyLanguage(int lang, bool save); // defined below
-static const char* LC_VERSION = "2.1.2";
+static const char* LC_VERSION = "2.1.6";
 static std::wstring g_updateTag, g_updateUrl;
 static volatile LONG g_updateBusy = 0;
 
@@ -7789,7 +8079,7 @@ static void ImportSettings() {
 
 // Update check via GitHub Releases API. Repo from
 // lunacontrol.ini [update] repo=owner/name; default
-// XENRIC-405/LunaControl (v2.1.2). No auto-download.
+// XENRIC-405/LunaControl (v2.1.3). No auto-download.
 static void ParseSemver(const std::string& v, int out[3]) {
     out[0] = out[1] = out[2] = 0;
     const char* p = v.c_str();
@@ -7932,7 +8222,7 @@ static void TrayAdd() {
         MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_DEFAULTCOLOR);
     bool iconFromResource = nid.hIcon != nullptr;
     if (!nid.hIcon) nid.hIcon = MakeTrayIcon(); // fallback drawn moon
-    wcsncpy(nid.szTip, L"LunaControl v2.1.2", 127);
+    wcsncpy(nid.szTip, L"LunaControl v2.1.6", 127);
     BOOL ok = Shell_NotifyIconW(NIM_ADD, &nid);
     Log("tray icon add ok=%d err=%lu", ok ? 1 : 0, GetLastError());
     if (nid.hIcon && !iconFromResource) DestroyIcon(nid.hIcon);
@@ -8397,6 +8687,21 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             HDC dc = BeginPaint(hwnd, &ps);
             FillRect(dc, &ps.rcPaint, PanelBgBrush());
             // v1.8.2: section separator lines removed at user request.
+            // v2.1.3: accent border = stick focus on rename field
+            if (g_hProfNameEdit && g_navFocus == g_hProfNameEdit &&
+                IsWindowVisible(g_hProfNameEdit)) {
+                RECT r; GetWindowRect(g_hProfNameEdit, &r);
+                POINT tl{r.left, r.top}; ScreenToClient(hwnd, &tl);
+                RECT fr{tl.x - 3, tl.y - 3,
+                        tl.x + (r.right - r.left) + 3,
+                        tl.y + (r.bottom - r.top) + 3};
+                HPEN pen = CreatePen(PS_SOLID, 3, COL_ACCENT);
+                HGDIOBJ oldPen = SelectObject(dc, pen);
+                HGDIOBJ oldBr = SelectObject(dc, GetStockObject(NULL_BRUSH));
+                RoundRect(dc, fr.left, fr.top, fr.right, fr.bottom, 10, 10);
+                SelectObject(dc, oldPen); SelectObject(dc, oldBr);
+                DeleteObject(pen);
+            }
             EndPaint(hwnd, &ps);
             return 0;
         }
@@ -8718,7 +9023,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     const int CW = W - 2 * M;         // content width
     // Fixed header: title, mode, live stats.
     int y = 12;
-    MkStatic(hwnd, L"LunaControl v2.1.2", M, y, CW - 48, 30, g_fontTitle);
+    MkStatic(hwnd, L"LunaControl v2.1.6", M, y, CW - 48, 30, g_fontTitle);
     MkButton(hwnd, L"✕", IDC_CLOSE, W - M - 40, y, 40, 36);
     y += 38;
     g_hModeLabel = MkStatic(hwnd, L"Режим: --", M, y, CW, 24, g_fontBold);
@@ -9404,7 +9709,9 @@ static std::vector<NavItem> NavItems() {
             wchar_t cls[32] = {}; GetClassNameW(ch, cls, 32);
             bool btn = wcscmp(cls, L"Button") == 0;
             bool trk = wcscmp(cls, TRACKBAR_CLASSW) == 0;
-            if (!btn && !trk) continue;
+            // v2.1.3: profile name Edit is stick-focusable too
+            bool edt = wcscmp(cls, L"Edit") == 0;
+            if (!btn && !trk && !edt) continue;
             RECT r; GetWindowRect(ch, &r);
             POINT tl{r.left, r.top}; ScreenToClient(parent, &tl);
             v.push_back({ch, {tl.x, tl.y, tl.x + r.right - r.left, tl.y + r.bottom - r.top}, canvas});
@@ -9432,6 +9739,8 @@ static void NavSetFocus(const NavItem& it, const char* why) {
     SetFocus(it.h);
     if (prev && IsWindow(prev)) InvalidateRect(prev, nullptr, TRUE);
     InvalidateRect(it.h, nullptr, TRUE);
+    if (g_hCanvas && (it.h == g_hProfNameEdit || prev == g_hProfNameEdit))
+        InvalidateRect(g_hCanvas, nullptr, FALSE); // edit focus border
     static DWORD lastLog = 0; DWORD now = GetTickCount();
     if (now - lastLog > 1000) { lastLog = now;
         Log("nav focus id=%d (%s)", GetDlgCtrlID(it.h), why); }
@@ -9553,6 +9862,14 @@ static void GpTestRender(const XI_STATE* st, bool conn) {
     SetWindowTextW(g_hGpTestInfo, b);
     InvalidateRect(g_hGpTestInfo, nullptr, TRUE);
 }
+static void OpenTabTip(const char* why) {
+    const wchar_t* tabtip =
+        L"C:\\Program Files\\Common Files\\microsoft shared\\ink\\TabTip.exe";
+    HINSTANCE r = ShellExecuteW(nullptr, L"open", tabtip, nullptr,
+                                nullptr, SW_SHOWNORMAL);
+    Log("TabTip open (%s) result=%lld err=%lu", why,
+        (long long)(INT_PTR)r, (INT_PTR)r > 32 ? 0 : GetLastError());
+}
 static void NavPoll() {
     if (!IsWindowVisible(g_hwnd)) return;
     NavLoadXInput();
@@ -9573,6 +9890,17 @@ static void NavPoll() {
     if (!conn) return;
     WORD btn = st.g.wButtons;
     WORD edge = btn & ~g_navPrevButtons;
+    // v2.1.3: while renaming via touch keyboard, stick/buttons do
+    // not navigate; B returns to navigation (panel stays open).
+    if (g_profNameEditing) {
+        if (edge & XI_B) {
+            g_profNameEditing = false;
+            Log("nav B exit profile name editing");
+            SetStatus(T(L"Имя профиля: A — клавиатура, B или Esc — назад к навигации"));
+            if (g_hProfNameEdit) SetFocus(g_hProfNameEdit);
+        }
+        return;
+    }
     g_navPrevButtons = btn;
     if (g_calPhase == CAL_RUNNING) { // v1.9.8
         if (edge & XI_A) {
@@ -9596,6 +9924,14 @@ static void NavPoll() {
             if (wcscmp(cls, L"Button") == 0) {
                 Log("nav A click id=%d", GetDlgCtrlID(g_navFocus));
                 SendMessageW(g_navFocus, BM_CLICK, 0, 0);
+            } else if (g_navFocus == g_hProfNameEdit) {
+                // v2.1.3: A on rename field = edit + touch keyboard
+                g_profNameEditing = true;
+                SetFocus(g_hProfNameEdit);
+                SendMessageW(g_hProfNameEdit, EM_SETSEL, 0, -1);
+                OpenTabTip("nav A profile name");
+                SetStatus(T(L"Редактирование имени: B или Esc — назад к навигации"));
+                Log("nav A edit profile name");
             }
         }
         return;
@@ -9622,8 +9958,36 @@ static void NavPoll() {
     }
 }
 
+// v2.1.3: plain SetForegroundWindow often fails when the panel is
+// summoned over a game (foreground-lock rules), leaving the game
+// as foreground window: it keeps reacting to sticks/buttons while
+// the user navigates the panel. AttachThreadInput to the current
+// foreground thread lifts the restriction. Note: games that poll
+// XInput directly still see the pad regardless of focus; blocking
+// that needs a filter driver (HidHide), deliberately not done.
+static void ForcePanelForeground(const char* why) {
+    HWND fg = GetForegroundWindow();
+    DWORD fgTid = fg ? GetWindowThreadProcessId(fg, nullptr) : 0;
+    DWORD myTid = GetCurrentThreadId();
+    bool attached = false;
+    if (fgTid && fgTid != myTid)
+        attached = AttachThreadInput(myTid, fgTid, TRUE) != FALSE;
+    BringWindowToTop(g_hwnd);
+    BOOL ok = SetForegroundWindow(g_hwnd);
+    SetActiveWindow(g_hwnd);
+    if (g_navFocus && IsWindow(g_navFocus) &&
+        IsWindowVisible(g_navFocus))
+        SetFocus(g_navFocus);
+    else
+        SetFocus(g_hwnd);
+    if (attached) AttachThreadInput(myTid, fgTid, FALSE);
+    Log("panel foreground (%s): was=%p setOk=%d attached=%d now=%p panel=%p",
+        why, (void*)fg, ok ? 1 : 0, attached ? 1 : 0,
+        (void*)GetForegroundWindow(), (void*)g_hwnd);
+}
 static void TogglePanel() {
     if (IsWindowVisible(g_hwnd)) {
+        g_profNameEditing = false;
         ShowWindow(g_hwnd, SW_HIDE);
     } else {
         HWND fg = GetForegroundWindow();
@@ -9635,7 +9999,7 @@ static void TogglePanel() {
                 (void*)fg, ToUtf8(title).c_str());
         }
         ShowWindow(g_hwnd, SW_SHOW);
-        SetForegroundWindow(g_hwnd);
+        ForcePanelForeground("toggle panel");
         RedrawWindow(g_hwnd, nullptr, nullptr,
                      RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
         RefreshStats();
@@ -9645,6 +10009,7 @@ static void TogglePanel() {
         RefreshGamepadSection();
         RefreshSystemSection();
         RefreshProfilesSection();
+        SyncThreadsUi("panel show");
         RefreshAutoProfileUi();
         RefreshToolsSection();
         OvRefreshUi();
@@ -9757,7 +10122,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_APP_SHOW:
             if (!IsWindowVisible(hwnd)) TogglePanel();
-            else SetForegroundWindow(hwnd);
+            else ForcePanelForeground("show request");
             return 0;
         case WM_APP_MACRO_REC_STOP:
             if (wp == 1) MacroSyncUi(); // step added, refresh text
@@ -9974,7 +10339,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 case 7001: // tray: open panel
                     if (!IsWindowVisible(hwnd)) TogglePanel();
-                    else SetForegroundWindow(hwnd);
+                    else ForcePanelForeground("tray open");
                     break;
                 case 7002: OvToggleEmbedded("tray menu"); break;
                 case 7003: g_quitting = true; DestroyWindow(hwnd); break;
@@ -10462,7 +10827,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     // Log (append, beside exe).
     std::wstring logPath = ExeDir() + L"\\lunacontrol.log";
     g_log = _wfopen(logPath.c_str(), L"ab");
-    Log("=== LunaControl v2.1.2 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
+    Log("=== LunaControl v2.1.6 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
     InstallCrashGuard();
 
     // Settings from lunacontrol.ini beside exe.
@@ -10539,7 +10904,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     wc.lpfnWndProc = WndProc;
     wc.hInstance = hInst;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wc.hIcon = LoadIconW(hInst, MAKEINTRESOURCEW(1)); // v2.1.2 embedded icon
+    wc.hIcon = LoadIconW(hInst, MAKEINTRESOURCEW(1)); // v2.1.3 embedded icon
     wc.hbrBackground = g_brBg;
     wc.lpszClassName = L"LunaControlPanel";
     RegisterClassW(&wc);
@@ -10604,18 +10969,24 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
                                    iniPath.c_str()))
         CheckUpdates(false);
     ShowWindow(g_hwnd, startHidden ? SW_HIDE : SW_SHOW);
-    if (!startHidden) SetForegroundWindow(g_hwnd);
+    if (!startHidden) ForcePanelForeground("startup");
     UpdateWindow(g_hwnd);
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
         if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE &&
             (msg.hwnd == g_hwnd || IsChild(g_hwnd, msg.hwnd))) {
+            if (g_profNameEditing) { // v2.1.3 Esc exits editing only
+                g_profNameEditing = false;
+                Log("Esc exit profile name editing");
+                continue;
+            }
             ShowWindow(g_hwnd, SW_HIDE);
             continue;
         }
         if (msg.message == WM_KEYDOWN && msg.wParam == VK_RETURN &&
             g_hProfNameEdit && msg.hwnd == g_hProfNameEdit) {
+            g_profNameEditing = false;
             RenameProfileSelected();
             continue;
         }
