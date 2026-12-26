@@ -1,0 +1,67 @@
+# LunaControl
+
+<p align="center"><img src="icon.png" width="160" alt="LunaControl icon"></p>
+
+A lightweight native Windows control panel for the **Lenovo Legion Go (first
+generation)** — a single-exe alternative to Legion Space and GoTweaks.
+English UI by default, Russian switchable in Appearance.
+
+<!-- Screenshots: add panel/overlay screenshots here -->
+
+## Features
+
+- Performance modes (Quiet / Balanced / Performance / Custom) with real
+  SPL/SPPT/FPPT limits read from firmware, CPU/GPU priority (EPP), CPU
+  thread limit / core parking, CPU Boost
+- Fan curve editor (10 points), full-speed fan, per-mode limits
+- FPS limiter via RTSS, display resolution/refresh/brightness, volume,
+  microphone mute, warm evening screen filter
+- Built-in overlay: FPS/frame time graph, power, limits, CPU/GPU/RAM/VRAM,
+  temperatures, fan, battery with time estimate, ping; palettes, alert
+  highlighting
+- Gamepad: vibration, stick lighting, touchpad, button remapping, macros
+  (record keyboard/mouse combos), gyro, dead zones, calibration
+  (sticks/triggers/gyro), button/stick test, Legion L/R short + long press
+- Profiles with names, auto-profile per game, save/restore all settings,
+  export/import settings as one file
+- Collapsible section panel (accordion), gamepad stick navigation
+  (A select, B back, LB/RB sections), 10 themes, tray icon
+- Wi-Fi/Bluetooth toggles with Bluetooth recovery on startup,
+  80% charge limit, battery health/cycles and time estimate
+- Tools section: one-click downloads of open monitoring tools
+- Update check via GitHub Releases (defaults to `XENRIC-405/LunaControl`,
+  override with `[update] repo=owner/name`
+  in `lunacontrol.ini`)
+
+Hotkeys: `Ctrl+Alt+C` panel, `Ctrl+Alt+O` overlay layout, `Ctrl+Alt+Q` quit,
+`Esc` hide. Overlay needs borderless mode in games.
+
+## Build
+
+Single C++17 Win32 source, no dependencies beyond Windows SDK libraries.
+With [Zig](https://ziglang.org/) as the cross compiler:
+
+```
+zig c++ -target x86_64-windows-gnu -O2 -std=c++17 -Wl,--subsystem,windows ^
+  -o LunaControl.exe src/main.cpp -lcomctl32 -lole32 -loleaut32 -lpowrprof ^
+  -lsetupapi -lcfgmgr32 -lwlanapi -liphlpapi -lws2_32 -lwininet -lbcrypt ^
+  -ldwmapi -lshell32 -luser32 -lgdi32 -ladvapi32 -lwinmm -lcomdlg32
+```
+
+Settings live in `lunacontrol.ini` beside the exe (sample included);
+profiles in `lunacontrol-profiles.ini`. The program self-elevates
+(firmware WMI writes need admin) and writes `lunacontrol.log` beside the exe.
+
+## Credits
+
+- [GoTweaks](https://github.com/) (MIT) — fan curve format, gamepad
+  protocol, charge limit, core parking approach
+- hid-lenovo-go Linux kernel driver — controller calibration protocol
+- Nefarius.Utilities.Bluetooth / HandheldCompanion — Bluetooth radio toggle
+- LLG community scripts — firmware feature codes
+
+## Disclaimer
+
+Unofficial community tool, not affiliated with Lenovo. It writes firmware
+power/fan settings; use at your own risk. Keep the Lenovo installer handy
+if you remove Legion Space. Controller firmware updates are not supported.
