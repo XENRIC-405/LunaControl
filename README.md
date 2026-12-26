@@ -49,6 +49,26 @@ English UI by default, Russian switchable in Appearance.
 Hotkeys: `Ctrl+Alt+C` panel, `Ctrl+Alt+O` overlay layout, `Ctrl+Alt+Q` quit,
 `Esc` hide. Overlay needs borderless mode in games.
 
+## Requirements
+
+- Windows 11 on a **Lenovo Legion Go (first generation)**. Admin rights
+  are needed for firmware writes — LunaControl self-elevates on start.
+- **[RTSS](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/)**
+  (RivaTuner Statistics Server, also bundled with MSI Afterburner) —
+  required for the FPS limiter and for FPS / frame time in the overlay.
+  Without RTSS running those values stay empty; everything else works.
+  The Tools section in LunaControl has a Page button that opens the
+  download page.
+- **[HWiNFO](https://www.hwinfo.com/download/)** — required for the
+  detailed overlay sensor values (CPU/GPU load and clocks, RAM/VRAM
+  usage). Set HWiNFO's language to **English** and enable
+  **Shared Memory Support** in its settings, then keep it running in the
+  background. Without HWiNFO the overlay still shows firmware values
+  (temperatures, fan, power, limits, battery). The Tools section can
+  download the portable version in one click.
+- Optional: LibreHardwareMonitor, PresentMon and CapFrameX for extra
+  monitoring — downloadable from the Tools section.
+
 ## Build
 
 Single C++17 Win32 source, no dependencies beyond Windows SDK libraries.
