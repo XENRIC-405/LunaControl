@@ -33,15 +33,22 @@ English UI by default, Russian switchable in Appearance.
   temperatures, fan, battery with time estimate, ping; palettes, alert
   highlighting
 - Gamepad: vibration, stick lighting, touchpad, button remapping, macros
-  (record keyboard/mouse combos), gyro, dead zones, calibration
-  (sticks/triggers/gyro), button/stick test, Legion L/R short + long press
+  (record keyboard/mouse combos, triggered directly from Y1/Y2/Y3/M2/M3
+  HID button bits), firmware gyro plus own precise gyro mouse (raw HID
+  axes, movement only, no clicks, activation button hold/toggle),
+  dead zones, calibration (sticks/triggers/gyro), button/stick test,
+  Legion L/R short + long press. Note: on the tested device the firmware
+  ignores extra-button remapping to plain gamepad/key/mouse actions;
+  macros work via direct button reading while LunaControl runs
 - Profiles with names, auto-profile per game, save/restore all settings,
   export/import settings as one file
 - Collapsible section panel (accordion), gamepad stick navigation
   (A select, B back, LB/RB sections), 10 themes, tray icon
 - Wi-Fi/Bluetooth toggles with Bluetooth recovery on startup,
   80% charge limit, battery health/cycles and time estimate
-- Tools section: one-click downloads of open monitoring tools
+- Tools section: one-click downloads of open monitoring tools, a status
+  line per program, and one-button auto-configuration of HWiNFO and
+  LibreHardwareMonitor through their settings files
 - Update check via GitHub Releases (defaults to `XENRIC-405/LunaControl`,
   override with `[update] repo=owner/name`
   in `lunacontrol.ini`)
@@ -65,7 +72,12 @@ Hotkeys: `Ctrl+Alt+C` panel, `Ctrl+Alt+O` overlay layout, `Ctrl+Alt+Q` quit,
   **Shared Memory Support** in its settings, then keep it running in the
   background. Without HWiNFO the overlay still shows firmware values
   (temperatures, fan, power, limits, battery). The Tools section can
-  download the portable version in one click.
+  download the portable version in one click; after extracting it into
+  the Tools folder, the Auto-configure button enables Shared Memory
+  Support, sensors-only mode and minimize-to-tray in HWiNFO64.INI
+  (other settings preserved, one-time .bak-lunacontrol backup). Note:
+  the free HWiNFO turns Shared Memory off after 12 hours of runtime —
+  restart HWiNFO or re-enable it; LunaControl's status line says so.
 - Optional: LibreHardwareMonitor, PresentMon and CapFrameX for extra
   monitoring — downloadable from the Tools section.
 
@@ -89,6 +101,8 @@ profiles in `lunacontrol-profiles.ini`. The program self-elevates
 
 - [GoTweaks](https://github.com/) (MIT) — fan curve format, gamepad
   protocol, charge limit, core parking approach
+- [GoTweaks Lite](https://github.com/Rayekkk/GoTweaks-Lite) (MIT) —
+  "Gaming" fan curve preset values (its Performance preset)
 - hid-lenovo-go Linux kernel driver — controller calibration protocol
 - Nefarius.Utilities.Bluetooth / HandheldCompanion — Bluetooth radio toggle
 - LLG community scripts — firmware feature codes

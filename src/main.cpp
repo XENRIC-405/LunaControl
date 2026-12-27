@@ -1,4 +1,4 @@
-// LunaControl v2.1.6 - side panel utility for Lenovo Legion Go (first gen).
+// LunaControl v2.2.5 - side panel utility for Lenovo Legion Go (first gen).
 // Native Win32, single exe. Dark panel docked to the right edge.
 // Ctrl+Alt+C show/hide, Esc hide, Ctrl+Alt+Q quit.
 //
@@ -367,6 +367,28 @@ static const StrPair STR_TABLE[] = {
     {L"Приоритет CPU/GPU (EPP)", L"CPU/GPU priority (EPP)"},
     {L"Проводник", L"Explorer"},
     {L"Программы мониторинга одним кликом в папку Tools рядом с exe. Скачанное само не запускается", L"Monitoring programs in one click into the Tools folder next to the exe. Downloads are not launched automatically"},
+    {L"Программы мониторинга в папку Tools рядом с exe. Скачанное само не запускается; HWiNFO и LibreHardwareMonitor настраиваются одной кнопкой", L"Monitoring programs into the Tools folder next to the exe. Downloads are not launched automatically; HWiNFO and LibreHardwareMonitor configure with one button"},
+    {L"Настроить автоматически", L"Auto-configure"},
+    {L"не скачана", L"not downloaded"},
+    {L"скачана (архив) — распакуй в папку Tools, потом нажми «Настроить автоматически»", L"downloaded (archive) — extract into the Tools folder, then press Auto-configure"},
+    {L"распакована, не настроена — нажми «Настроить автоматически»", L"extracted, not configured — press Auto-configure"},
+    {L"настроена — запусти её, оверлей получит данные", L"configured — start it and the overlay will get data"},
+    {L"работает — данные для оверлея есть", L"running — overlay data available"},
+    {L"работает", L"running"},
+    {L"запущена, но Shared Memory нет: бесплатная HWiNFO выключает её через 12 часов — перезапусти HWiNFO или включи Shared Memory заново", L"running but no Shared Memory: free HWiNFO turns it off after 12 hours — restart HWiNFO or re-enable Shared Memory"},
+    {L"запущена и настроена, но данных нет — перезапусти HWiNFO (бесплатная версия выключает Shared Memory через 12 часов)", L"running and configured but no data — restart HWiNFO (the free version turns Shared Memory off after 12 hours)"},
+    {L"запущена, не настроена — нажми «Настроить автоматически» и перезапусти её", L"running, not configured — press Auto-configure and restart it"},
+    {L"установлен и запущен", L"installed and running"},
+    {L"установлен, не запущен — запусти RTSS для лимита FPS и оверлея", L"installed, not running — start RTSS for the FPS limit and overlay"},
+    {L"не установлен — кнопка «Страница» ведёт на загрузку", L"not installed — the Page button leads to the download"},
+    {L"скачана · автонастройка не нужна", L"downloaded · no auto-configuration needed"},
+    {L"не скачана · автонастройка не нужна", L"not downloaded · no auto-configuration needed"},
+    {L"автонастройка не нужна, скачивание со страницы", L"no auto-configuration needed, download from the page"},
+    {L"%s настроена автоматически. Запусти её — настройки уже стоят", L"%s auto-configured. Start it — the settings are already in place"},
+    {L"%s настроена автоматически. Она сейчас запущена — перезапусти её, чтобы настройки применились", L"%s auto-configured. It is running now — restart it so the settings apply"},
+    {L"%s: сначала скачай и распакуй архив в папку Tools, потом автонастройка", L"%s: download and extract the archive into the Tools folder first, then auto-configure"},
+    {L"%s: автонастройка не удалась — см. лог", L"%s: auto-configuration failed — see log"},
+    {L"%s скачан в папку Tools (%.1f МБ). Распакуй архив и нажми «Настроить автоматически»", L"%s downloaded to Tools folder (%.1f MB). Extract the archive and press Auto-configure"},
     {L"Профили", L"Profiles"},
     {L"Профиль %d пустой — сначала «Сохранить текущие»", L"Profile %d is empty — first “Save current”"},
     {L"Профиль %d сохранён (текущие настройки)", L"Profile %d saved (current settings)"},
@@ -480,6 +502,7 @@ static const StrPair STR_TABLE[] = {
     {L"Макрос %d очищен", L"Macro %d cleared"},
     {L"Макрос %d пустой — сначала запиши его", L"Macro %d is empty — record it first"},
     {L"Играю макрос %d (%d шагов)", L"Playing macro %d (%d steps)"},
+    {L"Игровой", L"Gaming"},
     {L"Назначь макрос кнопкам Y1/Y2/Y3/M2/M3 стрелками выше или кнопкам Legion L/R",
      L"Assign a macro to Y1/Y2/Y3/M2/M3 with the arrows above or to Legion L/R"},
     {L"ЛКМ", L"LMB"}, {L"ПКМ", L"RMB"}, {L"СКМ", L"MMB"},
@@ -583,8 +606,37 @@ static const StrPair STR_TABLE[] = {
      L"Press buttons and move the sticks — state updates live. B hides the panel"},
     {L"Геймпад не подключён (XInput)", L"Gamepad not connected (XInput)"},
     {L"смещение", L"offset"},
-    {L"Y1/Y2/Y3/M2/M3: не видны в XInput", L"Y1/Y2/Y3/M2/M3: not visible via XInput"},
-    {L"Гироскоп: нет данных в отчётах", L"Gyro: no data in reports"},
+    {L"Y1/Y2/Y3/M2/M3: читаются из HID-отчётов (макросы)", L"Y1/Y2/Y3/M2/M3: read from HID reports (macros)"},
+    {L"Гироскоп: сырые оси в HID-отчётах (гироскоп-мышь ниже)", L"Gyro: raw axes in HID reports (gyro mouse below)"},
+    // v2.2.0 gyro-mouse + HID macro trigger
+    {L"Гироскоп-мышь (LunaControl)", L"Gyro mouse (LunaControl)"},
+    {L"Точный гироскоп-мышь: только движение курсора, без кликов. При открытой панели движение приостановлено. Прошивочный гироскоп выше лучше выключить, чтобы не было двойного движения.",
+     L"Precise gyro mouse: cursor movement only, no clicks. Movement pauses while the panel is open. Better turn the firmware gyro above off to avoid double movement."},
+    {L"Включить гироскоп-мышь", L"Enable gyro mouse"},
+    {L"Чувствительность X", L"Sensitivity X"},
+    {L"Чувствительность Y", L"Sensitivity Y"},
+    {L"Мёртвая зона гироскопа", L"Gyro dead zone"},
+    {L"Задержка активации", L"Activation delay"},
+    {L"Кнопка активации", L"Activation button"},
+    {L"Режим активации", L"Activation mode"},
+    {L"Контроллер гироскопа", L"Gyro controller"},
+    {L"Инверсия X", L"Invert X"},
+    {L"Инверсия Y", L"Invert Y"},
+    {L"Нет (всегда)", L"None (always)"},
+    {L"Удержание", L"Hold"},
+    {L"Переключатель", L"Toggle"},
+    {L"Правый", L"Right"},
+    {L"Левый", L"Left"},
+    {L"Среднее двух", L"Average of both"},
+    {L"Гироскоп-мышь включён", L"Gyro mouse on"},
+    {L"Гироскоп-мышь выключен", L"Gyro mouse off"},
+    {L"Гироскоп-мышь включён, но прошивочный гироскоп тоже активен — выключи его выше, иначе движение будет двойным",
+     L"Gyro mouse on, but the firmware gyro is also active — turn it off above or movement will double"},
+    {L"Гироскоп-мышь: кнопка %s, режим %s", L"Gyro mouse: button %s, mode %s"},
+    {L"Прошивочный гироскоп активен — для гироскопа-мыши LunaControl выключи его кнопкой «Выкл» выше",
+     L"Firmware gyro is active — for the LunaControl gyro mouse turn it off with the Off button above"},
+    {L"Макросы на Y1/Y2/Y3/M2/M3 срабатывают напрямую по кнопкам, пока запущена LunaControl",
+     L"Macros on Y1/Y2/Y3/M2/M3 trigger directly from the buttons while LunaControl is running"},
 };
 static const wchar_t* T(const wchar_t* ru) {
     if (!ru || g_lang == 0) return ru;
@@ -2402,7 +2454,7 @@ enum {
     IDC_CLOSE = 100, IDC_MODE_QUIET, IDC_MODE_BALANCED, IDC_MODE_PERF, IDC_MODE_CUSTOM,
     IDC_SPL, IDC_SPPT, IDC_FPPT, IDC_APPLY_LIMITS,
     IDC_EPP, IDC_APPLY_EPP, IDC_BOOST, IDC_AUTOSTART,
-    IDC_FAN_APPLY, IDC_FAN_RESET, IDC_FAN_QUIET, IDC_FAN_FACTORY, IDC_FAN_MAX,
+    IDC_FAN_APPLY, IDC_FAN_RESET, IDC_FAN_QUIET, IDC_FAN_GAMING, IDC_FAN_FACTORY, IDC_FAN_MAX, // v2.2.4 gaming preset
     IDC_FAN_COOLING,
     IDC_HZ60, IDC_HZ144, IDC_BRIGHT, IDC_VOL, IDC_MUTE, IDC_WIFI, IDC_BT,
     IDC_FAN_SLIDER0 = 200, // .. +9
@@ -2423,6 +2475,7 @@ enum {
     IDC_PROF_DELETE0 = 370, // .. +3 profile delete
     IDC_TOOL0 = 380, // .. +5 tool download buttons
     IDC_TOOLS_FOLDER = 390,
+    IDC_TOOLCFG0 = 391, // .. +5 tool auto-configure buttons (v2.2.5)
     IDC_GP_REMAP_PREV0 = 400, // .. +4 remap cycle prev (Y1,Y2,Y3,M2,M3)
     IDC_GP_REMAP_NEXT0 = 410, // .. +4 remap cycle next
     IDC_GP_REMAP_RESET = 420,
@@ -2458,7 +2511,11 @@ enum {
     IDC_CPU_THREADS = 670, IDC_APPLY_THREADS, IDC_THREADS_RESET, // v2.0.0
     IDC_WARM_ENABLE = 680, IDC_WARM_SLIDER, // v2.0.1 warm filter
     IDC_EXPORT_SETTINGS = 690, IDC_IMPORT_SETTINGS,
-    IDC_UPDATE_CHECK, IDC_UPDATE_AUTO, IDC_UPDATE_OPEN // v2.1.0
+    IDC_UPDATE_CHECK, IDC_UPDATE_AUTO, IDC_UPDATE_OPEN, // v2.1.0
+    IDC_GM_ENABLE = 700, IDC_GM_SENSX, IDC_GM_SENSY, IDC_GM_DZ,
+    IDC_GM_ACT_PREV, IDC_GM_ACT_NEXT, IDC_GM_MODE_PREV, IDC_GM_MODE_NEXT,
+    IDC_GM_CTRL_PREV, IDC_GM_CTRL_NEXT, IDC_GM_INVX, IDC_GM_INVY, // v2.2.0
+    IDC_GM_ACTDELAY // v2.2.3 activation hold delay slider
 };
 static const UINT WM_APP_SHOW = WM_APP + 1;
 static const UINT WM_APP_LEGION = WM_APP + 10;
@@ -2466,6 +2523,7 @@ static const UINT WM_APP_MACRO_REC_STOP = WM_APP + 11;
 static const UINT WM_APP_CAL_STATUS = WM_APP + 12; // v1.9.8 wp: dev type, lp: status
 static const UINT WM_APP_UPDATE = WM_APP + 13; // v2.1.0 update check result
 static const UINT WM_APP_TRAY = WM_APP + 14; // v2.1.0 tray icon
+static const UINT WM_APP_MACRO_TRIGGER = WM_APP + 15; // v2.2.0 wp: extra btn 0..4
 
 static HWND g_hContent = nullptr;      // viewport: clipped middle area
 static HWND g_hCanvas = nullptr;       // full-height canvas inside viewport
@@ -2490,6 +2548,10 @@ static HWND g_hGpColor[6], g_hGpLMode[4], g_hGpTouch, g_hGpTpVib[4];
 static HWND g_hGpRemapVal[5], g_hGpGyro[4], g_hGpDzL, g_hGpDzR, g_hGpDzLVal, g_hGpDzRVal;
 static HWND g_hLegionVal[2];
 static HWND g_hLegionLongVal[2]; // v1.9.1 long-press action labels
+static HWND g_hGmEnable, g_hGmSensX, g_hGmSensY, g_hGmDz, g_hGmActDelay;
+static HWND g_hGmSensXVal, g_hGmSensYVal, g_hGmDzVal, g_hGmActDelayVal;
+static HWND g_hGmActVal, g_hGmModeVal, g_hGmCtrlVal, g_hGmWarn;
+static HWND g_hGmInvX, g_hGmInvY; // v2.2.0 gyro mouse
 // v1.9.8 calibration state (one at a time; see CAL_TARGETS below).
 static HWND g_hCalBtn[6] = {};
 static HWND g_hGpTestInfo = nullptr; // v2.0.0 gamepad test readout
@@ -2715,6 +2777,13 @@ static int IniGetInt(const char* sec, const char* key, int def) {
                              ToUtf8(ini.c_str()).c_str());
     return buf[0] ? atoi(buf) : def;
 }
+static bool IniHasKey(const char* sec, const char* key) {
+    std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+    char buf[32] = {};
+    GetPrivateProfileStringA(sec, key, "", buf, sizeof(buf),
+                             ToUtf8(ini.c_str()).c_str());
+    return buf[0] != 0;
+}
 static void IniSetInt(const char* sec, const char* key, int v) {
     std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
     char buf[32]; snprintf(buf, sizeof(buf), "%d", v);
@@ -2868,6 +2937,118 @@ static void GpLoadIni() {
 static void RemapSaveIni() {
     static const char* rk[5] = {"y1", "y2", "y3", "m2", "m3"};
     for (int i = 0; i < 5; i++) IniSetInt("remap", rk[i], g_gp.remap[i]);
+}
+
+// ---- gyro mouse (v2.2.0) ----
+// Own precise gyro-to-mouse from the raw vendor report stream
+// (GyroDiag v0.2 log on the device, 04 3C 74 01, ~42 Hz):
+// bytes 30/31 = left controller roll/pitch, 32/33 = right,
+// centre 0x80, still = exactly 0x80. Movement only, never
+// clicks (Motion Assist clicks/drags apps; this must not).
+// Settings are LONGs: written on the UI thread, read by the
+// listener thread every report.
+struct GyroMouseCfg {
+    volatile LONG enabled = 0;
+    volatile LONG sensX = 30;   // 0..100, factor sens/200 px per unit
+    volatile LONG sensY = 30;
+    volatile LONG deadzone = 3; // axis units around centre
+    volatile LONG actBtn = 2;   // 0 none,1 Y1,2 Y2,3 Y3,4 M2,5 M3,6 LT,7 RT (v2.2.2 default Y2 hold)
+    volatile LONG actMode = 0;  // 0 hold, 1 toggle
+    volatile LONG ctrl = 0;     // 0 right, 1 left, 2 average
+    volatile LONG invX = 0, invY = 0; // v2.2.2: axis sign fixed in code, no inversion needed by default
+    volatile LONG actDelay = 0; // v2.2.3: activation hold time, tenths of a second 0..30 (0 = instant)
+};
+static GyroMouseCfg g_gm;
+static const wchar_t* GM_ACT_NAMES[8] = {
+    L"Нет (всегда)", L"Y1", L"Y2", L"Y3", L"M2", L"M3", L"LT", L"RT"};
+static const wchar_t* GM_MODE_NAMES[2] = {L"Удержание", L"Переключатель"};
+static const wchar_t* GM_CTRL_NAMES[3] = {L"Правый", L"Левый", L"Среднее двух"};
+static int GmClamp(LONG v, int lo, int hi) {
+    return v < lo ? lo : (v > hi ? hi : (int)v);
+}
+static void GyroSignfixMigrateProfiles(); // v2.2.2, defined with profiles below
+static void GyroMouseSaveIni() {
+    IniSetInt("gyromouse", "enabled", (int)g_gm.enabled);
+    IniSetInt("gyromouse", "sensx", (int)g_gm.sensX);
+    IniSetInt("gyromouse", "sensy", (int)g_gm.sensY);
+    IniSetInt("gyromouse", "deadzone", (int)g_gm.deadzone);
+    IniSetInt("gyromouse", "actbtn", (int)g_gm.actBtn);
+    IniSetInt("gyromouse", "actmode", (int)g_gm.actMode);
+    IniSetInt("gyromouse", "ctrl", (int)g_gm.ctrl);
+    IniSetInt("gyromouse", "invx", (int)g_gm.invX);
+    IniSetInt("gyromouse", "invy", (int)g_gm.invY);
+    IniSetInt("gyromouse", "actdelay", (int)g_gm.actDelay); // v2.2.3 tenths of a second
+    IniSetInt("gyromouse", "signfix", 1); // v2.2.2: values are new-sign
+}
+static void GyroMouseLoadIni() {
+    g_gm.enabled = IniGetInt("gyromouse", "enabled", 0) ? 1 : 0;
+    g_gm.sensX = GmClamp(IniGetInt("gyromouse", "sensx", 30), 0, 100);
+    g_gm.sensY = GmClamp(IniGetInt("gyromouse", "sensy", 30), 0, 100);
+    g_gm.deadzone = GmClamp(IniGetInt("gyromouse", "deadzone", 3), 0, 30);
+    g_gm.actBtn = GmClamp(IniGetInt("gyromouse", "actbtn", 2), 0, 7);
+    g_gm.actMode = IniGetInt("gyromouse", "actmode", 0) ? 1 : 0;
+    g_gm.ctrl = GmClamp(IniGetInt("gyromouse", "ctrl", 0), 0, 2);
+    g_gm.invX = IniGetInt("gyromouse", "invx", 0) ? 1 : 0;
+    g_gm.invY = IniGetInt("gyromouse", "invy", 0) ? 1 : 0;
+    g_gm.actDelay = GmClamp(IniGetInt("gyromouse", "actdelay", 0), 0, 30);
+    // v2.2.2 one-time migration: axis sign flipped in code, so
+    // pre-2.2.2 saved inversions flip too (1/1 correct -> 0/0
+    // still correct, checkboxes clear). actbtn=0 (none) from an
+    // old/shipped ini becomes Y2 hold; after signfix is written
+    // the user may pick "none" again and it sticks. Runs on
+    // startup and after settings import (old export has no
+    // signfix, so it migrates instead of flipping axes back).
+    if (!IniHasKey("gyromouse", "signfix")) {
+        bool hadInvX = IniHasKey("gyromouse", "invx");
+        bool hadInvY = IniHasKey("gyromouse", "invy");
+        if (hadInvX) g_gm.invX ^= 1;
+        if (hadInvY) g_gm.invY ^= 1;
+        bool actFixed = false;
+        if (g_gm.actBtn == 0) { g_gm.actBtn = 2; g_gm.actMode = 0; actFixed = true; }
+        Log("gyro mouse signfix migration: inv %d/%d -> %ld/%ld actbtn->%ld actFixed=%d",
+            hadInvX ? (int)(g_gm.invX ^ 1) : -1,
+            hadInvY ? (int)(g_gm.invY ^ 1) : -1,
+            g_gm.invX, g_gm.invY, g_gm.actBtn, actFixed ? 1 : 0);
+        GyroSignfixMigrateProfiles();
+        GyroMouseSaveIni(); // writes migrated values + signfix=1
+    }
+    Log("gyro mouse ini: enabled=%ld sens=%ld/%ld dz=%ld act=%ld mode=%ld delay=%ld ctrl=%ld inv=%ld/%ld",
+        g_gm.enabled, g_gm.sensX, g_gm.sensY, g_gm.deadzone,
+        g_gm.actBtn, g_gm.actMode, g_gm.actDelay, g_gm.ctrl, g_gm.invX, g_gm.invY);
+}
+static void GyroMouseSyncUi() {
+    if (g_hGmEnable)
+        SendMessageW(g_hGmEnable, BM_SETCHECK,
+                     g_gm.enabled ? BST_CHECKED : BST_UNCHECKED, 0);
+    if (g_hGmSensX) SendMessageW(g_hGmSensX, TBM_SETPOS, TRUE, g_gm.sensX);
+    if (g_hGmSensY) SendMessageW(g_hGmSensY, TBM_SETPOS, TRUE, g_gm.sensY);
+    if (g_hGmDz) SendMessageW(g_hGmDz, TBM_SETPOS, TRUE, g_gm.deadzone);
+    if (g_hGmActDelay) SendMessageW(g_hGmActDelay, TBM_SETPOS, TRUE, g_gm.actDelay);
+    wchar_t b[32];
+    if (g_hGmSensXVal) { swprintf(b, 32, L"%ld", g_gm.sensX);
+                         SetWindowTextW(g_hGmSensXVal, b); }
+    if (g_hGmSensYVal) { swprintf(b, 32, L"%ld", g_gm.sensY);
+                         SetWindowTextW(g_hGmSensYVal, b); }
+    if (g_hGmDzVal) { swprintf(b, 32, L"%ld", g_gm.deadzone);
+                      SetWindowTextW(g_hGmDzVal, b); }
+    if (g_hGmActDelayVal) {
+        // v2.2.3: tenths -> "0,5 с" (ru) / "0.5 s" (en)
+        int d = GmClamp(g_gm.actDelay, 0, 30);
+        if (g_lang == 1) swprintf(b, 32, L"%d.%d s", d / 10, d % 10);
+        else swprintf(b, 32, L"%d,%d \u0441", d / 10, d % 10);
+        SetWindowTextW(g_hGmActDelayVal, b);
+    }
+    if (g_hGmActVal) SetWindowTextW(g_hGmActVal, T(GM_ACT_NAMES[GmClamp(g_gm.actBtn,0,7)]));
+    if (g_hGmModeVal) SetWindowTextW(g_hGmModeVal, T(GM_MODE_NAMES[g_gm.actMode ? 1 : 0]));
+    if (g_hGmCtrlVal) SetWindowTextW(g_hGmCtrlVal, T(GM_CTRL_NAMES[GmClamp(g_gm.ctrl,0,2)]));
+    if (g_hGmInvX) SendMessageW(g_hGmInvX, BM_SETCHECK,
+                     g_gm.invX ? BST_CHECKED : BST_UNCHECKED, 0);
+    if (g_hGmInvY) SendMessageW(g_hGmInvY, BM_SETCHECK,
+                     g_gm.invY ? BST_CHECKED : BST_UNCHECKED, 0);
+    if (g_hGmWarn) SetWindowTextW(g_hGmWarn,
+        (g_gm.enabled && g_gp.gyro != 1)
+            ? T(L"Прошивочный гироскоп активен — для гироскопа-мыши LunaControl выключи его кнопкой «Выкл» выше")
+            : L"");
 }
 
 // hid.dll loaded dynamically (no import lib needed).
@@ -3260,6 +3441,7 @@ static void GpSyncUi() {
     if (g_hGpDzRVal) { swprintf(b, 160, L"%d%%", g_gp.dzR);
                        SetWindowTextW(g_hGpDzRVal, b); }
     CalSyncUi(); // v1.9.8: dynamic labels survive relabel/refresh
+    GyroMouseSyncUi(); // v2.2.0
 }
 static void GpPresencePoll(const char* why);
 static void RefreshGamepadSection() {
@@ -3367,13 +3549,13 @@ static bool GpApplyTpVib(int level) {
 // 4 macro slots: recorded keyboard/mouse sequences with delays,
 // like Legion Space key combinations but as full sequences.
 // Assignable to Y1/Y2/Y3/M2/M3 (remap list) and Legion L/R
-// short/long. Extra buttons have no documented press bits in
-// the vendor report, so a macro assignment firmware-maps the
-// button to a unique F13..F17 key (HID usages 0x68..0x6C) and
-// a low-level keyboard hook intercepts it and plays the macro
-// (key swallowed). Recording uses the same hooks, installed
-// only while recording or while a macro is assigned to an
-// extra button; injected input is always ignored (no loops).
+// short/long. v2.2.0: extra-button presses are read directly
+// from the vendor report stream (byte 20 bits, GyroDiag v0.2
+// log on the device) by the Legion listener; the old F13..F17
+// firmware mapping never applied on the tested device
+// (Y1->Esc/F13 writes returned ok but did nothing), so it is
+// gone. Recording uses low-level hooks, installed only while
+// recording; injected input is always ignored (no loops).
 struct MacroStep {
     int delayMs = 0; // delay before this step
     int type = 0;    // 0=key, 1=mouse button, 2=wheel
@@ -3390,7 +3572,8 @@ static DWORD g_macroRecStart = 0, g_macroRecLast = 0;
 static std::vector<MacroStep> g_macroRecBackup;
 static volatile LONG g_macroPlaying = 0;
 static HHOOK g_macroKbHook = nullptr, g_macroMouseHook = nullptr;
-static bool g_macroFDown[5] = {}; // F13..F17 repeat guard
+static bool g_macroRecKeyDown[256] = {}; // v2.2.0 autorepeat filter
+static bool g_macroRecMouseDown[5] = {};
 
 static void MacroSaveIni() {
     std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
@@ -3598,6 +3781,16 @@ static void MacroPlay(int idx, const char* src) {
 }
 static void MacroHookUpdate(); // fwd
 static void MacroRecAdd(const MacroStep& st) {
+    // v2.2.0: holding a key autorepeats keydown and used to fill
+    // all 32 steps with repeats. Record one down per press.
+    if (st.type == 0 && st.code >= 0 && st.code < 256) {
+        if (st.down && g_macroRecKeyDown[st.code]) return;
+        g_macroRecKeyDown[st.code] = st.down;
+    }
+    if (st.type == 1 && st.code >= 0 && st.code < 5) {
+        if (st.down && g_macroRecMouseDown[st.code]) return;
+        g_macroRecMouseDown[st.code] = st.down;
+    }
     DWORD now = GetTickCount();
     if ((int)g_macros[g_macroSel].size() >= MACRO_MAX_STEPS ||
         now - g_macroRecStart > 10000) {
@@ -3631,24 +3824,6 @@ static LRESULT CALLBACK MacroKbHookProc(int code, WPARAM wp, LPARAM lp) {
                 st.scan = (int)k->scanCode; st.down = down;
                 MacroRecAdd(st);
                 return 1; // swallow while recording
-            }
-            // F13..F17 = extra buttons firmware-mapped for macros.
-            if (k->vkCode >= VK_F13 && k->vkCode <= VK_F17 && (down || up)) {
-                int btn = (int)k->vkCode - VK_F13;
-                int macroIdx = -1;
-                // g_gp.remap values: macro actions are the last 4
-                // entries of REMAP_ACTIONS (checked in helper).
-                extern int MacroIdxForRemapBtn(int);
-                macroIdx = MacroIdxForRemapBtn(btn);
-                if (macroIdx >= 0) {
-                    if (down && !g_macroFDown[btn]) {
-                        g_macroFDown[btn] = true;
-                        Log("macro trigger: extra btn %d (F%d) -> macro %d",
-                            btn, 13 + btn, macroIdx + 1);
-                        MacroPlay(macroIdx, "extra button");
-                    } else if (up) g_macroFDown[btn] = false;
-                    return 1;
-                }
             }
         }
     }
@@ -3720,6 +3895,8 @@ static void MacroRecordStart() {
     if (g_macroRecording) return;
     g_macroRecBackup = g_macros[g_macroSel];
     g_macros[g_macroSel].clear();
+    memset(g_macroRecKeyDown, 0, sizeof(g_macroRecKeyDown));
+    memset(g_macroRecMouseDown, 0, sizeof(g_macroRecMouseDown));
     g_macroRecording = true;
     g_macroRecStart = g_macroRecLast = GetTickCount();
     MacroHooksInstall();
@@ -3785,7 +3962,7 @@ static void MacroPreset(int preset) {
 // ---- button remap (Y1/Y2/Y3/M2/M3) + gyro + stick deadzones ----
 // kind: 0=default(clear), 1=disabled(simple 6C), 2=gamepad,
 //       3=keyboard usage, 4=mouse button (advanced 12 0A),
-//       5=macro (firmware-mapped to F13..F17, played in software)
+//       5=macro (HID byte-20 bit trigger v2.2.0, played in software)
 struct RemapAction { const wchar_t* label; int kind; int code; };
 static const RemapAction REMAP_ACTIONS[] = {
     {L"По умолчанию", 0, 0},
@@ -3816,9 +3993,8 @@ int MacroIdxForRemapBtn(int btn) {
     return REMAP_ACTIONS[a].kind == 5 ? REMAP_ACTIONS[a].code : -1;
 }
 static void MacroHookUpdate() {
+    // v2.2.0: hooks only for recording; macro trigger is HID.
     bool need = g_macroRecording;
-    for (int i = 0; i < 5 && !need; i++)
-        need = MacroIdxForRemapBtn(i) >= 0;
     if (need) MacroHooksInstall();
     else if (g_macroKbHook || g_macroMouseHook) MacroHooksRemove();
     Log("macro hook update need=%d", need ? 1 : 0);
@@ -3844,10 +4020,16 @@ static bool GpWriteRemap(int btn, int actionIdx) {
     } else if (a.kind == 0) { // default: advanced clear, no map bytes
         BYTE cmd[] = {0x00, 0x12, 0x0A, b.ctrl, 0x01, 0x11, 0x01, b.code, 0x01};
         ok = HidWrite(cmd, 9, "remap-clear");
-    } else if (a.kind == 5) { // macro: firmware-map to F13+btn
+    } else if (a.kind == 5) { // macro: v2.2.0 HID-bit trigger in
+        // software; clear any firmware mapping so the button does
+        // nothing on its own. Assignment must not fail just
+        // because the controller is away right now.
         BYTE cmd[] = {0x00, 0x12, 0x0A, b.ctrl, 0x01, 0x11, 0x01,
-                      b.code, 0x02, (BYTE)(0x68 + btn)};
-        ok = HidWrite(cmd, 10, "remap-macro-f13");
+                      b.code, 0x01};
+        bool wrote = HidWrite(cmd, 9, "remap-macro-hid-clear");
+        Log("remap macro btn=%d firmware clear wrote=%d (assignment kept regardless)",
+            btn, wrote ? 1 : 0);
+        ok = true;
     } else { // advanced: type gamepad=1 keyboard=2 mouse=3
         BYTE type = (BYTE)(a.kind - 1);
         BYTE cmd[] = {0x00, 0x12, 0x0A, b.ctrl, 0x01, 0x11, 0x01,
@@ -3883,6 +4065,7 @@ static bool GpApplyGyro(int target) {
     SetStatus(ok ? T(L"Гироскоп применён")
                  : T(L"Геймпад не найден — гироскоп не применён"));
     RemapSyncLabels();
+    GyroMouseSyncUi(); // v2.2.0 double-movement warning
     return ok;
 }
 static bool GpApplyDeadzone(bool left, int pct) {
@@ -4380,6 +4563,165 @@ static void LegionPostPress(int btn, bool isLong, DWORD holdMs) {
         PostMessageW(g_hwnd, WM_APP_LEGION, (WPARAM)btn,
                      (LPARAM)(holdMs | (isLong ? (1u << 16) : 0u)));
 }
+// v2.2.0: extra buttons + gyro mouse from the same report
+// stream. Proven layout (GyroDiag v0.2, 04 3C 74 01, base=18):
+// byte base+2 (20) extra buttons Y1=80 Y2=40 Y3=20 M2=08 M3=04;
+// bytes base+12..15 (30..33) gyro roll/pitch L then R, centre
+// 0x80. A1 reports (base=16) use the same relative offsets.
+static const BYTE EXTRA_BITS[5] = {0x80, 0x40, 0x20, 0x08, 0x04};
+static const char* EXTRA_NAMES[5] = {"Y1", "Y2", "Y3", "M2", "M3"};
+static bool GyroTriggerDown(bool right); // XInput LT/RT, below
+struct ExtraGyroState {
+    bool extraDown[5] = {};
+    bool actDown = false;
+    DWORD actDownTick = 0;   // v2.2.3 press start for activation delay
+    bool actQualified = false; // held long enough this press
+    bool toggleOn = false;
+    bool wasActive = false;
+    double smoothX = 0, smoothY = 0;
+    double accumX = 0, accumY = 0;
+    long sumX = 0, sumY = 0;
+    DWORD sumTick = 0;
+};
+static ExtraGyroState g_eg;
+static void ExtraGyroReset(const char* why) {
+    if (g_eg.wasActive || g_eg.toggleOn)
+        Log("gyro mouse reset (%s) toggle was %d", why, g_eg.toggleOn ? 1 : 0);
+    g_eg = ExtraGyroState();
+}
+static void ExtraGyroProcess(const BYTE* buf, int base, DWORD read) {
+    if (base < 0 || read <= (DWORD)(base + 15)) return;
+    BYTE extra = buf[base + 2];
+    // Macro trigger: press edge of an assigned extra button.
+    for (int i = 0; i < 5; i++) {
+        bool down = (extra & EXTRA_BITS[i]) != 0;
+        if (down && !g_eg.extraDown[i]) {
+            int macroIdx = MacroIdxForRemapBtn(i);
+            Log("extra button %s press (byte[%d]=%02X) macro=%d",
+                EXTRA_NAMES[i], base + 2, extra, macroIdx + 1);
+            if (macroIdx >= 0 && g_hwnd)
+                PostMessageW(g_hwnd, WM_APP_MACRO_TRIGGER, (WPARAM)i, 0);
+        }
+        g_eg.extraDown[i] = down;
+    }
+    if (!g_gm.enabled) {
+        g_eg.wasActive = false;
+        g_eg.actDown = false; g_eg.actQualified = false;
+        return;
+    }
+    // Activation button state.
+    int act = GmClamp(g_gm.actBtn, 0, 7);
+    bool actDown = false;
+    if (act >= 1 && act <= 5) actDown = (extra & EXTRA_BITS[act - 1]) != 0;
+    else if (act == 6) actDown = GyroTriggerDown(false);
+    else if (act == 7) actDown = GyroTriggerDown(true);
+    // v2.2.3 activation delay: the button must be held
+    // continuously for actDelay tenths of a second before it
+    // counts, so a random grip does not enable the gyro.
+    // Hold: active only after the delay, off immediately on
+    // release. Toggle: one toggle per qualifying hold, short
+    // presses ignored. act=0 (always) ignores the delay.
+    DWORD delayMs = (DWORD)GmClamp(g_gm.actDelay, 0, 30) * 100;
+    const char* actName = act >= 1 && act <= 5 ? EXTRA_NAMES[act - 1]
+                        : (act == 6 ? "LT" : (act == 7 ? "RT" : "none"));
+    bool active;
+    if (act == 0) {
+        active = true;
+        g_eg.actQualified = false;
+    } else {
+        DWORD nowTick = GetTickCount();
+        if (actDown && !g_eg.actDown) { // press edge
+            g_eg.actDownTick = nowTick;
+            g_eg.actQualified = delayMs == 0;
+            if (g_eg.actQualified && g_gm.actMode != 0) {
+                g_eg.toggleOn = !g_eg.toggleOn;
+                Log("gyro mouse toggle -> %d (button %s)",
+                    g_eg.toggleOn ? 1 : 0, actName);
+            }
+        } else if (actDown && !g_eg.actQualified &&
+                   nowTick - g_eg.actDownTick >= delayMs) {
+            g_eg.actQualified = true;
+            Log("gyro mouse activation delay reached (button %s held %lu ms, delay %lu ms)",
+                actName, (unsigned long)(nowTick - g_eg.actDownTick),
+                (unsigned long)delayMs);
+            if (g_gm.actMode != 0) {
+                g_eg.toggleOn = !g_eg.toggleOn;
+                Log("gyro mouse toggle -> %d (button %s)",
+                    g_eg.toggleOn ? 1 : 0, actName);
+            }
+        } else if (!actDown && g_eg.actDown) { // release edge
+            if (!g_eg.actQualified && delayMs > 0)
+                Log("gyro mouse short press ignored (button %s held %lu ms < delay %lu ms)",
+                    actName, (unsigned long)(nowTick - g_eg.actDownTick),
+                    (unsigned long)delayMs);
+            g_eg.actQualified = false;
+        }
+        active = g_gm.actMode == 0 ? (actDown && g_eg.actQualified)
+                                   : g_eg.toggleOn;
+    }
+    g_eg.actDown = actDown;
+    bool panelOpen = g_hwnd && IsWindowVisible(g_hwnd);
+    if (!active || panelOpen) {
+        if (g_eg.wasActive)
+            Log("gyro mouse inactive (%s)", panelOpen ? "panel open" : "activation off");
+        g_eg.wasActive = false;
+        g_eg.smoothX = g_eg.smoothY = 0;
+        g_eg.accumX = g_eg.accumY = 0;
+        return;
+    }
+    if (!g_eg.wasActive) {
+        Log("gyro mouse active (act=%d mode=%ld delay=%ld ctrl=%ld sens=%ld/%ld dz=%ld)",
+            act, g_gm.actMode, g_gm.actDelay, g_gm.ctrl, g_gm.sensX,
+            g_gm.sensY, g_gm.deadzone);
+        g_eg.sumTick = GetTickCount();
+        g_eg.sumX = g_eg.sumY = 0;
+    }
+    g_eg.wasActive = true;
+    double rollL = (int)buf[base + 12] - 0x80;
+    double pitchL = (int)buf[base + 13] - 0x80;
+    double rollR = (int)buf[base + 14] - 0x80;
+    double pitchR = (int)buf[base + 15] - 0x80;
+    double ax, ay;
+    if (g_gm.ctrl == 1) { ax = rollL; ay = pitchL; }
+    else if (g_gm.ctrl == 2) { ax = (rollL + rollR) / 2; ay = (pitchL + pitchR) / 2; }
+    else { ax = rollR; ay = pitchR; }
+    double dz = (double)GmClamp(g_gm.deadzone, 0, 30);
+    auto applyDz = [&](double v) {
+        double a = fabs(v) - dz;
+        return a <= 0 ? 0.0 : (v > 0 ? a : -a);
+    };
+    ax = applyDz(ax); ay = applyDz(ay);
+    // Exponential smoothing against 8-bit/42 Hz jitter.
+    const double alpha = 0.35;
+    g_eg.smoothX += alpha * (ax - g_eg.smoothX);
+    g_eg.smoothY += alpha * (ay - g_eg.smoothY);
+    // v2.2.2: sign flipped here so with invx/invy off the cursor
+    // follows the tilt (proven on device: v2.2.1 needed both
+    // inversions on). Inversion checkboxes now mean "reverse".
+    double dx = -g_eg.smoothX * (GmClamp(g_gm.sensX, 0, 100) / 200.0);
+    double dy = -g_eg.smoothY * (GmClamp(g_gm.sensY, 0, 100) / 200.0);
+    if (g_gm.invX) dx = -dx;
+    if (g_gm.invY) dy = -dy;
+    g_eg.accumX += dx; g_eg.accumY += dy;
+    long mx = (long)g_eg.accumX, my = (long)g_eg.accumY;
+    if (mx != 0 || my != 0) {
+        g_eg.accumX -= mx; g_eg.accumY -= my;
+        INPUT in{}; in.type = INPUT_MOUSE;
+        in.mi.dwFlags = MOUSEEVENTF_MOVE; // movement only, no clicks
+        in.mi.dx = mx; in.mi.dy = my;
+        SendInput(1, &in, sizeof(INPUT));
+        g_eg.sumX += mx; g_eg.sumY += my;
+    }
+    DWORD now = GetTickCount();
+    if (now - g_eg.sumTick >= 1000) {
+        if (g_eg.sumX != 0 || g_eg.sumY != 0)
+            Log("gyro mouse move 1s sum dx=%ld dy=%ld raw=%d,%d,%d,%d",
+                g_eg.sumX, g_eg.sumY, buf[base + 12], buf[base + 13],
+                buf[base + 14], buf[base + 15]);
+        g_eg.sumX = g_eg.sumY = 0;
+        g_eg.sumTick = now;
+    }
+}
 static DWORD WINAPI LegionListenerProc(LPVOID) {
     int diagLogged = 0;
     LegionBtnState btn[2];
@@ -4402,6 +4744,7 @@ static DWORD WINAPI LegionListenerProc(LPVOID) {
             continue;
         }
         btn[0] = LegionBtnState(); btn[1] = LegionBtnState();
+        ExtraGyroReset("listener reopen");
         while (WaitForSingleObject(g_legionStop, 0) != WAIT_OBJECT_0) {
             BYTE buf[64] = {};
             OVERLAPPED ov{}; ov.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -4478,6 +4821,7 @@ static DWORD WINAPI LegionListenerProc(LPVOID) {
                 diagLogged++;
             }
             if (base < 0) continue;
+            ExtraGyroProcess(buf, base, read); // v2.2.0 macros + gyro mouse
             bool cur[2] = {(buf[base] & 0x80) != 0,
                            (buf[base] & 0x40) != 0};
             InterlockedExchange(&g_legionBtnAtomic,
@@ -6789,6 +7133,7 @@ static void LoadCurrentValues() {
     RefreshDisplaySection();
     RefreshFpsSection();
     GpLoadIni();
+    GyroMouseLoadIni(); // v2.2.0
     MacroLoadIni();
     MacroSyncUi();
     MacroHookUpdate();
@@ -6939,6 +7284,11 @@ struct Profile {
     int chargeLimit = -1, wifi = -1, bt = -1, boost = -1, micMute = -1;
     int cpuThreads = -1; // v2.0.0, logical count = no limit
     int warmEnabled = -1, warmIntensity = -1; // v2.0.1 warm filter
+    // v2.2.0 gyro mouse (-1 in old files = skip on apply)
+    int gmEnabled = -1, gmSensX = -1, gmSensY = -1, gmDz = -1;
+    int gmActBtn = -1, gmActMode = -1, gmCtrl = -1;
+    int gmInvX = -1, gmInvY = -1;
+    int gmActDelay = -1; // v2.2.3 tenths of a second
 };
 static Profile g_profiles[4];
 // v1.9.4: display name of a slot (custom name or «Профиль N»).
@@ -7020,6 +7370,11 @@ static Profile CaptureCurrentProfile(const char* what) {
     pr.cpuThreads = ReadCpuThreads();
     pr.warmEnabled = g_warmEnabled ? 1 : 0;
     pr.warmIntensity = g_warmIntensity;
+    pr.gmEnabled = (int)g_gm.enabled; pr.gmSensX = (int)g_gm.sensX;
+    pr.gmSensY = (int)g_gm.sensY; pr.gmDz = (int)g_gm.deadzone;
+    pr.gmActBtn = (int)g_gm.actBtn; pr.gmActMode = (int)g_gm.actMode;
+    pr.gmCtrl = (int)g_gm.ctrl; pr.gmInvX = (int)g_gm.invX;
+    pr.gmInvY = (int)g_gm.invY; pr.gmActDelay = (int)g_gm.actDelay;
     { bool m = false; if (ReadMicMute(&m)) pr.micMute = m ? 1 : 0; }
     Log("profile capture (%s): mode=%ld limits=%d/%d/%d epp=%d fan=%d %d %d %d %d %d %d %d %d %d "
         "fullspeed=%d fps=%d res=%dx%d@%d bright=%d vol=%d mute=%d gp vib=%d mode=%d light=%d "
@@ -7048,6 +7403,40 @@ static int ProfIniGetP(const std::wstring& path, const char* sec,
     GetPrivateProfileStringA(sec, key, "", buf, sizeof(buf),
                              ToUtf8(path.c_str()).c_str());
     return buf[0] ? atoi(buf) : def;
+}
+// v2.2.2 signfix: flip stored gyro-mouse inversions in profile
+// slots + saved snapshot (old sign), gmactbtn 0 -> Y2 hold, and
+// mirror into already-loaded g_profiles (import path loads them
+// before GyroMouseLoadIni runs the migration).
+static void GyroSignfixMigrateProfiles() {
+    struct Target { std::wstring path; const char* sec; int slot; };
+    Target targets[5] = {
+        {ProfilesIniPath(), "profile1", 0}, {ProfilesIniPath(), "profile2", 1},
+        {ProfilesIniPath(), "profile3", 2}, {ProfilesIniPath(), "profile4", 3},
+        {SavedIniPath(), "saved", -1}};
+    for (auto& t : targets) {
+        if (ProfIniGetP(t.path, t.sec, "filled", 0) == 0) continue;
+        int ix = ProfIniGetP(t.path, t.sec, "gminvx", -1);
+        int iy = ProfIniGetP(t.path, t.sec, "gminvy", -1);
+        int act = ProfIniGetP(t.path, t.sec, "gmactbtn", -1);
+        if (ix < 0 && iy < 0 && act != 0) continue;
+        if (ix >= 0) ProfIniSetP(t.path, t.sec, "gminvx", (ix ? 1 : 0) ^ 1);
+        if (iy >= 0) ProfIniSetP(t.path, t.sec, "gminvy", (iy ? 1 : 0) ^ 1);
+        if (act == 0) {
+            ProfIniSetP(t.path, t.sec, "gmactbtn", 2);
+            ProfIniSetP(t.path, t.sec, "gmactmode", 0);
+        }
+        if (t.slot >= 0 && g_profiles[t.slot].filled) {
+            if (g_profiles[t.slot].gmInvX >= 0) g_profiles[t.slot].gmInvX ^= 1;
+            if (g_profiles[t.slot].gmInvY >= 0) g_profiles[t.slot].gmInvY ^= 1;
+            if (g_profiles[t.slot].gmActBtn == 0) {
+                g_profiles[t.slot].gmActBtn = 2;
+                g_profiles[t.slot].gmActMode = 0;
+            }
+        }
+        Log("gyro mouse signfix migration %s: gminv %d/%d flipped, gmactbtn %d%s",
+            t.sec, ix, iy, act, act == 0 ? " -> 2 (Y2 hold)" : "");
+    }
 }
 static void WriteProfileIni(const std::wstring& path, const char* sec,
                             const Profile& pr) {
@@ -7080,6 +7469,11 @@ static void WriteProfileIni(const std::wstring& path, const char* sec,
     set("boost", pr.boost); set("micmute", pr.micMute);
     set("cputhreads", pr.cpuThreads);
     set("warmenabled", pr.warmEnabled); set("warmfilter", pr.warmIntensity);
+    set("gmenabled", pr.gmEnabled); set("gmsensx", pr.gmSensX);
+    set("gmsensy", pr.gmSensY); set("gmdz", pr.gmDz);
+    set("gmactbtn", pr.gmActBtn); set("gmactmode", pr.gmActMode);
+    set("gmctrl", pr.gmCtrl); set("gminvx", pr.gmInvX);
+    set("gminvy", pr.gmInvY); set("gmactdelay", pr.gmActDelay);
     // v1.9.4: custom name (UTF-16 value; empty removes the key).
     std::wstring wsec(sec, sec + strlen(sec));
     WritePrivateProfileStringW(wsec.c_str(), L"name",
@@ -7127,6 +7521,11 @@ static Profile ReadProfileIni(const std::wstring& path, const char* sec) {
     pr.boost = get("boost"); pr.micMute = get("micmute");
     pr.cpuThreads = get("cputhreads");
     pr.warmEnabled = get("warmenabled"); pr.warmIntensity = get("warmfilter");
+    pr.gmEnabled = get("gmenabled"); pr.gmSensX = get("gmsensx");
+    pr.gmSensY = get("gmsensy"); pr.gmDz = get("gmdz");
+    pr.gmActBtn = get("gmactbtn"); pr.gmActMode = get("gmactmode");
+    pr.gmCtrl = get("gmctrl"); pr.gmInvX = get("gminvx");
+    pr.gmInvY = get("gminvy"); pr.gmActDelay = get("gmactdelay");
     return pr;
 }
 static void SaveProfileSlot(int idx) {
@@ -7452,6 +7851,24 @@ static void ApplyProfileData(const Profile& pr, const wchar_t* label) {
         RemapSyncLabels(); LegionSyncLabels(); GpSyncUi();
         MacroHookUpdate();
         step("remap/gyro/legion", ok);
+    }
+    // 9b. Gyro mouse (v2.2.0, software state only).
+    if (pr.gmEnabled >= 0 || pr.gmSensX >= 0 || pr.gmActBtn >= 0) {
+        if (pr.gmEnabled >= 0) g_gm.enabled = pr.gmEnabled ? 1 : 0;
+        if (pr.gmSensX >= 0) g_gm.sensX = GmClamp(pr.gmSensX, 0, 100);
+        if (pr.gmSensY >= 0) g_gm.sensY = GmClamp(pr.gmSensY, 0, 100);
+        if (pr.gmDz >= 0) g_gm.deadzone = GmClamp(pr.gmDz, 0, 30);
+        if (pr.gmActBtn >= 0) g_gm.actBtn = GmClamp(pr.gmActBtn, 0, 7);
+        if (pr.gmActMode >= 0) g_gm.actMode = pr.gmActMode ? 1 : 0;
+        if (pr.gmCtrl >= 0) g_gm.ctrl = GmClamp(pr.gmCtrl, 0, 2);
+        if (pr.gmInvX >= 0) g_gm.invX = pr.gmInvX ? 1 : 0;
+        if (pr.gmInvY >= 0) g_gm.invY = pr.gmInvY ? 1 : 0;
+        if (pr.gmActDelay >= 0) g_gm.actDelay = GmClamp(pr.gmActDelay, 0, 30);
+        GyroMouseSaveIni(); GyroMouseSyncUi();
+        Log("profile gyro mouse enabled=%ld sens=%ld/%ld act=%ld mode=%ld delay=%ld",
+            g_gm.enabled, g_gm.sensX, g_gm.sensY, g_gm.actBtn, g_gm.actMode,
+            g_gm.actDelay);
+        step("gyro-mouse", true);
     }
     if (pr.chargeLimit >= 0) {
         long cur = ReadChargeLimit();
@@ -7961,7 +8378,7 @@ static void BackupSettings() {
 
 // ---------- v2.1.0: tray, export/import, update check ----------
 static void ApplyLanguage(int lang, bool save); // defined below
-static const char* LC_VERSION = "2.1.6";
+static const char* LC_VERSION = "2.2.5";
 static std::wstring g_updateTag, g_updateUrl;
 static volatile LONG g_updateBusy = 0;
 
@@ -8072,6 +8489,7 @@ static void ImportSettings() {
     }
     LoadProfiles(); RefreshProfilesSection();
     LoadAutoProfile(); RefreshAutoProfileUi();
+    GpLoadIni(); GyroMouseLoadIni(); // v2.2.0 imported ini values
     RestoreSavedSettings();
     RefreshAllPanelUi("import settings");
     SetStatus(T(L"Настройки импортированы и применены"));
@@ -8222,7 +8640,7 @@ static void TrayAdd() {
         MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_DEFAULTCOLOR);
     bool iconFromResource = nid.hIcon != nullptr;
     if (!nid.hIcon) nid.hIcon = MakeTrayIcon(); // fallback drawn moon
-    wcsncpy(nid.szTip, L"LunaControl v2.1.6", 127);
+    wcsncpy(nid.szTip, L"LunaControl v2.2.5", 127);
     BOOL ok = Shell_NotifyIconW(NIM_ADD, &nid);
     Log("tray icon add ok=%d err=%lu", ok ? 1 : 0, GetLastError());
     if (nid.hIcon && !iconFromResource) DestroyIcon(nid.hIcon);
@@ -8286,6 +8704,8 @@ static const ToolDef TOOLS[] = {
 static const int TOOL_COUNT = (int)(sizeof(TOOLS) / sizeof(TOOLS[0]));
 static HWND g_hToolBtn[8] = {};
 static HWND g_hToolLabel[8] = {};
+static HWND g_hToolStatus[8] = {};   // v2.2.5 per-tool status line
+static HWND g_hToolCfgBtn[8] = {};   // v2.2.5 auto-configure (HWiNFO/LHM)
 static volatile LONG g_toolBusy[8] = {};
 static const UINT WM_TOOL_EVENT = WM_APP + 2; // wp=idx, lp=percent or -1 done, -2 fail
 
@@ -8298,11 +8718,293 @@ static bool ToolFileExists(int idx) {
     DWORD a = GetFileAttributesW(ToolFilePath(idx).c_str());
     return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
 }
+
+// ---------- v2.2.5 tools auto-configuration ----------
+// Configures HWiNFO / LibreHardwareMonitor through their own settings
+// files (never by clicking their windows): only the keys LunaControl
+// needs are touched, everything else in the file is preserved, and a
+// one-time backup (<file>.bak-lunacontrol) is made before the first
+// edit. Downloads arrive as zip archives and are NOT extracted by
+// LunaControl, so the exe is searched recursively under Tools.
+static const int TOOL_LHM = 0, TOOL_HWINFO = 4, TOOL_RTSS = 5;
+static bool ToolAutoConfigurable(int idx) {
+    return idx == TOOL_LHM || idx == TOOL_HWINFO;
+}
+static std::wstring FindExeRecursive(const std::wstring& dir,
+                                     const wchar_t* exeName, int depth) {
+    if (depth < 0) return L"";
+    std::wstring direct = dir + L"\\" + exeName;
+    DWORD a = GetFileAttributesW(direct.c_str());
+    if (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY))
+        return direct;
+    WIN32_FIND_DATAW fd{};
+    HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return L"";
+    std::wstring found;
+    do {
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+        if (!wcscmp(fd.cFileName, L".") || !wcscmp(fd.cFileName, L".."))
+            continue;
+        found = FindExeRecursive(dir + L"\\" + fd.cFileName, exeName,
+                                 depth - 1);
+        if (!found.empty()) break;
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return found;
+}
+static std::wstring ToolExePath(int idx) {
+    const wchar_t* exe = idx == TOOL_HWINFO ? L"HWiNFO64.exe"
+                       : idx == TOOL_LHM ? L"LibreHardwareMonitor.exe"
+                       : nullptr;
+    if (!exe) return L"";
+    return FindExeRecursive(ToolsDir(), exe, 4);
+}
+static std::wstring DirOf(const std::wstring& path) {
+    size_t pos = path.find_last_of(L"\\/");
+    return pos == std::wstring::npos ? L"." : path.substr(0, pos);
+}
+static bool ProcessRunning(const wchar_t* exeName) {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return false;
+    PROCESSENTRY32W pe{}; pe.dwSize = sizeof(pe);
+    bool found = false;
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            if (!_wcsicmp(pe.szExeFile, exeName)) { found = true; break; }
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    return found;
+}
+static bool HwinfoSharedMemoryOk() {
+    HANDLE h = OpenFileMappingA(FILE_MAP_READ, FALSE,
+                                "Global\\HWiNFO_SENS_SM2");
+    if (!h) h = OpenFileMappingA(FILE_MAP_READ, FALSE, "HWiNFO_SENS_SM2");
+    if (!h) return false;
+    const uint8_t* base = (const uint8_t*)MapViewOfFile(
+        h, FILE_MAP_READ, 0, 0, 4096);
+    bool ok = false;
+    if (base) {
+        uint32_t sig; memcpy(&sig, base, 4);
+        ok = sig == 0x53695748u; // 'HWiS'
+        UnmapViewOfFile(base);
+    }
+    CloseHandle(h);
+    return ok;
+}
+static bool ReadWholeFile(const std::wstring& path, std::string& out) {
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                           nullptr, OPEN_EXISTING, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    char buf[16384]; DWORD got = 0;
+    out.clear();
+    while (ReadFile(f, buf, sizeof(buf), &got, nullptr) && got > 0)
+        out.append(buf, got);
+    CloseHandle(f);
+    return true;
+}
+static bool WriteWholeFile(const std::wstring& path,
+                           const std::string& data) {
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr,
+                           CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    DWORD written = 0;
+    bool ok = WriteFile(f, data.data(), (DWORD)data.size(), &written,
+                        nullptr) && written == data.size();
+    CloseHandle(f);
+    return ok;
+}
+static void BackupOnce(const std::wstring& path) {
+    std::wstring bak = path + L".bak-lunacontrol";
+    if (GetFileAttributesW(bak.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        Log("tool autoconfig backup exists, kept: %s",
+            ToUtf8(bak.c_str()).c_str());
+        return;
+    }
+    BOOL ok = CopyFileW(path.c_str(), bak.c_str(), TRUE);
+    Log("tool autoconfig backup %s ok=%d err=%lu",
+        ToUtf8(bak.c_str()).c_str(), ok ? 1 : 0,
+        ok ? 0 : GetLastError());
+}
+static std::string LowerAscii(std::string v) {
+    for (char& ch : v) if (ch >= 'A' && ch <= 'Z') ch += 32;
+    return v;
+}
+// Set key=value inside [section] of an ANSI ini text, preserving all
+// other lines. Returns true when the text changed.
+static bool IniSetKey(std::string& text, const char* section,
+                      const char* key, const char* value) {
+    std::string want = std::string(key) + "=" + value;
+    std::string lowSec = LowerAscii(section), lowKey = LowerAscii(key);
+    size_t pos = 0;
+    bool inSec = false;
+    size_t secEnd = std::string::npos; // insert point if key missing
+    while (pos < text.size()) {
+        size_t eol = text.find('\n', pos);
+        if (eol == std::string::npos) eol = text.size();
+        std::string line = text.substr(pos, eol - pos);
+        std::string t = LowerAscii(line);
+        size_t b = t.find_first_not_of(" \t\r");
+        size_t e = t.find_last_not_of(" \t\r");
+        t = b == std::string::npos ? "" : t.substr(b, e - b + 1);
+        if (!t.empty() && t[0] == '[') {
+            if (inSec && secEnd == std::string::npos) secEnd = pos;
+            inSec = t == "[" + lowSec + "]";
+        } else if (inSec) {
+            size_t eq = t.find('=');
+            if (eq != std::string::npos) {
+                std::string k = t.substr(0, eq);
+                size_t ke = k.find_last_not_of(" \t");
+                if (ke != std::string::npos) k = k.substr(0, ke + 1);
+                if (k == lowKey) {
+                    std::string cur = line;
+                    size_t cb = cur.find_first_not_of(" \t\r");
+                    size_t ce = cur.find_last_not_of(" \t\r");
+                    cur = cb == std::string::npos ? ""
+                          : cur.substr(cb, ce - cb + 1);
+                    if (LowerAscii(cur) == LowerAscii(want)) return false;
+                    text.replace(pos, eol - pos, want + "\r");
+                    return true;
+                }
+            }
+        }
+        pos = eol + 1;
+    }
+    if (inSec && secEnd == std::string::npos) secEnd = text.size();
+    if (secEnd != std::string::npos) {
+        if (secEnd > 0 && text[secEnd - 1] != '\n')
+            text.insert(secEnd, "\r\n"), secEnd += 2;
+        text.insert(secEnd, want + "\r\n");
+    } else {
+        if (!text.empty() && text.back() != '\n') text += "\r\n";
+        text += "[" + std::string(section) + "]\r\n" + want + "\r\n";
+    }
+    return true;
+}
+static bool HwinfoConfigured(const std::wstring& iniPath) {
+    static const wchar_t* keys[] = {
+        L"SensorsSM", L"SensorsOnly", L"ShowWelcomeAndProgress",
+        L"OpenSensors", L"MinimalizeMainWnd", L"MinimalizeSensors",
+        L"MinimalizeSensorsClose"};
+    static const int want[] = {1, 1, 0, 1, 1, 1, 1};
+    for (int i = 0; i < 7; i++)
+        if (GetPrivateProfileIntW(L"Settings", keys[i], -1,
+                                  iniPath.c_str()) != want[i])
+            return false;
+    return true;
+}
+static bool LhmConfigured(const std::wstring& cfgPath) {
+    std::string text;
+    if (!ReadWholeFile(cfgPath, text)) return false;
+    std::string low = LowerAscii(text);
+    static const char* want[] = {
+        "key=\"runwebservermenuitem\" value=\"true\"",
+        "key=\"listenerip\" value=\"127.0.0.1\"",
+        "key=\"listenerport\" value=\"8085\"",
+        "key=\"startminmenuitem\" value=\"true\"",
+        "key=\"mintraymenuitem\" value=\"true\"",
+        "key=\"minclosemenuitem\" value=\"true\""};
+    for (const char* w : want)
+        if (low.find(w) == std::string::npos) return false;
+    return true;
+}
+// Set <add key="K" value="V"/> in LHM config text, preserving the rest.
+static bool XmlSetAppSetting(std::string& text, const char* key,
+                             const char* value) {
+    std::string low = LowerAscii(text);
+    std::string needle = "key=\"" + LowerAscii(key) + "\"";
+    size_t kpos = low.find(needle);
+    if (kpos != std::string::npos) {
+        size_t vpos = low.find("value=\"", kpos);
+        size_t tagEnd = low.find('>', kpos);
+        if (vpos != std::string::npos &&
+            (tagEnd == std::string::npos || vpos < tagEnd)) {
+            size_t vend = text.find('"', vpos + 7);
+            if (vend != std::string::npos) {
+                if (text.substr(vpos + 7, vend - vpos - 7) == value)
+                    return false;
+                text.replace(vpos + 7, vend - vpos - 7, value);
+                return true;
+            }
+        }
+    }
+    std::string add = "    <add key=\"" + std::string(key) +
+                      "\" value=\"" + value + "\" />\r\n";
+    size_t pos = low.find("</appsettings>");
+    if (pos != std::string::npos) { text.insert(pos, add); return true; }
+    pos = low.find("</configuration>");
+    if (pos != std::string::npos) {
+        text.insert(pos, "  <appSettings>\r\n" + add +
+                         "  </appSettings>\r\n");
+        return true;
+    }
+    text += add;
+    return true;
+}
+static void ToolAutoConfigure(int idx); // defined after RefreshToolsSection
+static std::wstring ToolStatusText(int idx) {
+    if (idx == TOOL_HWINFO) {
+        if (HwinfoSharedMemoryOk())
+            return T(L"работает — данные для оверлея есть");
+        std::wstring exe = ToolExePath(idx);
+        bool running = ProcessRunning(L"HWiNFO64.exe");
+        if (!exe.empty()) {
+            bool conf = HwinfoConfigured(DirOf(exe) + L"\\HWiNFO64.INI");
+            if (running && conf)
+                return T(L"запущена и настроена, но данных нет — перезапусти HWiNFO (бесплатная версия выключает Shared Memory через 12 часов)");
+            if (running)
+                return T(L"запущена, не настроена — нажми «Настроить автоматически» и перезапусти её");
+            if (conf)
+                return T(L"настроена — запусти её, оверлей получит данные");
+            return T(L"распакована, не настроена — нажми «Настроить автоматически»");
+        }
+        if (running)
+            return T(L"запущена, но Shared Memory нет: бесплатная HWiNFO выключает её через 12 часов — перезапусти HWiNFO или включи Shared Memory заново");
+        if (ToolFileExists(idx))
+            return T(L"скачана (архив) — распакуй в папку Tools, потом нажми «Настроить автоматически»");
+        return T(L"не скачана");
+    }
+    if (idx == TOOL_LHM) {
+        if (ProcessRunning(L"LibreHardwareMonitor.exe"))
+            return T(L"работает");
+        std::wstring exe = ToolExePath(idx);
+        if (!exe.empty()) {
+            if (LhmConfigured(DirOf(exe) + L"\\LibreHardwareMonitor.config"))
+                return T(L"настроена — запусти её, оверлей получит данные");
+            return T(L"распакована, не настроена — нажми «Настроить автоматически»");
+        }
+        if (ToolFileExists(idx))
+            return T(L"скачана (архив) — распакуй в папку Tools, потом нажми «Настроить автоматически»");
+        return T(L"не скачана");
+    }
+    if (idx == TOOL_RTSS) {
+        bool installed = !RtssInstallDir().empty();
+        bool running = ProcessRunning(L"RTSS.exe");
+        if (installed && running) return T(L"установлен и запущен");
+        if (installed)
+            return T(L"установлен, не запущен — запусти RTSS для лимита FPS и оверлея");
+        return T(L"не установлен — кнопка «Страница» ведёт на загрузку");
+    }
+    if (!TOOLS[idx].file)
+        return T(L"автонастройка не нужна, скачивание со страницы");
+    return ToolFileExists(idx) ? T(L"скачана · автонастройка не нужна")
+                               : T(L"не скачана · автонастройка не нужна");
+}
 static void RefreshToolsSection() {
     for (int i = 0; i < TOOL_COUNT; i++) {
         if (g_hToolLabel[i]) {
             std::wstring label = std::wstring(TOOLS[i].name) + L" — " + T(TOOLS[i].note);
             SetWindowTextW(g_hToolLabel[i], label.c_str());
+        }
+        if (g_hToolStatus[i]) {
+            std::wstring st = ToolStatusText(i);
+            SetWindowTextW(g_hToolStatus[i], st.c_str());
+            InvalidateRect(g_hToolStatus[i], nullptr, TRUE);
+        }
+        if (g_hToolCfgBtn[i]) {
+            SetWindowTextW(g_hToolCfgBtn[i],
+                           T(L"Настроить автоматически"));
+            InvalidateRect(g_hToolCfgBtn[i], nullptr, TRUE);
         }
         if (!g_hToolBtn[i]) continue;
         const wchar_t* text = !TOOLS[i].url ? T(L"Страница")
@@ -8311,6 +9013,83 @@ static void RefreshToolsSection() {
         SetWindowTextW(g_hToolBtn[i], text);
         InvalidateRect(g_hToolBtn[i], nullptr, TRUE);
     }
+}
+static void ToolAutoConfigure(int idx) {
+    if (!ToolAutoConfigurable(idx)) return;
+    std::wstring exe = ToolExePath(idx);
+    wchar_t b[320];
+    if (exe.empty()) {
+        swprintf(b, 320,
+                 T(L"%s: сначала скачай и распакуй архив в папку Tools, потом автонастройка"),
+                 TOOLS[idx].name);
+        SetStatus(b);
+        Log("tool autoconfig name=%s exe not found under Tools",
+            ToUtf8(TOOLS[idx].name).c_str());
+        RefreshToolsSection();
+        return;
+    }
+    bool running = ProcessRunning(idx == TOOL_HWINFO
+                                      ? L"HWiNFO64.exe"
+                                      : L"LibreHardwareMonitor.exe");
+    bool ok = false;
+    std::string changed;
+    if (idx == TOOL_HWINFO) {
+        std::wstring ini = DirOf(exe) + L"\\HWiNFO64.INI";
+        std::string text;
+        bool exists = ReadWholeFile(ini, text);
+        if (exists) BackupOnce(ini);
+        static const struct { const char* k; const char* v; } kv[] = {
+            {"SensorsSM", "1"}, {"SensorsOnly", "1"},
+            {"ShowWelcomeAndProgress", "0"}, {"OpenSensors", "1"},
+            {"MinimalizeMainWnd", "1"}, {"MinimalizeSensors", "1"},
+            {"MinimalizeSensorsClose", "1"}};
+        for (auto& e : kv)
+            if (IniSetKey(text, "Settings", e.k, e.v)) {
+                if (!changed.empty()) changed += ",";
+                changed += std::string(e.k) + "=" + e.v;
+            }
+        ok = WriteWholeFile(ini, text);
+        Log("tool autoconfig HWiNFO ini=%s existed=%d ok=%d err=%lu running=%d changed=%s",
+            ToUtf8(ini.c_str()).c_str(), exists ? 1 : 0, ok ? 1 : 0,
+            ok ? 0 : GetLastError(), running ? 1 : 0,
+            changed.empty() ? "-" : changed.c_str());
+    } else {
+        std::wstring cfg = DirOf(exe) + L"\\LibreHardwareMonitor.config";
+        std::string text;
+        bool exists = ReadWholeFile(cfg, text);
+        if (exists) BackupOnce(cfg);
+        else text = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"
+                    "<configuration>\r\n  <appSettings>\r\n"
+                    "  </appSettings>\r\n</configuration>\r\n";
+        static const struct { const char* k; const char* v; } kv[] = {
+            {"runWebServerMenuItem", "true"},
+            {"listenerIp", "127.0.0.1"}, {"listenerPort", "8085"},
+            {"startMinMenuItem", "true"}, {"minTrayMenuItem", "true"},
+            {"minCloseMenuItem", "true"}};
+        for (auto& e : kv)
+            if (XmlSetAppSetting(text, e.k, e.v)) {
+                if (!changed.empty()) changed += ",";
+                changed += std::string(e.k) + "=" + e.v;
+            }
+        ok = WriteWholeFile(cfg, text);
+        Log("tool autoconfig LHM config=%s existed=%d ok=%d err=%lu running=%d changed=%s",
+            ToUtf8(cfg.c_str()).c_str(), exists ? 1 : 0, ok ? 1 : 0,
+            ok ? 0 : GetLastError(), running ? 1 : 0,
+            changed.empty() ? "-" : changed.c_str());
+    }
+    if (!ok)
+        swprintf(b, 320, T(L"%s: автонастройка не удалась — см. лог"),
+                 TOOLS[idx].name);
+    else if (running)
+        swprintf(b, 320,
+                 T(L"%s настроена автоматически. Она сейчас запущена — перезапусти её, чтобы настройки применились"),
+                 TOOLS[idx].name);
+    else
+        swprintf(b, 320,
+                 T(L"%s настроена автоматически. Запусти её — настройки уже стоят"),
+                 TOOLS[idx].name);
+    SetStatus(b);
+    RefreshToolsSection();
 }
 static void OpenToolsFolder(const wchar_t* selectFile) {
     CreateDirectoryW(ToolsDir().c_str(), nullptr);
@@ -8497,8 +9276,12 @@ static void ToolEvent(int idx, int code) {
                                  GetFileExInfoStandard, &fad))
             size = ((long long)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
         wchar_t b[220];
-        swprintf(b, 220, T(L"%s скачан в папку Tools (%.1f МБ). Не запускаю сам — открой папку"),
-                 TOOLS[idx].name, size / 1048576.0);
+        if (ToolAutoConfigurable(idx))
+            swprintf(b, 220, T(L"%s скачан в папку Tools (%.1f МБ). Распакуй архив и нажми «Настроить автоматически»"),
+                     TOOLS[idx].name, size / 1048576.0);
+        else
+            swprintf(b, 220, T(L"%s скачан в папку Tools (%.1f МБ). Не запускаю сам — открой папку"),
+                     TOOLS[idx].name, size / 1048576.0);
         SetStatus(b);
     } else {
         ShellExecuteW(nullptr, L"open", TOOLS[idx].page, nullptr,
@@ -9023,7 +9806,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     const int CW = W - 2 * M;         // content width
     // Fixed header: title, mode, live stats.
     int y = 12;
-    MkStatic(hwnd, L"LunaControl v2.1.6", M, y, CW - 48, 30, g_fontTitle);
+    MkStatic(hwnd, L"LunaControl v2.2.5", M, y, CW - 48, 30, g_fontTitle);
     MkButton(hwnd, L"✕", IDC_CLOSE, W - M - 40, y, 40, 36);
     y += 38;
     g_hModeLabel = MkStatic(hwnd, L"Режим: --", M, y, CW, 24, g_fontBold);
@@ -9157,10 +9940,11 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     MkButton(c, L"Применить кривую", IDC_FAN_APPLY, M, y, CW, 44);
     y += 52;
     {
-        int bw = (CW - 2 * 8) / 3;
+        int bw = (CW - 3 * 8) / 4; // v2.2.4: four presets in one row
         MkButton(c, L"Тихий", IDC_FAN_QUIET, M, y, bw, 42);
-        MkButton(c, L"Заводская", IDC_FAN_FACTORY, M + bw + 8, y, bw, 42);
-        MkButton(c, L"Макс", IDC_FAN_MAX, M + 2 * (bw + 8), y, bw, 42);
+        MkButton(c, L"Игровой", IDC_FAN_GAMING, M + bw + 8, y, bw, 42);
+        MkButton(c, L"Заводская", IDC_FAN_FACTORY, M + 2 * (bw + 8), y, bw, 42);
+        MkButton(c, L"Макс", IDC_FAN_MAX, M + 3 * (bw + 8), y, bw, 42);
     }
     y += 50;
     MkButton(c, L"Сброс к исходной", IDC_FAN_RESET, M, y, CW, 42);
@@ -9359,6 +10143,8 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     MkStatic(c, L"Макросы", M, y, CW, 24, g_fontSection); y += 26;
     MkStatic(c, L"Назначь макрос кнопкам Y1/Y2/Y3/M2/M3 стрелками выше или кнопкам Legion L/R",
              M, y, CW, 44, g_font); y += 44;
+    MkStatic(c, L"Макросы на Y1/Y2/Y3/M2/M3 срабатывают напрямую по кнопкам, пока запущена LunaControl",
+             M, y, CW, 44, g_font); y += 44;
     MkButton(c, L"◀", IDC_MACRO_PREV, M, y, 44, 40);
     g_hMacroName = MkStatic(c, L"Макрос 1", M + 52, y + 8, 120, 24, g_fontBold);
     g_labelReg.pop_back(); // dynamic text, MacroSyncUi owns it
@@ -9392,6 +10178,53 @@ static void BuildLayout(HWND hwnd, int W, int H) {
             g_hGpGyro[i] = MkButton(c, names[i], IDC_GP_GYRO0 + i,
                                     M + 80 + i * (bw + 6), y, bw, 40);
     }
+    y += 48;
+    // v2.2.0 own gyro mouse (raw HID axes, movement only).
+    MkStatic(c, L"Гироскоп-мышь (LunaControl)", M, y, CW, 24, g_fontSection); y += 26;
+    MkStatic(c, L"Точный гироскоп-мышь: только движение курсора, без кликов. При открытой панели движение приостановлено. Прошивочный гироскоп выше лучше выключить, чтобы не было двойного движения.",
+             M, y, CW, 66, g_font); y += 66;
+    g_hGmEnable = MkCheck(c, L"Включить гироскоп-мышь", IDC_GM_ENABLE, M, y, CW); y += 40;
+    MkStatic(c, L"Чувствительность X", M, y + 6, 170, 24, g_font);
+    g_hGmSensX = MkSlider(c, IDC_GM_SENSX, M + 174, y, CW - 174 - 52, 0, 100, 30);
+    g_hGmSensXVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
+    g_labelReg.pop_back();
+    y += 42;
+    MkStatic(c, L"Чувствительность Y", M, y + 6, 170, 24, g_font);
+    g_hGmSensY = MkSlider(c, IDC_GM_SENSY, M + 174, y, CW - 174 - 52, 0, 100, 30);
+    g_hGmSensYVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
+    g_labelReg.pop_back();
+    y += 42;
+    MkStatic(c, L"Мёртвая зона гироскопа", M, y + 6, 170, 24, g_font);
+    g_hGmDz = MkSlider(c, IDC_GM_DZ, M + 174, y, CW - 174 - 52, 0, 30, 3);
+    g_hGmDzVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
+    g_labelReg.pop_back();
+    y += 42;
+    {
+        struct GmRow { const wchar_t* label; int prev, next; HWND* val; };
+        GmRow rows[3] = {
+            {L"Кнопка активации", IDC_GM_ACT_PREV, IDC_GM_ACT_NEXT, &g_hGmActVal},
+            {L"Режим активации", IDC_GM_MODE_PREV, IDC_GM_MODE_NEXT, &g_hGmModeVal},
+            {L"Контроллер гироскопа", IDC_GM_CTRL_PREV, IDC_GM_CTRL_NEXT, &g_hGmCtrlVal},
+        };
+        for (auto& r : rows) {
+            MkStatic(c, r.label, M, y + 8, 170, 24, g_font);
+            MkButton(c, L"◀", r.prev, M + 174, y, 44, 40);
+            *r.val = MkStatic(c, L"--", M + 226, y + 8, CW - 226 - 52, 24, g_font);
+            g_labelReg.pop_back(); // dynamic, GyroMouseSyncUi owns it
+            MkButton(c, L"▶", r.next, M + CW - 44, y, 44, 40);
+            y += 46;
+        }
+    }
+    MkStatic(c, L"Задержка активации", M, y + 6, 170, 24, g_font);
+    g_hGmActDelay = MkSlider(c, IDC_GM_ACTDELAY, M + 174, y, CW - 174 - 52, 0, 30, 0);
+    g_hGmActDelayVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
+    g_labelReg.pop_back();
+    y += 42;
+    g_hGmInvX = MkCheck(c, L"Инверсия X", IDC_GM_INVX, M, y, CW / 2);
+    g_hGmInvY = MkCheck(c, L"Инверсия Y", IDC_GM_INVY, M + CW / 2, y, CW / 2);
+    y += 40;
+    g_hGmWarn = MkStatic(c, L"", M, y, CW, 44, g_font);
+    g_labelReg.pop_back(); // dynamic warning, GyroMouseSyncUi owns it
     y += 48;
     MkStatic(c, L"Мёртвая зона лев. стика", M, y + 6, 170, 24, g_font);
     g_hGpDzL = MkSlider(c, IDC_GP_DZL, M + 174, y, CW - 174 - 52, 0, 50, 4);
@@ -9503,16 +10336,22 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     y += 56;
 
     Section(L"Инструменты");
-    MkStatic(c, L"Программы мониторинга одним кликом в папку Tools рядом с exe. Скачанное само не запускается",
+    MkStatic(c, L"Программы мониторинга в папку Tools рядом с exe. Скачанное само не запускается; HWiNFO и LibreHardwareMonitor настраиваются одной кнопкой",
              M, y, CW, 44, g_font); y += 44;
     for (int i = 0; i < TOOL_COUNT; i++) {
         std::wstring label = std::wstring(TOOLS[i].name) + L" — " + T(TOOLS[i].note);
         g_hToolLabel[i] = nullptr; // set below
-        g_hToolLabel[i] = MkStatic(c, label.c_str(), M, y + 2, CW - 140, 46, g_font);
+        g_hToolLabel[i] = MkStatic(c, label.c_str(), M, y + 2, CW - 140, 40, g_font);
         g_labelReg.pop_back(); // composed text: RefreshToolsSection owns it
+        g_hToolStatus[i] = MkStatic(c, L"", M, y + 42, CW - 140, 44, g_font);
+        g_labelReg.pop_back(); // dynamic status: RefreshToolsSection owns it
         g_hToolBtn[i] = MkButton(c, L"Скачать", IDC_TOOL0 + i,
                                  M + CW - 132, y, 132, 42);
-        y += 50;
+        if (ToolAutoConfigurable(i))
+            g_hToolCfgBtn[i] = MkButton(c, L"Настроить автоматически",
+                                        IDC_TOOLCFG0 + i,
+                                        M + CW - 132, y + 46, 132, 42);
+        y += 94;
     }
     MkButton(c, L"Открыть папку Tools", IDC_TOOLS_FOLDER, M, y, CW, 42);
     y += 56;
@@ -9700,6 +10539,14 @@ static bool NavXInputConnected() {
     XI_STATE st{};
     return pXInputGetState(0, &st) == ERROR_SUCCESS;
 }
+// v2.2.0: LT/RT as gyro-mouse activation (XInput, threshold ~12%).
+static bool GyroTriggerDown(bool right) {
+    NavLoadXInput();
+    if (!pXInputGetState) return false;
+    XI_STATE st{};
+    if (pXInputGetState(0, &st) != ERROR_SUCCESS) return false;
+    return (right ? st.g.bRT : st.g.bLT) > 30;
+}
 struct NavItem { HWND h; RECT r; bool canvas; };
 static std::vector<NavItem> NavItems() {
     std::vector<NavItem> v;
@@ -9822,8 +10669,8 @@ static void NavJumpSection(int dir) {
 }
 // v2.0.0 gamepad test readout (item 6). XInput buttons/sticks/
 // triggers live; Legion L/R from the HID listener atomic;
-// Y1..M3 and gyro are not exposed in XInput/A1 reports, shown
-// honestly as unavailable instead of guessed.
+// v2.2.0: Y1..M3 and gyro axes are read from vendor HID
+// reports by the listener (macro trigger / gyro mouse).
 static void GpTestRender(const XI_STATE* st, bool conn) {
     if (!g_hGpTestInfo || !IsWindowVisible(g_hGpTestInfo)) return;
     static DWORD last = 0;
@@ -9856,8 +10703,8 @@ static void GpTestRender(const XI_STATE* st, bool conn) {
             lx, ly, T(L"смещение"), lo,
             rx, ry, T(L"смещение"), ro,
             (leg & 1) ? L"●" : L"○", (leg & 2) ? L"●" : L"○",
-            T(L"Y1/Y2/Y3/M2/M3: не видны в XInput"),
-            T(L"Гироскоп: нет данных в отчётах"));
+            T(L"Y1/Y2/Y3/M2/M3: читаются из HID-отчётов (макросы)"),
+            T(L"Гироскоп: сырые оси в HID-отчётах (гироскоп-мышь ниже)"));
     }
     SetWindowTextW(g_hGpTestInfo, b);
     InvalidateRect(g_hGpTestInfo, nullptr, TRUE);
@@ -10136,6 +10983,20 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             LegionDoAction((int)wp, (lp & (1 << 16)) != 0,
                            (DWORD)(lp & 0xFFFF));
             return 0;
+        case WM_APP_MACRO_TRIGGER: { // v2.2.0 HID extra-button trigger
+            int btn = (int)wp;
+            int macroIdx = MacroIdxForRemapBtn(btn);
+            static const char* names[5] = {"Y1","Y2","Y3","M2","M3"};
+            Log("macro trigger: %s (HID) -> macro %d",
+                (btn >= 0 && btn < 5) ? names[btn] : "?", macroIdx + 1);
+            if (macroIdx >= 0) {
+                char src[32];
+                snprintf(src, sizeof(src), "HID %s",
+                         (btn >= 0 && btn < 5) ? names[btn] : "?");
+                MacroPlay(macroIdx, src);
+            }
+            return 0;
+        }
         case WM_TOOL_EVENT:
             ToolEvent((int)wp, (int)lp);
             return 0;
@@ -10181,6 +11042,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_FAN_QUIET: {
                     static const int quiet[10] = {30,35,40,45,55,65,75,85,100,100};
                     FanPreset(quiet, T(L"Тихий"));
+                    break;
+                }
+                case IDC_FAN_GAMING: {
+                    // v2.2.4: Performance preset values from GoTweaks Lite (MIT)
+                    static const int gaming[10] = {30,35,40,45,50,60,70,80,90,100};
+                    FanPreset(gaming, T(L"Игровой"));
                     break;
                 }
                 case IDC_FAN_FACTORY: {
@@ -10483,6 +11350,52 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_GP_GYRO0: case IDC_GP_GYRO0 + 1:
                 case IDC_GP_GYRO0 + 2: case IDC_GP_GYRO0 + 3:
                     GpApplyGyro(id - IDC_GP_GYRO0 + 1); break;
+                case IDC_GM_ENABLE: {
+                    bool on = SendMessageW(g_hGmEnable, BM_GETCHECK, 0, 0) == BST_CHECKED;
+                    g_gm.enabled = on ? 1 : 0;
+                    GyroMouseSaveIni(); GyroMouseSyncUi();
+                    Log("gyro mouse enabled=%d firmwareGyro=%d act=%ld mode=%ld",
+                        on ? 1 : 0, g_gp.gyro, g_gm.actBtn, g_gm.actMode);
+                    SetStatus(!on ? T(L"Гироскоп-мышь выключен")
+                        : (g_gp.gyro != 1
+                            ? T(L"Гироскоп-мышь включён, но прошивочный гироскоп тоже активен — выключи его выше, иначе движение будет двойным")
+                            : T(L"Гироскоп-мышь включён")));
+                    break;
+                }
+                case IDC_GM_ACT_PREV: case IDC_GM_ACT_NEXT: {
+                    int d = id == IDC_GM_ACT_NEXT ? 1 : -1;
+                    g_gm.actBtn = (GmClamp(g_gm.actBtn, 0, 7) + d + 8) % 8;
+                    GyroMouseSaveIni(); GyroMouseSyncUi();
+                    Log("gyro mouse actbtn=%ld", g_gm.actBtn);
+                    wchar_t b[128];
+                    swprintf(b, 128, T(L"Гироскоп-мышь: кнопка %s, режим %s"),
+                             T(GM_ACT_NAMES[(int)g_gm.actBtn]),
+                             T(GM_MODE_NAMES[g_gm.actMode ? 1 : 0]));
+                    SetStatus(b);
+                    break;
+                }
+                case IDC_GM_MODE_PREV: case IDC_GM_MODE_NEXT:
+                    g_gm.actMode = g_gm.actMode ? 0 : 1;
+                    GyroMouseSaveIni(); GyroMouseSyncUi();
+                    Log("gyro mouse actmode=%ld", g_gm.actMode);
+                    break;
+                case IDC_GM_CTRL_PREV: case IDC_GM_CTRL_NEXT: {
+                    int d = id == IDC_GM_CTRL_NEXT ? 1 : -1;
+                    g_gm.ctrl = (GmClamp(g_gm.ctrl, 0, 2) + d + 3) % 3;
+                    GyroMouseSaveIni(); GyroMouseSyncUi();
+                    Log("gyro mouse ctrl=%ld", g_gm.ctrl);
+                    break;
+                }
+                case IDC_GM_INVX:
+                    g_gm.invX = SendMessageW(g_hGmInvX, BM_GETCHECK, 0, 0) == BST_CHECKED ? 1 : 0;
+                    GyroMouseSaveIni();
+                    Log("gyro mouse invx=%ld", g_gm.invX);
+                    break;
+                case IDC_GM_INVY:
+                    g_gm.invY = SendMessageW(g_hGmInvY, BM_GETCHECK, 0, 0) == BST_CHECKED ? 1 : 0;
+                    GyroMouseSaveIni();
+                    Log("gyro mouse invy=%ld", g_gm.invY);
+                    break;
                 case IDC_GP_CAL0: case IDC_GP_CAL0 + 1:
                 case IDC_GP_CAL0 + 2: case IDC_GP_CAL0 + 3:
                 case IDC_GP_CAL0 + 4: case IDC_GP_CAL0 + 5:
@@ -10613,6 +11526,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_TOOL0: case IDC_TOOL0 + 1: case IDC_TOOL0 + 2:
                 case IDC_TOOL0 + 3: case IDC_TOOL0 + 4: case IDC_TOOL0 + 5:
                     ToolButtonClicked(id - IDC_TOOL0); break;
+                case IDC_TOOLCFG0: case IDC_TOOLCFG0 + 1:
+                case IDC_TOOLCFG0 + 2: case IDC_TOOLCFG0 + 3:
+                case IDC_TOOLCFG0 + 4: case IDC_TOOLCFG0 + 5:
+                    ToolAutoConfigure(id - IDC_TOOLCFG0); break;
                 case IDC_TOOLS_FOLDER:
                     OpenToolsFolder(nullptr); break;
                 case IDC_BOOST: {
@@ -10687,6 +11604,19 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     }
                 }
                 if (LOWORD(wp) != TB_THUMBTRACK) WarmSaveIni();
+            } else if (ctrl == g_hGmSensX || ctrl == g_hGmSensY ||
+                       ctrl == g_hGmDz || ctrl == g_hGmActDelay) {
+                g_gm.sensX = SliderVal(g_hGmSensX);
+                g_gm.sensY = SliderVal(g_hGmSensY);
+                g_gm.deadzone = SliderVal(g_hGmDz);
+                g_gm.actDelay = SliderVal(g_hGmActDelay);
+                GyroMouseSyncUi();
+                if (LOWORD(wp) != TB_THUMBTRACK) {
+                    GyroMouseSaveIni();
+                    Log("gyro mouse sens=%ld/%ld dz=%ld actdelay=%ld",
+                        g_gm.sensX, g_gm.sensY, g_gm.deadzone,
+                        g_gm.actDelay);
+                }
             } else if (ctrl == g_hVol) {
                 UpdateVolLabel();
                 if (!WriteVolume(SliderVal(g_hVol)))
@@ -10827,7 +11757,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     // Log (append, beside exe).
     std::wstring logPath = ExeDir() + L"\\lunacontrol.log";
     g_log = _wfopen(logPath.c_str(), L"ab");
-    Log("=== LunaControl v2.1.6 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
+    Log("=== LunaControl v2.2.5 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
     InstallCrashGuard();
 
     // Settings from lunacontrol.ini beside exe.
