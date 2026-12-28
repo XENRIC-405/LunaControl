@@ -1,4 +1,4 @@
-// LunaControl v2.2.5 - side panel utility for Lenovo Legion Go (first gen).
+// LunaControl v2.4.11 - side panel utility for Lenovo Legion Go (first gen).
 // Native Win32, single exe. Dark panel docked to the right edge.
 // Ctrl+Alt+C show/hide, Esc hide, Ctrl+Alt+Q quit.
 //
@@ -51,6 +51,7 @@
 #include <ctime>
 #include <string>
 #include <vector>
+#include <array>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -103,6 +104,12 @@ static const StrPair STR_TABLE[] = {
     {L"Проверить обновления", L"Check for updates"},
     {L"Проверять обновления при запуске", L"Check for updates on startup"},
     {L"Открыть страницу релиза", L"Open release page"},
+    {L"Обратная связь", L"Feedback"},
+    {L"Нашёл программу не на GitHub? Вопросы, ошибки и идеи — пиши разработчику", L"Found the program elsewhere? Questions, bugs and ideas — message the developer"},
+    {L"Telegram разработчика", L"Developer on Telegram"},
+    {L"GitHub проекта", L"Project on GitHub"},
+    {L"Открываю Telegram разработчика…", L"Opening developer Telegram…"},
+    {L"Открываю GitHub проекта…", L"Opening project GitHub…"},
     {L"Настройки экспортированы в один файл", L"Settings exported to a single file"},
     {L"Экспорт настроек не удался — см. лог", L"Settings export failed — see log"},
     {L"Настройки импортированы и применены", L"Settings imported and applied"},
@@ -118,6 +125,16 @@ static const StrPair STR_TABLE[] = {
     {L"Выход", L"Exit"},
     {L"    Батарея ", L"    Battery "},
     {L"Сохранить настройки", L"Save settings"},
+    {L"Настроить LunaControl автоматически", L"Auto-configure LunaControl"},
+    {L"Приводит основные функции к значениям по умолчанию; Bluetooth и Wi-Fi не трогает; проверяет RTSS и HWiNFO", L"Sets the main functions to their defaults; leaves Bluetooth and Wi-Fi alone; checks RTSS and HWiNFO"},
+    {L"Автонастройка: основные функции приведены к значениям по умолчанию", L"Auto-setup: main functions set to defaults"},
+    {L"Автонастройка: готово, но шагов с ошибкой: %d — см. лог", L"Auto-setup: done, but %d step(s) failed — see log"},
+    {L"Автонастройка: готово, RTSS/HWiNFO устанавливаются — статус в «Инструментах»", L"Auto-setup: done, RTSS/HWiNFO are being installed — see Tools for status"},
+    {L"Автонастройка остановлена: %s — см. лог", L"Auto-setup stopped: %s — see log"},
+    {L"автозапуск", L"autostart"},
+    {L"снимок настроек", L"settings snapshot"},
+    {L"Автозапуск был отключён в Windows — включён обратно", L"Autostart was disabled in Windows — re-enabled"},
+    {L"Путь автозапуска исправлен на текущую папку", L"Autostart path fixed to the current folder"},
     {L"Настройки сохранены — восстановятся при следующем запуске", L"Settings saved — will be restored on next launch"},
     {L"Сохранённые настройки", L"Saved settings"},
     {L"Сохраняет все текущие настройки; при запуске программы они применятся сами", L"Saves all current settings; they will be applied automatically on startup"},
@@ -367,20 +384,42 @@ static const StrPair STR_TABLE[] = {
     {L"Приоритет CPU/GPU (EPP)", L"CPU/GPU priority (EPP)"},
     {L"Проводник", L"Explorer"},
     {L"Программы мониторинга одним кликом в папку Tools рядом с exe. Скачанное само не запускается", L"Monitoring programs in one click into the Tools folder next to the exe. Downloads are not launched automatically"},
-    {L"Программы мониторинга в папку Tools рядом с exe. Скачанное само не запускается; HWiNFO и LibreHardwareMonitor настраиваются одной кнопкой", L"Monitoring programs into the Tools folder next to the exe. Downloads are not launched automatically; HWiNFO and LibreHardwareMonitor configure with one button"},
+    {L"Программы мониторинга в папку Tools рядом с exe. HWiNFO, LibreHardwareMonitor и RTSS устанавливаются и запускаются одной кнопкой; остальное скачивается без запуска", L"Monitoring programs into the Tools folder next to the exe. HWiNFO, LibreHardwareMonitor and RTSS install and launch with one button; other downloads are not launched"},
     {L"Настроить автоматически", L"Auto-configure"},
+    {L"Установить и настроить", L"Install and configure"},
+    {L"Устанавливаю…", L"Installing…"},
+    {L"%s: скачиваю архив…", L"%s: downloading archive…"},
+    {L"%s: распаковываю архив…", L"%s: extracting archive…"},
+    {L"%s: настраиваю…", L"%s: configuring…"},
+    {L"%s: запускаю…", L"%s: launching…"},
+    {L"%s: проверяю, что данные пошли…", L"%s: verifying data is flowing…"},
+    {L"%s: уже работает, ничего менять не нужно", L"%s: already running, nothing to change"},
+    {L"%s: установлена, настроена и запущена, данные идут", L"%s: installed, configured and running, data is flowing"},
+    {L"%s: настроена, но она уже запущена — перезапусти её, чтобы настройки применились", L"%s: configured, but it is already running — restart it to apply settings"},
+    {L"%s: запущена и настроена, но данных нет — перезапусти её (у бесплатной HWiNFO Shared Memory выключается через 12 часов)", L"%s: running and configured but no data — restart it (free HWiNFO turns Shared Memory off after 12 hours)"},
+    {L"%s: не удалось скачать архив — см. лог", L"%s: archive download failed — see log"},
+    {L"%s: не удалось распаковать архив — см. лог", L"%s: archive extraction failed — see log"},
+    {L"%s: не удалось настроить — см. лог", L"%s: configuration failed — see log"},
+    {L"%s: не удалось запустить (ошибка %lu) — см. лог", L"%s: launch failed (error %lu) — see log"},
+    {L"%s: запуск отменён в запросе прав администратора — нажми «Установить и настроить» и подтверди запрос", L"%s: launch cancelled at the administrator prompt — press Install and configure and confirm the prompt"},
+    {L"%s: запущена, но данные не пошли за 20 секунд — см. лог", L"%s: launched, but no data after 20 seconds — see log"},
     {L"не скачана", L"not downloaded"},
-    {L"скачана (архив) — распакуй в папку Tools, потом нажми «Настроить автоматически»", L"downloaded (archive) — extract into the Tools folder, then press Auto-configure"},
-    {L"распакована, не настроена — нажми «Настроить автоматически»", L"extracted, not configured — press Auto-configure"},
+    {L"скачана (архив) — нажми «Установить и настроить»", L"downloaded (archive) — press Install and configure"},
+    {L"распакована, не настроена — нажми «Установить и настроить»", L"extracted, not configured — press Install and configure"},
     {L"настроена — запусти её, оверлей получит данные", L"configured — start it and the overlay will get data"},
     {L"работает — данные для оверлея есть", L"running — overlay data available"},
     {L"работает", L"running"},
     {L"запущена, но Shared Memory нет: бесплатная HWiNFO выключает её через 12 часов — перезапусти HWiNFO или включи Shared Memory заново", L"running but no Shared Memory: free HWiNFO turns it off after 12 hours — restart HWiNFO or re-enable Shared Memory"},
     {L"запущена и настроена, но данных нет — перезапусти HWiNFO (бесплатная версия выключает Shared Memory через 12 часов)", L"running and configured but no data — restart HWiNFO (the free version turns Shared Memory off after 12 hours)"},
-    {L"запущена, не настроена — нажми «Настроить автоматически» и перезапусти её", L"running, not configured — press Auto-configure and restart it"},
+    {L"запущена, не настроена — нажми «Установить и настроить» и перезапусти её", L"running, not configured — press Install and configure and restart it"},
     {L"установлен и запущен", L"installed and running"},
     {L"установлен, не запущен — запусти RTSS для лимита FPS и оверлея", L"installed, not running — start RTSS for the FPS limit and overlay"},
     {L"не установлен — кнопка «Страница» ведёт на загрузку", L"not installed — the Page button leads to the download"},
+    {L"%s: открыл официальную страницу guru3d — скачай установщик и пройди мастер установки, жду появления RTSS…", L"%s: opened the official guru3d page — download the installer and run the setup wizard, waiting for RTSS to appear…"},
+    {L"%s: установка не появилась за 10 минут — скачай установщик со страницы guru3d, пройди мастер и нажми кнопку ещё раз", L"%s: installation did not appear within 10 minutes — download the installer from the guru3d page, run the wizard and press the button again"},
+    {L"%s: не удалось открыть официальную страницу загрузки — см. лог", L"%s: could not open the official download page — see log"},
+    {L"установлен, не запущен — нажми «Установить и настроить»", L"installed, not running — press Install and configure"},
+    {L"не установлен — нажми «Установить и настроить»", L"not installed — press Install and configure"},
     {L"скачана · автонастройка не нужна", L"downloaded · no auto-configuration needed"},
     {L"не скачана · автонастройка не нужна", L"not downloaded · no auto-configuration needed"},
     {L"автонастройка не нужна, скачивание со страницы", L"no auto-configuration needed, download from the page"},
@@ -388,7 +427,7 @@ static const StrPair STR_TABLE[] = {
     {L"%s настроена автоматически. Она сейчас запущена — перезапусти её, чтобы настройки применились", L"%s auto-configured. It is running now — restart it so the settings apply"},
     {L"%s: сначала скачай и распакуй архив в папку Tools, потом автонастройка", L"%s: download and extract the archive into the Tools folder first, then auto-configure"},
     {L"%s: автонастройка не удалась — см. лог", L"%s: auto-configuration failed — see log"},
-    {L"%s скачан в папку Tools (%.1f МБ). Распакуй архив и нажми «Настроить автоматически»", L"%s downloaded to Tools folder (%.1f MB). Extract the archive and press Auto-configure"},
+    {L"%s скачан в папку Tools (%.1f МБ). Нажми «Установить и настроить»", L"%s downloaded to Tools folder (%.1f MB). Press Install and configure"},
     {L"Профили", L"Profiles"},
     {L"Профиль %d пустой — сначала «Сохранить текущие»", L"Profile %d is empty — first “Save current”"},
     {L"Профиль %d сохранён (текущие настройки)", L"Profile %d saved (current settings)"},
@@ -485,6 +524,24 @@ static const StrPair STR_TABLE[] = {
     {L"Ctrl+Alt+O занята другой программой — кнопки раскладки работают", L"Ctrl+Alt+O is taken by another program — layout buttons work"},
     {L"Текущие назначения из контроллера не читаются — показаны сохранённые в программе. Стрелки применяют сразу.", L"Current assignments cannot be read from the controller — the ones saved in the app are shown. Arrows apply immediately."},
     {L"Работают без Legion Space, пока запущена LunaControl. Пока Legion Space установлен, он может реагировать тоже.", L"They work without Legion Space while LunaControl is running. While Legion Space is installed, it may react too."},
+    {L"Плитки", L"Tiles"},
+    {L"Изменить", L"Edit"},
+    {L"+ Добавить", L"+ Add"},
+    {L"тап", L"tap"},
+    {L"вкл", L"on"},
+    {L"Тёплый", L"Warm"},
+    {L"Звук", L"Sound"},
+    {L"Микрофон", L"Microphone"},
+    {L"Гиро-мышь", L"Gyro mouse"},
+    {L"Заряд 80%", L"Charge 80%"},
+    {L"След. окно", L"Next window"},
+    {L"Пред. окно", L"Prev window"},
+    {L"Плитка %d: %s", L"Tile %d: %s"},
+    {L"Плитка добавлена: %s. Стрелками ниже можно сменить функцию", L"Tile added: %s. Use the arrows below to change its function"},
+    {L"Плиток уже максимум — 12", L"Already at the maximum of 12 tiles"},
+    {L"Плитка убрана", L"Tile removed"},
+    {L"Плитки: выбери плитку, стрелки меняют её функцию, «Убрать» удаляет", L"Tiles: pick a tile, arrows change its function, Remove deletes it"},
+    {L"Плитки сохранены", L"Tiles saved"},
     {L"Язык / Language", L"Язык / Language"},
     {L"Русский", L"Русский"},
     {L"Сохранить текущие", L"Save current"},
@@ -614,12 +671,15 @@ static const StrPair STR_TABLE[] = {
      L"Precise gyro mouse: cursor movement only, no clicks. Movement pauses while the panel is open. Better turn the firmware gyro above off to avoid double movement."},
     {L"Включить гироскоп-мышь", L"Enable gyro mouse"},
     {L"Чувствительность X", L"Sensitivity X"},
+    {L"Следующее окно", L"Next window"},
+    {L"Нет окон для переключения", L"No windows to switch to"},
+    {L"Предыдущее окно", L"Previous window"},
     {L"Чувствительность Y", L"Sensitivity Y"},
     {L"Мёртвая зона гироскопа", L"Gyro dead zone"},
     {L"Задержка активации", L"Activation delay"},
     {L"Кнопка активации", L"Activation button"},
     {L"Режим активации", L"Activation mode"},
-    {L"Контроллер гироскопа", L"Gyro controller"},
+    {L"Источник гироскопа", L"Gyro source"},
     {L"Инверсия X", L"Invert X"},
     {L"Инверсия Y", L"Invert Y"},
     {L"Нет (всегда)", L"None (always)"},
@@ -628,6 +688,8 @@ static const StrPair STR_TABLE[] = {
     {L"Правый", L"Right"},
     {L"Левый", L"Left"},
     {L"Среднее двух", L"Average of both"},
+    {L"Системный (WinRT)", L"System (WinRT)"},
+    {L"Системный гироскоп недоступен, используется среднее двух контроллеров", L"System gyro unavailable, using average of both controllers"},
     {L"Гироскоп-мышь включён", L"Gyro mouse on"},
     {L"Гироскоп-мышь выключен", L"Gyro mouse off"},
     {L"Гироскоп-мышь включён, но прошивочный гироскоп тоже активен — выключи его выше, иначе движение будет двойным",
@@ -637,6 +699,65 @@ static const StrPair STR_TABLE[] = {
      L"Firmware gyro is active — for the LunaControl gyro mouse turn it off with the Off button above"},
     {L"Макросы на Y1/Y2/Y3/M2/M3 срабатывают напрямую по кнопкам, пока запущена LunaControl",
      L"Macros on Y1/Y2/Y3/M2/M3 trigger directly from the buttons while LunaControl is running"},
+    {L"Сессии", L"Sessions"},
+    {L"Только игровые сессии. Данные хранятся локально в папке Sessions и никуда не отправляются.", L"Game sessions only. Data stays locally in the Sessions folder and is never sent anywhere."},
+    {L"Удалить все сессии", L"Delete all sessions"},
+    {L"Удалить все записанные сессии? Файлы сводок и CSV в папке Sessions будут удалены.", L"Delete all recorded sessions? Summary and CSV files in the Sessions folder will be deleted."},
+    {L"Все сессии удалены", L"All sessions deleted"},
+    {L"Назначить текущую программу игрой", L"Mark current program as game"},
+    {L"Исключить текущую программу", L"Exclude current program"},
+    {L"Назначенные игры", L"Marked games"},
+    {L"Исключения", L"Exclusions"},
+    {L"Убрать", L"Remove"},
+    {L"нет", L"none"},
+    {L"Запись ждёт кадры FPS от RTSS", L"Recording waits for RTSS FPS frames"},
+    {L"Игра назначена: %s. Запись начнётся по кадрам FPS", L"Game marked: %s. Recording starts on FPS frames"},
+    {L"Программа исключена: %s", L"Program excluded: %s"},
+    {L"Не удалось определить текущую программу", L"Could not determine the current program"},
+    {L"Убрано из списка: %s", L"Removed from list: %s"},
+    {L"Кандидат: %s, жду кадры RTSS или привязку профиля", L"Candidate: %s, waiting for RTSS frames or a profile binding"},
+    {L"Запись ждёт игру: нужны кадры RTSS или привязка профиля", L"Waiting for a game: RTSS frames or a profile binding needed"},
+    {L"Пока нет записанных сессий. Запусти игру минимум на минуту, сводка появится здесь.", L"No recorded sessions yet. Run a game for at least a minute and the summary will appear here."},
+    {L"Данных мало: сессий этой игры %d, для трендов нужно ещё %d. Ниже только явные упоры.", L"Not enough data: %d sessions of this game, %d more needed for trends. Only clear bottlenecks below."},
+    {L"Упор в температуру: максимум %.0f°C, FPS второй половины %.0f против %.0f в первой. Попробуй пресет кулера «Игровой» или лимит на шаг ниже.", L"Thermal ceiling: max %.0f°C, second-half FPS %.0f vs %.0f in the first. Try the Gaming fan preset or a limit one step lower."},
+    {L"Мощность упирается в лимит: %.0f%% времени у SPL %d Вт, а температура не выше %.0f°C. Есть запас, попробуй лимит %d Вт и сравни следующую сессию.", L"Power pinned at the limit: %.0f%% of the time at SPL %d W, temperature no higher than %.0f°C. There is headroom, try a %d W limit and compare the next session."},
+    {L"Лимит FPS мешает ровности: средний FPS %.0f при лимите %d, разброс frame time %.1f мс. Попробуй лимит %d, картинка может стать ровнее.", L"FPS limit hurts smoothness: average FPS %.0f at a %d limit, frame time spread %.1f ms. Try a %d limit, the picture may get smoother."},
+    {L"Похоже на упор в процессор: GPU загружена в среднем на %.0f%%, средний FPS %.0f, ниже 30 FPS %.0f%% времени. Попробуй EPP ближе к CPU или больше потоков.", L"Looks CPU-bound: GPU load averages %.0f%%, average FPS %.0f, below 30 FPS %.0f%% of the time. Try EPP closer to CPU or more threads."},
+    {L"Упор в графику: GPU в среднем %.0f%%, температура не выше %.0f°C, средний FPS %.0f. Поможет лимит повыше или разрешение/FSR полегче.", L"GPU-bound: GPU averages %.0f%%, temperature no higher than %.0f°C, average FPS %.0f. A higher limit or lighter resolution/FSR will help."},
+    {L"От батареи расход быстрый: %d%% → %d%% за %d мин, около %.0f%% в час. Для батареи попробуй отдельный профиль с лимитом пониже и лимитом FPS.", L"Fast battery drain: %d%% to %d%% in %d min, about %.0f%% per hour. For battery, try a separate profile with a lower limit and an FPS cap."},
+    {L"Мощность впустую: при SPL %d Вт средний FPS %.0f, при %d Вт %.0f, а температура выше на %.0f°C. Прирост не стоит шума, верни %d Вт.", L"Wasted power: at SPL %d W average FPS %.0f, at %d W %.0f, with temperature %.0f°C higher. The gain is not worth the noise, go back to %d W."},
+    {L"Температура выросла со временем: средняя %.0f°C против %.0f°C %lld дн. назад при том же лимите %d Вт. Похоже на пыль или термопасту.", L"Temperature crept up over time: average %.0f°C vs %.0f°C %lld days ago at the same %d W limit. Looks like dust or thermal paste."},
+    {L"Просадки повторяются: в %d из %d сессий ниже 30 FPS было от 10%% времени, в среднем %.0f%%. Это не случайный бой, а закономерность настроек или сцены.", L"Dips repeat: in %d of %d sessions, below 30 FPS was at least 10%% of the time, %.0f%% on average. This is a pattern of settings or scene, not one fight."},
+    {L"Явных проблем по сессиям не видно: упоров в температуру, лимит и батарею правила не нашли.", L"No clear problems in the sessions: the rules found no thermal, limit or battery bottlenecks."},
+    {L"Длительность: %d мин %d с", L"Duration: %d min %d s"},
+    {L"FPS средний %.0f, минимальный %.0f; ниже 30: %.0f%%, ниже 60: %.0f%%", L"FPS average %.0f, minimum %.0f; below 30: %.0f%%, below 60: %.0f%%"},
+    {L"Frame time средний %.1f мс, разброс %.1f мс", L"Frame time average %.1f ms, spread %.1f ms"},
+    {L"FPS: нет данных (RTSS не отдавал кадры этой игры)", L"FPS: no data (RTSS did not report frames for this game)"},
+    {L"Температура CPU %.0f/%.0f°C, GPU %.0f/%.0f°C (средняя/макс)", L"Temperature CPU %.0f/%.0f°C, GPU %.0f/%.0f°C (avg/max)"},
+    {L"Температуры: нет данных (нужен HWiNFO)", L"Temperatures: no data (HWiNFO needed)"},
+    {L"Мощность средняя %.1f Вт, кулер %.0f/%.0f об/мин", L"Average power %.1f W, fan %.0f/%.0f rpm"},
+    {L"Батарея %d%% → %d%%%s", L"Battery %d%% to %d%%%s"},
+    {L" (от сети)", L" (on AC)"},
+    {L"Настройки: %s, лимиты %d/%d/%d Вт, EPP %d, лимит FPS %s, потоки %d", L"Settings: %s, limits %d/%d/%d W, EPP %d, FPS limit %s, threads %d"},
+    {L"выкл", L"off"},
+    {L"Сравнение: средний FPS %.0f против %.0f в прошлых %d сессиях на других настройках, температура %.0f°C против %.0f°C, кулер %.0f против %.0f об/мин", L"Comparison: average FPS %.0f vs %.0f in the previous %d sessions on other settings, temperature %.0f°C vs %.0f°C, fan %.0f vs %.0f rpm"},
+    {L"Сессия %s сохранена: %d мин, средний FPS %.0f", L"Session %s saved: %d min, average FPS %.0f"},
+    {L"Сессия %s сохранена: %d мин, FPS нет данных", L"Session %s saved: %d min, no FPS data"},
+    {L"Запись сессий включена", L"Session recording on"},
+    {L"Запись сессий выключена", L"Session recording off"},
+    {L"Запись выключена", L"Recording is off"},
+    {L"Идёт запись: %s, %d мин %d с", L"Recording: %s, %d min %d s"},
+    {L"Кандидат: %s, жду подтверждение игры (кадры RTSS или полный экран)", L"Candidate: %s, waiting to confirm a game (RTSS frames or full screen)"},
+    {L"Запись ждёт игру на переднем плане", L"Recording waits for a game in the foreground"},
+    {L"Сессий пока нет", L"No sessions yet"},
+    {L"мин", L"min"},
+    {L"Сессия 0 из 0", L"Session 0 of 0"},
+    {L"Сессия %d из %d", L"Session %d of %d"},
+    {L"Сводка появится после первой сессии от 60 секунд.", L"The summary will appear after the first session of 60 seconds or more."},
+    {L"Записывать игровые сессии", L"Record game sessions"},
+    {L"Сводка сессии", L"Session summary"},
+    {L"Рекомендации по сессиям", L"Recommendations from sessions"},
+    {L"Открыть папку сессий", L"Open sessions folder"},
 };
 static const wchar_t* T(const wchar_t* ru) {
     if (!ru || g_lang == 0) return ru;
@@ -648,6 +769,13 @@ struct LabelReg { HWND h; std::wstring ru; };
 static std::vector<LabelReg> g_labelReg;
 static void RegisterLabel(HWND h, const wchar_t* ru) {
     if (h && ru && *ru) g_labelReg.push_back({h, ru});
+}
+// v2.2.6: remove by HWND, not pop_back: an empty-text static is
+// never registered, so pop_back removed the PREVIOUS label
+// (the Tools intro stayed English after a language switch).
+static void UnregisterLabel(HWND h) {
+    for (size_t i = g_labelReg.size(); i-- > 0;)
+        if (g_labelReg[i].h == h) { g_labelReg.erase(g_labelReg.begin() + i); return; }
 }
 static void RelabelRegistered() {
     for (auto& r : g_labelReg)
@@ -1271,12 +1399,47 @@ static void UpdateThreadsLabel(); // defined with UI labels below
 
 // ---------- autostart ----------
 static const wchar_t* RUN_KEY = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-static bool AutostartEnabled() {
+// Task Manager stores its on/off choice separately; a Run entry can
+// exist (checkbox checked) while Windows never launches it because
+// StartupApproved marks it disabled (first byte 0x03). That matches
+// the user report "autostart checked but did not start after reboot
+// until unticked and ticked again" (v2.4.6).
+static const wchar_t* STARTUP_APPROVED_KEY =
+    L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+static std::wstring AutostartEntry() {
     HKEY k; if (RegOpenKeyExW(HKEY_CURRENT_USER, RUN_KEY, 0, KEY_READ, &k) != ERROR_SUCCESS)
-        return false;
-    DWORD type = 0, sz = 0;
-    LONG r = RegQueryValueExW(k, L"LunaControl", nullptr, &type, nullptr, &sz);
+        return L"";
+    wchar_t buf[1024] = {}; DWORD type = 0, sz = sizeof(buf);
+    LONG r = RegQueryValueExW(k, L"LunaControl", nullptr, &type,
+                              (BYTE*)buf, &sz);
     RegCloseKey(k);
+    return r == ERROR_SUCCESS ? std::wstring(buf) : std::wstring(L"");
+}
+static bool AutostartEnabled() { return !AutostartEntry().empty(); }
+// -1 = no StartupApproved entry (Windows default: allowed),
+//  0 = disabled in Task Manager, 1 = allowed.
+static int AutostartApprovedState() {
+    HKEY k;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, STARTUP_APPROVED_KEY, 0,
+                      KEY_READ, &k) != ERROR_SUCCESS)
+        return -1;
+    BYTE buf[32] = {}; DWORD type = 0, sz = sizeof(buf);
+    LONG r = RegQueryValueExW(k, L"LunaControl", nullptr, &type, buf, &sz);
+    RegCloseKey(k);
+    if (r != ERROR_SUCCESS || sz == 0) return -1;
+    return (buf[0] == 0x03) ? 0 : 1;
+}
+static bool AutostartApprove() {
+    HKEY k;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, STARTUP_APPROVED_KEY, 0,
+                        nullptr, 0, KEY_SET_VALUE, nullptr, &k,
+                        nullptr) != ERROR_SUCCESS)
+        return false;
+    BYTE buf[12] = {0x02}; // enabled, rest zero (Task Manager format)
+    LONG r = RegSetValueExW(k, L"LunaControl", 0, REG_BINARY, buf,
+                            sizeof(buf));
+    RegCloseKey(k);
+    Log("autostart StartupApproved set enabled err=%ld", r);
     return r == ERROR_SUCCESS;
 }
 static bool SetAutostart(bool on) {
@@ -1294,7 +1457,42 @@ static bool SetAutostart(bool on) {
     }
     RegCloseKey(k);
     Log("autostart %s err=%ld", on ? "on" : "off", r);
+    if (on && r == ERROR_SUCCESS && AutostartApprovedState() == 0) {
+        // Explicit user action (checkbox / auto-setup): clear the
+        // Task Manager disable so the entry actually launches.
+        bool ok = AutostartApprove();
+        Log("autostart was disabled in StartupApproved, re-approved ok=%d",
+            ok ? 1 : 0);
+        return ok;
+    }
     return r == ERROR_SUCCESS;
+}
+// v2.4.6: reconcile the checkbox with reality at startup. Entry
+// present = user intent is on; fix a stale exe path (program moved)
+// and a StartupApproved disable, log every step. Returns a status
+// string to show, or empty when nothing had to change / it is off.
+static std::wstring AutostartReconcile(const char* why) {
+    std::wstring entry = AutostartEntry();
+    int approved = AutostartApprovedState();
+    std::wstring want = L"\"" + ExePath() + L"\"";
+    Log("autostart reconcile (%s): entry=%s approved=%d pathOk=%d",
+        why, entry.empty() ? "-" : ToUtf8(entry.c_str()).c_str(),
+        approved, entry == want ? 1 : 0);
+    if (entry.empty()) return L"";
+    if (entry != want) {
+        bool ok = SetAutostart(true);
+        Log("autostart reconcile: stale path rewritten ok=%d", ok ? 1 : 0);
+        return ok ? T(L"Путь автозапуска исправлен на текущую папку")
+                  : T(L"Ошибка автозапуска");
+    }
+    if (approved == 0) {
+        bool ok = AutostartApprove();
+        Log("autostart reconcile: StartupApproved disabled, re-enabled ok=%d",
+            ok ? 1 : 0);
+        return ok ? T(L"Автозапуск был отключён в Windows — включён обратно")
+                  : T(L"Ошибка автозапуска");
+    }
+    return L"";
 }
 
 
@@ -1430,8 +1628,11 @@ static bool WriteMicMute(bool mute, bool* actual) {
     BOOL m = FALSE;
     HRESULT hr2 = vol->GetMute(&m);
     vol->Release();
-    Log("mic SetMute %d hr=0x%08lX readback hr=0x%08lX mute=%d",
-        mute ? 1 : 0, (unsigned long)hr, (unsigned long)hr2, m ? 1 : 0);
+    // S_FALSE (1) = already in the desired state, not an error.
+    Log("mic SetMute %d hr=0x%08lX%s readback hr=0x%08lX mute=%d",
+        mute ? 1 : 0, (unsigned long)hr,
+        hr == S_FALSE ? " (already set)" : "",
+        (unsigned long)hr2, m ? 1 : 0);
     if (actual) *actual = m != FALSE;
     return SUCCEEDED(hr) && SUCCEEDED(hr2) && (m != FALSE) == mute;
 }
@@ -1464,7 +1665,9 @@ static bool WriteMute(bool mute) {
     if (!vol) { Log("WriteMute acquire hr=0x%08lX", (unsigned long)hr); return false; }
     hr = vol->SetMute(mute ? TRUE : FALSE, nullptr);
     vol->Release();
-    Log("SetMute %d hr=0x%08lX", mute ? 1 : 0, (unsigned long)hr);
+    // S_FALSE (1) = already in the desired state, not an error.
+    Log("SetMute %d hr=0x%08lX%s", mute ? 1 : 0, (unsigned long)hr,
+        hr == S_FALSE ? " (already set)" : "");
     return SUCCEEDED(hr);
 }
 
@@ -2209,7 +2412,7 @@ static bool ReadBluetooth(bool* on) {
         return true;
     HDEVINFO set; SP_DEVINFO_DATA dev{}; bool disabled = false;
     if (!BtFindRadioDevice(&set, &dev, &disabled)) {
-        HANDLE radio = BtFirstRadio();
+        HANDLE radio = BtFirstRadio(true); // quiet: err 259 spam (v2.4.6)
         if (!radio) return false;
         BOOL conn = g_bt.isConnectable ? g_bt.isConnectable(radio) : FALSE;
         CloseHandle(radio);
@@ -2362,8 +2565,17 @@ static bool BtStartupRecovery() {
         return false;
     }
     bool ok = WriteBluetooth(true);
-    Sleep(500);
-    bool enumerated = BtRadioEnumerated();
+    // v2.4.6: the radio can take seconds to re-enumerate after
+    // recovery; re-search instead of one instant check that left
+    // the toggle showing the wrong state (Aul log err=259 series).
+    bool enumerated = false;
+    for (int i = 0; i < 10 && !enumerated; i++) {
+        Sleep(500);
+        enumerated = BtRadioEnumerated();
+        if (enumerated)
+            Log("bt startup recovery: radio enumerated after %d ms",
+                (i + 1) * 500);
+    }
     Log("bt startup recovery: radio-on attempt ok=%d enumerated=%d present=%d",
         ok ? 1 : 0, enumerated ? 1 : 0, BtDevicePresent() ? 1 : 0);
     return ok && enumerated;
@@ -2475,7 +2687,7 @@ enum {
     IDC_PROF_DELETE0 = 370, // .. +3 profile delete
     IDC_TOOL0 = 380, // .. +5 tool download buttons
     IDC_TOOLS_FOLDER = 390,
-    IDC_TOOLCFG0 = 391, // .. +5 tool auto-configure buttons (v2.2.5)
+    IDC_TOOLCFG0 = 391, // .. +5 tool auto-configure buttons (v2.2.6)
     IDC_GP_REMAP_PREV0 = 400, // .. +4 remap cycle prev (Y1,Y2,Y3,M2,M3)
     IDC_GP_REMAP_NEXT0 = 410, // .. +4 remap cycle next
     IDC_GP_REMAP_RESET = 420,
@@ -2515,7 +2727,16 @@ enum {
     IDC_GM_ENABLE = 700, IDC_GM_SENSX, IDC_GM_SENSY, IDC_GM_DZ,
     IDC_GM_ACT_PREV, IDC_GM_ACT_NEXT, IDC_GM_MODE_PREV, IDC_GM_MODE_NEXT,
     IDC_GM_CTRL_PREV, IDC_GM_CTRL_NEXT, IDC_GM_INVX, IDC_GM_INVY, // v2.2.0
-    IDC_GM_ACTDELAY // v2.2.3 activation hold delay slider
+    IDC_GM_ACTDELAY, // v2.2.3 activation hold delay slider
+    IDC_SESS_ENABLE = 720, IDC_SESS_PREV, IDC_SESS_NEXT, IDC_SESS_FOLDER, IDC_SESS_DELETE, // v2.3.0 sessions
+    IDC_SESS_MARK = 740, IDC_SESS_EXCLUDE, IDC_SESS_GAME_PREV, IDC_SESS_GAME_NEXT, IDC_SESS_GAME_REMOVE,
+    IDC_SESS_EXCL_PREV, IDC_SESS_EXCL_NEXT, IDC_SESS_EXCL_REMOVE, // v2.4.4 manual lists
+    IDC_MACRO_WIN_NEXT = 730, IDC_MACRO_WIN_PREV, // v2.3.1 window cycle presets
+    IDC_AUTOSETUP = 750, // v2.4.6 auto-configure LunaControl
+    IDC_TILE0 = 760, // .. +11 tiles (v2.4.8)
+    IDC_TILE_ADD = 780, IDC_TILE_EDIT, IDC_TILE_PREV, IDC_TILE_NEXT,
+    IDC_TILE_REMOVE, // v2.4.8 tile editor
+    IDC_FEEDBACK_TG = 790, IDC_FEEDBACK_GH // v2.4.11 feedback links
 };
 static const UINT WM_APP_SHOW = WM_APP + 1;
 static const UINT WM_APP_LEGION = WM_APP + 10;
@@ -2524,6 +2745,7 @@ static const UINT WM_APP_CAL_STATUS = WM_APP + 12; // v1.9.8 wp: dev type, lp: s
 static const UINT WM_APP_UPDATE = WM_APP + 13; // v2.1.0 update check result
 static const UINT WM_APP_TRAY = WM_APP + 14; // v2.1.0 tray icon
 static const UINT WM_APP_MACRO_TRIGGER = WM_APP + 15; // v2.2.0 wp: extra btn 0..4
+static const UINT WM_APP_WINDOW_CYCLE = WM_APP + 16; // v2.3.1 wp: dir +1/-1 as int
 
 static HWND g_hContent = nullptr;      // viewport: clipped middle area
 static HWND g_hCanvas = nullptr;       // full-height canvas inside viewport
@@ -2603,12 +2825,12 @@ static std::vector<int> g_sepBaseY; // section separator base Ys (v1.6)
 static std::vector<int> g_sepDrawY; // separator Ys after collapse offsets, scaled (v1.8)
 // v1.8: collapsible sections (accordion). Only headers visible when
 // collapsed; tap header/arrow to expand items downward.
-static const int SECTION_COUNT = 12; // v1.9: Mode+Limits merged
+static const int SECTION_COUNT = 14; // v2.4.8: + Tiles (first)
 static const char* SECTION_KEYS[SECTION_COUNT] = {
-    "tdp","epp","fps","fan","display","overlay","gamepad",
-    "quick","profiles","tools","appearance","advanced"};
+    "tiles","tdp","epp","fps","fan","display","overlay","gamepad",
+    "quick","profiles","sessions","tools","appearance","advanced"};
 static bool g_sectionExpandedInit[SECTION_COUNT] =
-    {true,false,false,false,false,false,false,false,false,false,false,false};
+    {true,false,false,false,false,false,false,false,false,false,false,false,false,false};
 struct SectionInfo {
     HWND header = nullptr, arrow = nullptr;
     int headerTop = 0, blockTop = 0, headerBottom = 0;
@@ -2617,6 +2839,29 @@ struct SectionInfo {
 };
 static std::vector<SectionInfo> g_sections;
 static int g_baseContentH = 0, g_baseViewTop = 138, g_bottomH = 80;
+
+// v2.4.8: customizable tiles of frequent functions, first
+// section, 3 per row, count user-configurable (max 12),
+// blue = function on. Function indices are stable; ini stores
+// string keys. Implementation lives before AutoSetupLunaControl.
+static const int TILE_MAX = 12;
+static const int TILE_FUNC_COUNT = 22;
+static HWND g_hTile[TILE_MAX] = {};
+static HWND g_hTileAdd = nullptr, g_hTileEdit = nullptr;
+static HWND g_hTilePrev = nullptr, g_hTileNext = nullptr;
+static HWND g_hTileRemove = nullptr, g_hTileEditLabel = nullptr;
+static int g_tileCount = 6;
+static int g_tileFunc[TILE_MAX] = {0, 2, 1, 3, 7, 8, 0, 0, 0, 0, 0, 0};
+static bool g_tilesEditing = false;
+static int g_tileSel = 0;
+static int g_tilesAddRowTop = 0; // base Y of add/edit row
+static void TilesRefresh();
+static void TilesLoadIni();
+static void TilesSaveIni();
+static void TilesResetDefaults();
+static bool TileIdActive(int id);
+static int TilesLayoutDelta();
+static void TileCycleFunc(int idx, int dir);
 
 static const wchar_t* ModeName(long m) {
     switch (m) {
@@ -2747,7 +2992,7 @@ struct GpState {
     bool hidPresent = false;
     bool xinputPresent = false;
     int mode = 0; // 0 none, 1 gamepad, 2 keyboard/mouse, 3 XInput only
-    int vib = 2;        // 0..3 setter level
+    int vib = 1;        // 0..3 setter level, v2.4.7 fresh default weak
     int vibMode = 1;    // 1..5, no readback -> ini
     bool light = true;
     int bright = 100;   // 0..100
@@ -2755,7 +3000,7 @@ struct GpState {
     int lmode = 1;      // 1..4 setter mode
     int speed = 50;     // percent
     bool touch = true;
-    int tpVib = 3;      // 1..4, no readback -> ini
+    int tpVib = 2;      // 1..4 (1=off,2=weak), v2.4.7 fresh default weak
     int remap[5] = {0, 0, 0, 0, 0}; // index into REMAP_ACTIONS, ini
     int gyro = 1;       // 1=off,2=left stick,3=right stick,4=mouse
     int dzL = 4, dzR = 4; // stick deadzone percent 0..50
@@ -2901,7 +3146,7 @@ static void GpSaveIni() {
     IniSetInt("gamepad", "dzr", g_gp.dzR);
 }
 static void GpLoadIni() {
-    g_gp.vib = IniGetInt("gamepad", "vib", 2);
+    g_gp.vib = IniGetInt("gamepad", "vib", 1); // v2.4.7
     g_gp.vibMode = IniGetInt("gamepad", "vibmode", 1);
     g_gp.light = IniGetInt("gamepad", "light", 0) != 0; // v1.4: default OFF, checkbox must not glow when lighting is off
     g_gp.bright = IniGetInt("gamepad", "bright", 100);
@@ -2910,7 +3155,7 @@ static void GpLoadIni() {
     g_gp.b = IniGetInt("gamepad", "b", 255);
     g_gp.lmode = IniGetInt("gamepad", "lmode", 1);
     g_gp.touch = IniGetInt("gamepad", "touch", 1) != 0;
-    g_gp.tpVib = IniGetInt("gamepad", "tpvib", 3);
+    g_gp.tpVib = IniGetInt("gamepad", "tpvib", 2); // v2.4.7
     g_gp.gyro = IniGetInt("gamepad", "gyro", 1);
     g_gp.dzL = IniGetInt("gamepad", "dzl", 4);
     g_gp.dzR = IniGetInt("gamepad", "dzr", 4);
@@ -2949,20 +3194,20 @@ static void RemapSaveIni() {
 // listener thread every report.
 struct GyroMouseCfg {
     volatile LONG enabled = 0;
-    volatile LONG sensX = 30;   // 0..100, factor sens/200 px per unit
-    volatile LONG sensY = 30;
+    volatile LONG sensX = 70; // v2.3.8 fresh default, kept in v2.4.7 per user   // 0..300 (v2.3.1, was 100), factor sens/200 px per unit
+    volatile LONG sensY = 70;
     volatile LONG deadzone = 3; // axis units around centre
-    volatile LONG actBtn = 2;   // 0 none,1 Y1,2 Y2,3 Y3,4 M2,5 M3,6 LT,7 RT (v2.2.2 default Y2 hold)
+    volatile LONG actBtn = 0;   // 0 none,1 Y1,2 Y2,3 Y3,4 M2,5 M3,6 LT,7 RT (v2.3.7 fresh default: none, user picks)
     volatile LONG actMode = 0;  // 0 hold, 1 toggle
-    volatile LONG ctrl = 0;     // 0 right, 1 left, 2 average
+    volatile LONG ctrl = 3;     // 0 right, 1 left, 2 average, 3 system WinRT (v2.3.5 fresh default)
     volatile LONG invX = 0, invY = 0; // v2.2.2: axis sign fixed in code, no inversion needed by default
-    volatile LONG actDelay = 0; // v2.2.3: activation hold time, tenths of a second 0..30 (0 = instant)
+    volatile LONG actDelay = 3; // v2.3.8 fresh default 0.3 s, kept in v2.4.7 per user // v2.2.3: activation hold time, tenths of a second 0..30 (0 = instant)
 };
 static GyroMouseCfg g_gm;
 static const wchar_t* GM_ACT_NAMES[8] = {
     L"Нет (всегда)", L"Y1", L"Y2", L"Y3", L"M2", L"M3", L"LT", L"RT"};
 static const wchar_t* GM_MODE_NAMES[2] = {L"Удержание", L"Переключатель"};
-static const wchar_t* GM_CTRL_NAMES[3] = {L"Правый", L"Левый", L"Среднее двух"};
+static const wchar_t* GM_CTRL_NAMES[4] = {L"Правый", L"Левый", L"Среднее двух", L"Системный (WinRT)"};
 static int GmClamp(LONG v, int lo, int hi) {
     return v < lo ? lo : (v > hi ? hi : (int)v);
 }
@@ -2982,15 +3227,17 @@ static void GyroMouseSaveIni() {
 }
 static void GyroMouseLoadIni() {
     g_gm.enabled = IniGetInt("gyromouse", "enabled", 0) ? 1 : 0;
-    g_gm.sensX = GmClamp(IniGetInt("gyromouse", "sensx", 30), 0, 100);
-    g_gm.sensY = GmClamp(IniGetInt("gyromouse", "sensy", 30), 0, 100);
+    g_gm.sensX = GmClamp(IniGetInt("gyromouse", "sensx", 70), 0, 300);
+    g_gm.sensY = GmClamp(IniGetInt("gyromouse", "sensy", 70), 0, 300);
     g_gm.deadzone = GmClamp(IniGetInt("gyromouse", "deadzone", 3), 0, 30);
-    g_gm.actBtn = GmClamp(IniGetInt("gyromouse", "actbtn", 2), 0, 7);
+    g_gm.actBtn = GmClamp(IniGetInt("gyromouse", "actbtn", 0), 0, 7); // v2.3.7 fresh default none
     g_gm.actMode = IniGetInt("gyromouse", "actmode", 0) ? 1 : 0;
-    g_gm.ctrl = GmClamp(IniGetInt("gyromouse", "ctrl", 0), 0, 2);
+    // v2.3.7: source choice restored; fresh default system WinRT,
+    // a saved ini choice is respected again.
+    g_gm.ctrl = GmClamp(IniGetInt("gyromouse", "ctrl", 3), 0, 3);
     g_gm.invX = IniGetInt("gyromouse", "invx", 0) ? 1 : 0;
     g_gm.invY = IniGetInt("gyromouse", "invy", 0) ? 1 : 0;
-    g_gm.actDelay = GmClamp(IniGetInt("gyromouse", "actdelay", 0), 0, 30);
+    g_gm.actDelay = GmClamp(IniGetInt("gyromouse", "actdelay", 3), 0, 30);
     // v2.2.2 one-time migration: axis sign flipped in code, so
     // pre-2.2.2 saved inversions flip too (1/1 correct -> 0/0
     // still correct, checkboxes clear). actbtn=0 (none) from an
@@ -3004,7 +3251,10 @@ static void GyroMouseLoadIni() {
         if (hadInvX) g_gm.invX ^= 1;
         if (hadInvY) g_gm.invY ^= 1;
         bool actFixed = false;
-        if (g_gm.actBtn == 0) { g_gm.actBtn = 2; g_gm.actMode = 0; actFixed = true; }
+        // v2.3.7: fresh default is no activation button, so only
+        // an old ini that actually carried actbtn=0 (the
+        // pre-2.2.2 shipped value) migrates to Y2 hold.
+        if (g_gm.actBtn == 0 && IniHasKey("gyromouse", "actbtn")) { g_gm.actBtn = 2; g_gm.actMode = 0; actFixed = true; }
         Log("gyro mouse signfix migration: inv %d/%d -> %ld/%ld actbtn->%ld actFixed=%d",
             hadInvX ? (int)(g_gm.invX ^ 1) : -1,
             hadInvY ? (int)(g_gm.invY ^ 1) : -1,
@@ -3040,7 +3290,7 @@ static void GyroMouseSyncUi() {
     }
     if (g_hGmActVal) SetWindowTextW(g_hGmActVal, T(GM_ACT_NAMES[GmClamp(g_gm.actBtn,0,7)]));
     if (g_hGmModeVal) SetWindowTextW(g_hGmModeVal, T(GM_MODE_NAMES[g_gm.actMode ? 1 : 0]));
-    if (g_hGmCtrlVal) SetWindowTextW(g_hGmCtrlVal, T(GM_CTRL_NAMES[GmClamp(g_gm.ctrl,0,2)]));
+    if (g_hGmCtrlVal) SetWindowTextW(g_hGmCtrlVal, T(GM_CTRL_NAMES[GmClamp(g_gm.ctrl,0,3)]));
     if (g_hGmInvX) SendMessageW(g_hGmInvX, BM_SETCHECK,
                      g_gm.invX ? BST_CHECKED : BST_UNCHECKED, 0);
     if (g_hGmInvY) SendMessageW(g_hGmInvY, BM_SETCHECK,
@@ -3444,6 +3694,7 @@ static void GpSyncUi() {
     GyroMouseSyncUi(); // v2.2.0
 }
 static void GpPresencePoll(const char* why);
+static void GpReapplyVibration(const char* why); // v2.4.6
 static void RefreshGamepadSection() {
     GpQueryStatus();
     GpPresencePoll("refresh");
@@ -3468,12 +3719,18 @@ static void GpPresencePoll(const char* why) {
     if (!changed) return;
     Log("gamepad presence (%s): hid=%d xinput=%d mode=%d batL=%d batR=%d",
         why, hid ? 1 : 0, xi ? 1 : 0, mode, g_gp.batL, g_gp.batR);
+    bool reconnected = hid && !g_gp.hidPresent;
     g_gp.hidPresent = hid;
     g_gp.xinputPresent = xi;
     g_gp.mode = mode;
     g_gp.present = hid;
     if (!hid) { HidClose(); CalOnControllersDetached(); } // v1.9.8
     GpSyncUi();
+    // v2.4.6: firmware can drop vibration settings across a
+    // detach/sleep cycle and there is no reliable readback, so
+    // re-write the saved level/mode/touchpad vibration once per
+    // reconnect event (never on a timer).
+    if (reconnected) GpReapplyVibration(why);
 }
 static bool GpBoth(const BYTE* tmpl, int len, int ctrlPos, const char* what) {
     BYTE cmd[16]; memcpy(cmd, tmpl, len);
@@ -3484,10 +3741,38 @@ static bool GpBoth(const BYTE* tmpl, int len, int ctrlPos, const char* what) {
     ok = HidWrite(cmd, len, what) && ok;
     return ok;
 }
+static bool GpWriteVibLevel(int level, const char* what) {
+    BYTE cmd[] = {0x06, 0x67, 0x02, 0x03, (BYTE)level, 0x01};
+    return GpBoth(cmd, 6, 3, what);
+}
+static bool GpWriteVibMode(int mode, const char* what) {
+    BYTE cmd[] = {0x00, 0x06, 0x04, 0x03, (BYTE)mode};
+    return HidWrite(cmd, 5, what);
+}
+static bool GpWriteTpVib(int level, const char* what) {
+    BYTE cmd[] = {0x00, 0x06, 0x06, 0x00, (BYTE)level};
+    return HidWrite(cmd, 5, what);
+}
+// v2.4.6: re-write saved vibration settings (level, mode,
+// touchpad) after a controller reconnect; firmware may have
+// reset them and no readback exists to check.
+static void GpReapplyVibration(const char* why) {
+    bool ok1 = GpWriteVibLevel(g_gp.vib, "vibration-level-reapply");
+    Sleep(50);
+    bool ok2 = GpWriteVibMode(g_gp.vibMode, "vibration-mode-reapply");
+    Sleep(50);
+    bool ok3 = GpWriteTpVib(g_gp.tpVib, "touchpad-vibration-reapply");
+    Log("vibration reapply (%s): level=%d ok=%d mode=%d ok=%d tpvib=%d ok=%d",
+        why, g_gp.vib, ok1 ? 1 : 0, g_gp.vibMode, ok2 ? 1 : 0,
+        g_gp.tpVib, ok3 ? 1 : 0);
+}
 static bool GpApplyVib(int level) {
     g_gp.vib = level;
-    BYTE cmd[] = {0x06, 0x67, 0x02, 0x03, (BYTE)level, 0x01};
-    bool ok = GpBoth(cmd, 6, 3, "vibration-level");
+    bool ok = GpWriteVibLevel(level, "vibration-level");
+    if (ok) { // confirm pass: no readback, write once more (v2.4.6)
+        Sleep(100);
+        ok = GpWriteVibLevel(level, "vibration-level-confirm") && ok;
+    }
     GpSaveIni(); GpSyncUi();
     SetStatus(ok ? T(L"Вибрация геймпада применена")
                  : T(L"Геймпад не найден — вибрация не применена"));
@@ -3495,8 +3780,11 @@ static bool GpApplyVib(int level) {
 }
 static bool GpApplyVibMode(int mode) {
     g_gp.vibMode = mode;
-    BYTE cmd[] = {0x00, 0x06, 0x04, 0x03, (BYTE)mode};
-    bool ok = HidWrite(cmd, 5, "vibration-mode");
+    bool ok = GpWriteVibMode(mode, "vibration-mode");
+    if (ok) {
+        Sleep(100);
+        ok = GpWriteVibMode(mode, "vibration-mode-confirm") && ok;
+    }
     GpSaveIni(); GpSyncUi();
     SetStatus(ok ? T(L"Режим вибрации применён")
                  : T(L"Геймпад не найден — режим вибрации не применён"));
@@ -3536,8 +3824,11 @@ static bool GpApplyTouch(bool on) {
 }
 static bool GpApplyTpVib(int level) {
     g_gp.tpVib = level;
-    BYTE cmd[] = {0x00, 0x06, 0x06, 0x00, (BYTE)level};
-    bool ok = HidWrite(cmd, 5, "touchpad-vibration");
+    bool ok = GpWriteTpVib(level, "touchpad-vibration");
+    if (ok) {
+        Sleep(100);
+        ok = GpWriteTpVib(level, "touchpad-vibration-confirm") && ok;
+    }
     GpSaveIni(); GpSyncUi();
     SetStatus(ok ? T(L"Вибрация тачпада применена")
                  : T(L"Геймпад не найден — вибрация тачпада не применена"));
@@ -3558,11 +3849,11 @@ static bool GpApplyTpVib(int level) {
 // recording; injected input is always ignored (no loops).
 struct MacroStep {
     int delayMs = 0; // delay before this step
-    int type = 0;    // 0=key, 1=mouse button, 2=wheel
+    int type = 0;    // 0=key, 1=mouse button, 2=wheel, 3=window cycle (v2.3.1)
     int code = 0;    // vk / mouse btn 0=L 1=R 2=M 3=X1 4=X2
     int scan = 0;    // key scan code
     bool down = true;
-    int data = 0;    // wheel delta
+    int data = 0;    // wheel delta / window cycle dir +1/-1
 };
 static const int MACRO_COUNT = 4, MACRO_MAX_STEPS = 32;
 static std::vector<MacroStep> g_macros[MACRO_COUNT];
@@ -3587,6 +3878,8 @@ static void MacroSaveIni() {
             else if (st.type == 1)
                 snprintf(b, sizeof(b), "%d,1,%d,%d;", st.delayMs,
                          st.code, st.down ? 1 : 0);
+            else if (st.type == 3)
+                snprintf(b, sizeof(b), "%d,3,%d;", st.delayMs, st.data);
             else
                 snprintf(b, sizeof(b), "%d,2,%d;", st.delayMs, st.data);
             v += b;
@@ -3615,7 +3908,7 @@ static void MacroLoadIni() {
             st.type = t;
             if (t == 0 && n >= 5) { st.code = a; st.scan = b; st.down = c != 0; }
             else if (t == 1 && n >= 4) { st.code = a; st.down = b != 0; }
-            else if (t == 2) { st.data = a; }
+            else if (t == 2 || t == 3) { st.data = a; }
             else continue;
             g_macros[i].push_back(st);
         }
@@ -3662,7 +3955,9 @@ static std::wstring MacroStepsText(int idx) {
         else if (st.type == 1)
             out += std::wstring(T(mb[st.code < 0 || st.code > 4 ? 0 : st.code])) +
                    (st.down ? L"↓" : L"↑");
-        else {
+        else if (st.type == 3) {
+            out += T(st.data < 0 ? L"Предыдущее окно" : L"Следующее окно");
+        } else {
             wchar_t d[32];
             swprintf(d, 32, L"%s %s", T(L"колесо"), st.data > 0 ? L"↑" : L"↓");
             out += d;
@@ -3720,6 +4015,15 @@ static DWORD WINAPI MacroPlayProc(LPVOID p) {
             in.type = INPUT_MOUSE;
             in.mi.dwFlags = MOUSEEVENTF_WHEEL;
             in.mi.mouseData = (DWORD)st.data;
+        } else if (st.type == 3) {
+            // Window cycling runs on the UI thread (panel hide +
+            // foreground focus), macro thread only posts it.
+            send = false;
+            if (g_hwnd)
+                PostMessageW(g_hwnd, WM_APP_WINDOW_CYCLE,
+                             (WPARAM)(INT_PTR)(st.data < 0 ? -1 : 1), 0);
+            Log("macro %d step window cycle dir=%d posted",
+                ctx->idx + 1, st.data < 0 ? -1 : 1);
         } else send = false;
         if (send) {
             UINT sent = SendInput(1, &in, sizeof(INPUT));
@@ -3934,6 +4238,19 @@ static void MacroRecordStop() {
 }
 static void MacroPreset(int preset) {
     // Quick combos: Ctrl+C, Ctrl+V, Alt+Tab, Win+D, Win+Shift+S.
+    // v2.3.1: 5/6 = next/previous window by Z-order cycle (one
+    // type-3 step), because plain Alt+Tab only bounces between
+    // the two most recent windows.
+    if (preset == 5 || preset == 6) {
+        g_macros[g_macroSel].clear();
+        MacroStep st; st.type = 3; st.data = preset == 5 ? 1 : -1;
+        g_macros[g_macroSel].push_back(st);
+        MacroSaveIni();
+        Log("macro %d preset %d applied steps=%d", g_macroSel + 1,
+            preset, (int)g_macros[g_macroSel].size());
+        MacroSyncUi();
+        return;
+    }
     static const WORD combos[5][3] = {
         {VK_CONTROL, 'C', 0}, {VK_CONTROL, 'V', 0},
         {VK_MENU, VK_TAB, 0}, {VK_LWIN, 'D', 0},
@@ -3979,6 +4296,7 @@ static const RemapAction REMAP_ACTIONS[] = {
     {L"Мышь: средняя кнопка", 4, 0x03},
     {L"Макрос 1", 5, 0}, {L"Макрос 2", 5, 1},
     {L"Макрос 3", 5, 2}, {L"Макрос 4", 5, 3},
+    {L"Следующее окно", 6, 1}, {L"Предыдущее окно", 6, -1}, // v2.3.1
 };
 static const int REMAP_N = (int)(sizeof(REMAP_ACTIONS) / sizeof(REMAP_ACTIONS[0]));
 struct RemapBtn { const wchar_t* name; BYTE ctrl; BYTE code; };
@@ -3986,6 +4304,12 @@ static const RemapBtn REMAP_BTNS[5] = {
     {L"Y1", 0x03, 0x1C}, {L"Y2", 0x03, 0x1D}, {L"Y3", 0x04, 0x1E},
     {L"M2", 0x04, 0x21}, {L"M3", 0x04, 0x22},
 };
+int WindowDirForRemapBtn(int btn) { // v2.3.1 kind 6
+    if (btn < 0 || btn > 4) return 0;
+    int a = g_gp.remap[btn];
+    if (a < 0 || a >= REMAP_N) return 0;
+    return REMAP_ACTIONS[a].kind == 6 ? REMAP_ACTIONS[a].code : 0;
+}
 int MacroIdxForRemapBtn(int btn) {
     if (btn < 0 || btn > 4) return -1;
     int a = g_gp.remap[btn];
@@ -4020,7 +4344,7 @@ static bool GpWriteRemap(int btn, int actionIdx) {
     } else if (a.kind == 0) { // default: advanced clear, no map bytes
         BYTE cmd[] = {0x00, 0x12, 0x0A, b.ctrl, 0x01, 0x11, 0x01, b.code, 0x01};
         ok = HidWrite(cmd, 9, "remap-clear");
-    } else if (a.kind == 5) { // macro: v2.2.0 HID-bit trigger in
+    } else if (a.kind == 5 || a.kind == 6) { // macro/window cycle: v2.2.0 HID-bit trigger in
         // software; clear any firmware mapping so the button does
         // nothing on its own. Assignment must not fail just
         // because the controller is away right now.
@@ -4479,8 +4803,9 @@ static const wchar_t* LEGION_ACTIONS[] = {
     L"Скриншот", L"Ножницы", L"Клавиатура", L"Alt+Tab",
     L"Xbox Game Bar (Win+G)",
     L"Макрос 1", L"Макрос 2", L"Макрос 3", L"Макрос 4",
+    L"Следующее окно", L"Предыдущее окно", // v2.3.1
 };
-static const int LEGION_N = 12;
+static const int LEGION_N = 14;
 static void LegionSyncLabels() {
     for (int i = 0; i < 2; i++) {
         int a = g_gp.legion[i];
@@ -4544,6 +4869,11 @@ static void LegionDoAction(int btn, bool isLong = false, DWORD holdMs = 0) {
         case 8: case 9: case 10: case 11:
             MacroPlay(a - 8, "legion button");
             break;
+        case 12: case 13: // v2.3.1 window cycle
+            if (g_hwnd)
+                PostMessageW(g_hwnd, WM_APP_WINDOW_CYCLE,
+                             (WPARAM)(INT_PTR)(a == 12 ? 1 : -1), 0);
+            break;
     }
 }
 static HANDLE g_legionStop = nullptr;
@@ -4563,6 +4893,124 @@ static void LegionPostPress(int btn, bool isLong, DWORD holdMs) {
         PostMessageW(g_hwnd, WM_APP_LEGION, (WPARAM)btn,
                      (LPARAM)(holdMs | (isLong ? (1u << 16) : 0u)));
 }
+// ---- system WinRT gyro (v2.3.5) ----
+// Proven on the device (WinRTGyroDiag v0.1, 2026-12-28): ACPI
+// AMDI0080 Gyrometer exposed via Windows.Devices.Sensors,
+// MinimumReportInterval 16 ms, distinct readings ~25 Hz,
+// floating deg/s, slow tilt continuous (min nonzero ~0.1-0.17
+// deg/s, still exactly 0). Left-right tilt is mainly Y,
+// forward-back mainly X. Manual WinRT COM ABI as in the
+// diagnostic (zig/mingw has no windows.devices.sensors.h);
+// combase.dll loaded dynamically.
+static volatile LONG g_winrtAvail = -1; // -1 unknown, 0 no, 1 yes
+static double g_winrtX = 0, g_winrtY = 0, g_winrtZ = 0;
+static volatile LONG g_winrtCount = 0;
+static volatile DWORD g_winrtTick = 0;
+static SRWLOCK g_winrtLock = SRWLOCK_INIT;
+static HANDLE g_winrtStop = nullptr, g_winrtThread = nullptr;
+namespace WinRtGyro {
+typedef void* HStr;
+typedef HRESULT (WINAPI* FnInit)(int);
+typedef void (WINAPI* FnUninit)(void);
+typedef HRESULT (WINAPI* FnFactory)(HStr, REFIID, void**);
+typedef HRESULT (WINAPI* FnCreateStr)(const wchar_t*, UINT32, HStr*);
+typedef HRESULT (WINAPI* FnDeleteStr)(HStr);
+struct Obj { void** vtbl; };
+typedef HRESULT (WINAPI* FnQI)(Obj*, REFIID, void**);
+typedef ULONG (WINAPI* FnRef)(Obj*);
+typedef HRESULT (WINAPI* FnGetObj)(Obj*, Obj**);
+typedef HRESULT (WINAPI* FnGetU32)(Obj*, UINT32*);
+typedef HRESULT (WINAPI* FnSetU32)(Obj*, UINT32);
+typedef HRESULT (WINAPI* FnGetI64)(Obj*, INT64*);
+typedef HRESULT (WINAPI* FnGetF64)(Obj*, double*);
+static const GUID IID_Statics = {0x83b6e7c9,0xe49d,0x4b39,{0x86,0xe6,0xcd,0x55,0x4b,0xe4,0xc5,0xc1}};
+static void Release(Obj* o) { if (o) ((FnRef)o->vtbl[2])(o); }
+} // namespace WinRtGyro
+static DWORD WINAPI WinRtGyroProc(LPVOID) {
+    using namespace WinRtGyro;
+    HMODULE m = LoadLibraryA("combase.dll");
+    FnInit pInit = m ? (FnInit)GetProcAddress(m, "RoInitialize") : nullptr;
+    FnUninit pUninit = m ? (FnUninit)GetProcAddress(m, "RoUninitialize") : nullptr;
+    FnFactory pFactory = m ? (FnFactory)GetProcAddress(m, "RoGetActivationFactory") : nullptr;
+    FnCreateStr pCreate = m ? (FnCreateStr)GetProcAddress(m, "WindowsCreateString") : nullptr;
+    FnDeleteStr pDelete = m ? (FnDeleteStr)GetProcAddress(m, "WindowsDeleteString") : nullptr;
+    if (!pInit || !pFactory || !pCreate || !pDelete) {
+        Log("winrt gyro: combase functions missing, unavailable");
+        g_winrtAvail = 0; return 0;
+    }
+    HRESULT hr = pInit(0 /*MTA*/);
+    if (FAILED(hr)) {
+        Log("winrt gyro: RoInitialize hr=0x%08lX, unavailable", (unsigned long)hr);
+        g_winrtAvail = 0; return 0;
+    }
+    const wchar_t* cls = L"Windows.Devices.Sensors.Gyrometer";
+    HStr hs = nullptr;
+    hr = pCreate(cls, (UINT32)wcslen(cls), &hs);
+    Obj* statics = nullptr;
+    if (SUCCEEDED(hr)) hr = pFactory(hs, IID_Statics, (void**)&statics);
+    if (hs) pDelete(hs);
+    Obj* sensor = nullptr;
+    if (statics) {
+        hr = ((FnGetObj)statics->vtbl[6])(statics, &sensor); // GetDefault
+        Release(statics);
+    }
+    if (FAILED(hr) || !sensor) {
+        Log("winrt gyro: GetDefault hr=0x%08lX sensor=%p, unavailable (fallback average)",
+            (unsigned long)hr, (void*)sensor);
+        if (sensor) Release(sensor);
+        g_winrtAvail = 0;
+        if (pUninit) pUninit();
+        return 0;
+    }
+    UINT32 minMs = 0;
+    ((FnGetU32)sensor->vtbl[7])(sensor, &minMs); // MinimumReportInterval
+    UINT32 want = minMs ? minMs : 16;
+    hr = ((FnSetU32)sensor->vtbl[8])(sensor, want); // ReportInterval
+    UINT32 after = 0;
+    ((FnGetU32)sensor->vtbl[9])(sensor, &after);
+    Log("winrt gyro: available, minInterval=%u ms set=%u hr=0x%08lX reportInterval=%u ms",
+        minMs, want, (unsigned long)hr, after);
+    g_winrtAvail = 1;
+    INT64 lastTs = INT64_MIN;
+    while (WaitForSingleObject(g_winrtStop, 8) == WAIT_TIMEOUT) {
+        Obj* reading = nullptr;
+        hr = ((FnGetObj)sensor->vtbl[6])(sensor, &reading); // GetCurrentReading
+        if (SUCCEEDED(hr) && reading) {
+            INT64 ts = 0; double x = 0, y = 0, z = 0;
+            HRESULT h2 = ((FnGetI64)reading->vtbl[6])(reading, &ts);
+            if (SUCCEEDED(h2)) h2 = ((FnGetF64)reading->vtbl[7])(reading, &x);
+            if (SUCCEEDED(h2)) h2 = ((FnGetF64)reading->vtbl[8])(reading, &y);
+            if (SUCCEEDED(h2)) h2 = ((FnGetF64)reading->vtbl[9])(reading, &z);
+            if (SUCCEEDED(h2) && ts != lastTs) {
+                lastTs = ts;
+                AcquireSRWLockExclusive(&g_winrtLock);
+                g_winrtX = x; g_winrtY = y; g_winrtZ = z;
+                ReleaseSRWLockExclusive(&g_winrtLock);
+                InterlockedIncrement(&g_winrtCount);
+                g_winrtTick = GetTickCount();
+            }
+        }
+        if (reading) Release(reading);
+    }
+    Release(sensor);
+    if (pUninit) pUninit();
+    Log("winrt gyro: thread stopped, readings=%ld", g_winrtCount);
+    return 0;
+}
+static void WinRtGyroStart() {
+    if (g_winrtThread) return;
+    g_winrtStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_winrtThread = CreateThread(nullptr, 0, WinRtGyroProc, nullptr, 0, nullptr);
+    Log("winrt gyro thread started ok=%d", g_winrtThread ? 1 : 0);
+}
+static void WinRtGyroStop() {
+    if (!g_winrtThread) return;
+    SetEvent(g_winrtStop);
+    WaitForSingleObject(g_winrtThread, 3000);
+    CloseHandle(g_winrtThread); g_winrtThread = nullptr;
+    CloseHandle(g_winrtStop); g_winrtStop = nullptr;
+}
+
 // v2.2.0: extra buttons + gyro mouse from the same report
 // stream. Proven layout (GyroDiag v0.2, 04 3C 74 01, base=18):
 // byte base+2 (20) extra buttons Y1=80 Y2=40 Y3=20 M2=08 M3=04;
@@ -4581,7 +5029,12 @@ struct ExtraGyroState {
     double smoothX = 0, smoothY = 0;
     double accumX = 0, accumY = 0;
     long sumX = 0, sumY = 0;
+    long dzReports = 0;    // v2.3.2 reports with signal inside deadzone
+    double dzPeak = 0;     // v2.3.2 peak raw deviation inside deadzone
     DWORD sumTick = 0;
+    DWORD winrtMoveTick = 0; // v2.3.5 dt integration
+    LONG winrtCountAtSum = 0;
+    bool winrtFallbackLogged = false;
 };
 static ExtraGyroState g_eg;
 static void ExtraGyroReset(const char* why) {
@@ -4597,10 +5050,14 @@ static void ExtraGyroProcess(const BYTE* buf, int base, DWORD read) {
         bool down = (extra & EXTRA_BITS[i]) != 0;
         if (down && !g_eg.extraDown[i]) {
             int macroIdx = MacroIdxForRemapBtn(i);
-            Log("extra button %s press (byte[%d]=%02X) macro=%d",
-                EXTRA_NAMES[i], base + 2, extra, macroIdx + 1);
+            int winDir = WindowDirForRemapBtn(i);
+            Log("extra button %s press (byte[%d]=%02X) macro=%d winDir=%d",
+                EXTRA_NAMES[i], base + 2, extra, macroIdx + 1, winDir);
             if (macroIdx >= 0 && g_hwnd)
                 PostMessageW(g_hwnd, WM_APP_MACRO_TRIGGER, (WPARAM)i, 0);
+            if (winDir != 0 && g_hwnd)
+                PostMessageW(g_hwnd, WM_APP_WINDOW_CYCLE,
+                             (WPARAM)(INT_PTR)winDir, 0);
         }
         g_eg.extraDown[i] = down;
     }
@@ -4674,7 +5131,12 @@ static void ExtraGyroProcess(const BYTE* buf, int base, DWORD read) {
             act, g_gm.actMode, g_gm.actDelay, g_gm.ctrl, g_gm.sensX,
             g_gm.sensY, g_gm.deadzone);
         g_eg.sumTick = GetTickCount();
+        g_eg.smoothX = g_eg.smoothY = 0;
         g_eg.sumX = g_eg.sumY = 0;
+        g_eg.dzReports = 0; g_eg.dzPeak = 0;
+        g_eg.winrtFallbackLogged = false;
+        g_eg.winrtCountAtSum = g_winrtCount;
+        g_eg.winrtMoveTick = 0;
     }
     g_eg.wasActive = true;
     double rollL = (int)buf[base + 12] - 0x80;
@@ -4683,23 +5145,114 @@ static void ExtraGyroProcess(const BYTE* buf, int base, DWORD read) {
     double pitchR = (int)buf[base + 15] - 0x80;
     double ax, ay;
     if (g_gm.ctrl == 1) { ax = rollL; ay = pitchL; }
-    else if (g_gm.ctrl == 2) { ax = (rollL + rollR) / 2; ay = (pitchL + pitchR) / 2; }
+    else if (g_gm.ctrl == 2 || g_gm.ctrl == 3) { // 3 = WinRT, blend is fallback
+        // v2.3.3 weighted blend, kept in v2.3.4, from GyroDiag v0.3 on device:
+        // at a very slow tilt the left axes are exactly 128 in
+        // 59%/67% of reports with min nonzero deviation 1,
+        // while the right axes are 128 in 92%/100% with min
+        // nonzero deviation 13. A plain average halves a small
+        // left signal with the right zero until it vanishes,
+        // and lets a coarse right jump dominate. So: left
+        // alone passes at full strength, right alone (left
+        // silent) passes halved as before, both agreeing blend
+        // 2:1 toward the precise left, disagreement trusts left.
+        auto blend = [](double l, double r) {
+            if (l == 0) return r / 2;
+            if (r == 0) return l;
+            if ((l > 0) != (r > 0)) return l;
+            return (2 * l + r) / 3;
+        };
+        ax = blend(rollL, rollR); ay = blend(pitchL, pitchR);
+    }
     else { ax = rollR; ay = pitchR; }
+    // v2.3.5 system WinRT source. Fresh sample (<500 ms) wins;
+    // unavailable/stale falls back to the weighted average above
+    // and says so in the log once per activation.
+    double winrtX = 0, winrtY = 0, winrtZ = 0;
+    bool useWinrt = false;
+    if (g_gm.ctrl == 3) {
+        if (g_winrtAvail == 1 && GetTickCount() - g_winrtTick < 500) {
+            AcquireSRWLockShared(&g_winrtLock);
+            winrtX = g_winrtX; winrtY = g_winrtY; winrtZ = g_winrtZ;
+            ReleaseSRWLockShared(&g_winrtLock);
+            useWinrt = true;
+            // Diag: left-right tilt mainly Y, forward-back mainly X.
+            // Signs mirror the proven HID formula below (dx=-ax,
+            // dy=-ay); not yet proven on device, inversion
+            // checkboxes flip either axis if needed.
+            ax = winrtY; ay = winrtX;
+        } else if (!g_eg.winrtFallbackLogged) {
+            g_eg.winrtFallbackLogged = true;
+            Log("gyro mouse source=winrt unavailable/stale avail=%ld age=%lu ms, fallback average",
+                g_winrtAvail, (unsigned long)(GetTickCount() - g_winrtTick));
+        }
+    }
     double dz = (double)GmClamp(g_gm.deadzone, 0, 30);
+    // WinRT deadzone in deg/s: dz setting keeps its meaning,
+    // 0.5 deg/s per step (dz=3 -> 1.5 deg/s soft threshold;
+    // rest noise ~0.1 deg/s shapes to ~0.006, slow tilt
+    // 3 deg/s shapes to 2.0 and still moves).
+    double effDz = useWinrt ? dz * 0.5 : dz;
+    // v2.3.2 soft deadzone. The old hard zone zeroed every
+    // deviation <= dz, so a slow fine turn (raw byte 129..131
+    // at dz=3) produced no movement at all until the turn got
+    // sharper -- the pauses reported above sensitivity 100,
+    // where the user turns slower and finer. Shaping
+    // a*a/(a+dz) keeps rest (a=0) at exactly zero, passes a
+    // small sustained signal scaled down (a=1, dz=3 -> 0.25,
+    // accumulated fractionally into slow cursor movement),
+    // and approaches the old a-dz for large signals, so fast
+    // turns feel unchanged. Bigger dz still means less tremor
+    // response, just without dead pauses. Alternating tremor
+    // cancels in smoothing/accumulation; sustained tilt adds up.
     auto applyDz = [&](double v) {
-        double a = fabs(v) - dz;
-        return a <= 0 ? 0.0 : (v > 0 ? a : -a);
+        double a = fabs(v);
+        if (a == 0 || effDz == 0) return v;
+        double shaped = a * a / (a + effDz);
+        return v > 0 ? shaped : -shaped;
     };
+    if ((ax != 0 && fabs(ax) <= effDz) || (ay != 0 && fabs(ay) <= effDz)) {
+        g_eg.dzReports++;
+        double peak = fmax(fabs(ax) <= effDz ? fabs(ax) : 0,
+                           fabs(ay) <= effDz ? fabs(ay) : 0);
+        if (peak > g_eg.dzPeak) g_eg.dzPeak = peak;
+    }
     ax = applyDz(ax); ay = applyDz(ay);
-    // Exponential smoothing against 8-bit/42 Hz jitter.
-    const double alpha = 0.35;
-    g_eg.smoothX += alpha * (ax - g_eg.smoothX);
-    g_eg.smoothY += alpha * (ay - g_eg.smoothY);
+    // Exponential smoothing against 8-bit/42 Hz jitter,
+    // alpha 0.35 (v2.3.2 behaviour). The v2.3.3 velocity
+    // decay between impulses was removed in v2.3.4: tested
+    // on device, it added inertia and made fine movement
+    // less smooth, not more. Weighted controller blend and
+    // soft deadzone above stay.
+    g_eg.smoothX += 0.35 * (ax - g_eg.smoothX);
+    g_eg.smoothY += 0.35 * (ay - g_eg.smoothY);
     // v2.2.2: sign flipped here so with invx/invy off the cursor
     // follows the tilt (proven on device: v2.2.1 needed both
     // inversions on). Inversion checkboxes now mean "reverse".
-    double dx = -g_eg.smoothX * (GmClamp(g_gm.sensX, 0, 100) / 200.0);
-    double dy = -g_eg.smoothY * (GmClamp(g_gm.sensY, 0, 100) / 200.0);
+    double dx, dy;
+    if (useWinrt) {
+        // Scale from device logs. HID at sens 160 (sweet spot):
+        // dx/report = deviation*0.8 at 42 Hz, so deviation 20
+        // (ordinary tilt) = ~670 px/s. WinRT ordinary tilt is
+        // ~25 deg/s (max ~50), slow tilt 3-15 deg/s. Factor 34
+        // with dt integration: px/s = deg/s * (sens/200) * 34,
+        // at sens 160 that is 27.2 px per deg/s, so 25 deg/s
+        // = ~680 px/s (matches HID), slow 3-15 = 80-410 px/s
+        // (HID slow sums were ~100-250 px/s). dt makes the
+        // speed independent of the ~25 Hz reading rate.
+        DWORD nowTick = GetTickCount();
+        double dt = g_eg.winrtMoveTick
+            ? (nowTick - g_eg.winrtMoveTick) / 1000.0 : 1.0 / 42.0;
+        if (dt < 0.001) dt = 0.001;
+        if (dt > 0.1) dt = 0.1;
+        g_eg.winrtMoveTick = nowTick;
+        dx = -g_eg.smoothX * (GmClamp(g_gm.sensX, 0, 300) / 200.0) * 34.0 * dt;
+        dy = -g_eg.smoothY * (GmClamp(g_gm.sensY, 0, 300) / 200.0) * 34.0 * dt;
+    } else {
+        g_eg.winrtMoveTick = 0;
+        dx = -g_eg.smoothX * (GmClamp(g_gm.sensX, 0, 300) / 200.0);
+        dy = -g_eg.smoothY * (GmClamp(g_gm.sensY, 0, 300) / 200.0);
+    }
     if (g_gm.invX) dx = -dx;
     if (g_gm.invY) dy = -dy;
     g_eg.accumX += dx; g_eg.accumY += dy;
@@ -4714,16 +5267,38 @@ static void ExtraGyroProcess(const BYTE* buf, int base, DWORD read) {
     }
     DWORD now = GetTickCount();
     if (now - g_eg.sumTick >= 1000) {
-        if (g_eg.sumX != 0 || g_eg.sumY != 0)
-            Log("gyro mouse move 1s sum dx=%ld dy=%ld raw=%d,%d,%d,%d",
-                g_eg.sumX, g_eg.sumY, buf[base + 12], buf[base + 13],
-                buf[base + 14], buf[base + 15]);
+        if (g_eg.sumX != 0 || g_eg.sumY != 0 || g_eg.dzReports != 0) {
+            LONG cnt = g_winrtCount;
+            Log("gyro mouse move 1s sum dx=%ld dy=%ld src=%s winrt=%.2f,%.2f,%.2f deg/s rate=%ld Hz raw=%d,%d,%d,%d dzsig=%ld dzpeak=%.2f",
+                g_eg.sumX, g_eg.sumY,
+                useWinrt ? "winrt" : (g_gm.ctrl == 3 ? "winrt-fallback-average" : "hid"),
+                winrtX, winrtY, winrtZ, cnt - g_eg.winrtCountAtSum,
+                buf[base + 12], buf[base + 13],
+                buf[base + 14], buf[base + 15],
+                g_eg.dzReports, g_eg.dzPeak);
+            g_eg.winrtCountAtSum = cnt;
+        }
         g_eg.sumX = g_eg.sumY = 0;
+        g_eg.dzReports = 0; g_eg.dzPeak = 0;
         g_eg.sumTick = now;
     }
 }
 static DWORD WINAPI LegionListenerProc(LPVOID) {
     int diagLogged = 0;
+    // v2.4.6: reopen backoff. Aul log showed err=1453 read
+    // failures every second for minutes (sleep/reconnect), each
+    // reopening the device and spamming the log. Back off
+    // 1/2/5/10 s, log the first failure and a summary, reset on
+    // the first successful read.
+    int failStreak = 0;
+    DWORD reopenDelayMs = 1000;
+    auto backoffMs = [&]() -> DWORD {
+        static const DWORD steps[] = {1000, 2000, 5000, 10000};
+        int i = failStreak - 1;
+        if (i < 0) i = 0;
+        if (i > 3) i = 3;
+        return steps[i];
+    };
     LegionBtnState btn[2];
     while (WaitForSingleObject(g_legionStop, 0) != WAIT_OBJECT_0) {
         // (Re)open vendor interface on our own handle.
@@ -4739,8 +5314,12 @@ static DWORD WINAPI LegionListenerProc(LPVOID) {
         if (h == INVALID_HANDLE_VALUE && !ifaces.empty())
             h = HidOpenPath(ifaces[0].path);
         if (h == INVALID_HANDLE_VALUE) {
-            Log("legion listener: HID not found, retry in 2 s");
-            if (WaitForSingleObject(g_legionStop, 2000) == WAIT_OBJECT_0) break;
+            failStreak++;
+            DWORD delay = backoffMs();
+            if (failStreak == 1 || failStreak % 10 == 0)
+                Log("legion listener: HID not found (streak=%d), retry in %lu ms",
+                    failStreak, delay);
+            if (WaitForSingleObject(g_legionStop, delay) == WAIT_OBJECT_0) break;
             continue;
         }
         btn[0] = LegionBtnState(); btn[1] = LegionBtnState();
@@ -4789,14 +5368,22 @@ static DWORD WINAPI LegionListenerProc(LPVOID) {
             DWORD err = ok ? 0 : GetLastError();
             CloseHandle(ov.hEvent);
             if (!ok || read == 0) {
-                Log("legion listener read failed err=%lu read=%lu, reopening",
-                    err, read);
+                failStreak++;
+                reopenDelayMs = backoffMs();
+                if (failStreak == 1 || failStreak % 10 == 0)
+                    Log("legion listener read failed err=%lu read=%lu streak=%d, reopening in %lu ms",
+                        err, read, failStreak, reopenDelayMs);
                 for (int i = 0; i < 2; i++)
                     if (btn[i].down)
                         Log("legion %s press dropped (disconnect while held)",
                             i == 0 ? "L" : "R");
                 btn[0] = LegionBtnState(); btn[1] = LegionBtnState();
                 break;
+            }
+            if (failStreak > 0) {
+                Log("legion listener recovered after %d failures", failStreak);
+                failStreak = 0;
+                reopenDelayMs = 1000;
             }
             CalParseStatusReport(buf, (int)read, "listener"); // v1.9.8
             int base = -1;
@@ -4856,7 +5443,7 @@ static DWORD WINAPI LegionListenerProc(LPVOID) {
             }
         }
         CloseHandle(h);
-        if (WaitForSingleObject(g_legionStop, 1000) == WAIT_OBJECT_0) break;
+        if (WaitForSingleObject(g_legionStop, reopenDelayMs) == WAIT_OBJECT_0) break;
     }
     Log("legion listener stopped");
     return 0;
@@ -4867,8 +5454,10 @@ static void LegionListenerStart() {
     g_legionThread = CreateThread(nullptr, 0, LegionListenerProc,
                                    nullptr, 0, nullptr);
     Log("legion listener thread started ok=%d", g_legionThread ? 1 : 0);
+    WinRtGyroStart(); // v2.3.5 system gyro source
 }
 static void LegionListenerStop() {
+    WinRtGyroStop(); // v2.3.5
     if (!g_legionThread) return;
     SetEvent(g_legionStop);
     WaitForSingleObject(g_legionThread, 3000);
@@ -4895,6 +5484,118 @@ static void HidePanelRestoreFg() {
         Sleep(150);
     }
 }
+
+// v2.3.1: cycle focus through top-level windows in Z-order.
+// Plain Alt+Tab only bounces between the two most recent
+// windows; here repeated presses keep walking the list. The
+// candidate list is snapshotted and reused for 5 s, because
+// focusing a window moves it to the front of the Z-order and a
+// fresh enumeration would bounce straight back. After the
+// pause the list is rebuilt from the then-current window.
+static std::vector<HWND> g_winCycleList;
+static int g_winCycleIdx = -1;
+static DWORD g_winCycleTick = 0;
+static bool WinCycleCandidate(HWND h) {
+    if (!h || h == g_hwnd || !IsWindow(h) || !IsWindowVisible(h))
+        return false;
+    if (GetWindow(h, GW_OWNER) != nullptr) return false;
+    LONG ex = GetWindowLongW(h, GWL_EXSTYLE);
+    if (ex & WS_EX_TOOLWINDOW) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (!pid || pid == GetCurrentProcessId()) return false;
+    wchar_t cls[128] = {};
+    GetClassNameW(h, cls, 128);
+    if (!wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW") ||
+        !wcscmp(cls, L"Shell_TrayWnd") ||
+        !wcscmp(cls, L"Windows.UI.Core.CoreWindow"))
+        return false;
+    // DWM-cloaked windows (other virtual desktops, UWP ghosts)
+    // are not Alt-Tab targets either.
+    BOOL cloaked = FALSE;
+    if (SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED,
+                                        &cloaked, sizeof(cloaked))) &&
+        cloaked)
+        return false;
+    wchar_t title[256] = {};
+    if (GetWindowTextW(h, title, 256) <= 0 || !title[0])
+        return false;
+    return true;
+}
+static BOOL CALLBACK WinCycleEnum(HWND h, LPARAM lp) {
+    auto* v = (std::vector<HWND>*)lp;
+    if (WinCycleCandidate(h)) v->push_back(h);
+    return TRUE;
+}
+static void CycleWindow(int dir, const char* src) {
+    if (dir == 0) dir = 1;
+    dir = dir < 0 ? -1 : 1;
+    bool panelWasOpen = g_hwnd && IsWindowVisible(g_hwnd);
+    if (panelWasOpen) ShowWindow(g_hwnd, SW_HIDE);
+    DWORD now = GetTickCount();
+    bool reuse = !g_winCycleList.empty() && g_winCycleIdx >= 0 &&
+                 now - g_winCycleTick < 5000;
+    if (reuse) {
+        // Drop windows closed since the snapshot.
+        std::vector<HWND> alive;
+        HWND cur = (g_winCycleIdx < (int)g_winCycleList.size())
+                       ? g_winCycleList[g_winCycleIdx] : nullptr;
+        int newIdx = -1;
+        for (HWND h : g_winCycleList) {
+            if (h == cur) newIdx = (int)alive.size();
+            if (WinCycleCandidate(h)) alive.push_back(h);
+        }
+        g_winCycleList = alive;
+        g_winCycleIdx = newIdx;
+        if (g_winCycleList.size() < 2 || g_winCycleIdx < 0) reuse = false;
+    }
+    if (!reuse) {
+        g_winCycleList.clear();
+        EnumWindows(WinCycleEnum, (LPARAM)&g_winCycleList);
+        HWND cur = GetForegroundWindow();
+        if (!WinCycleCandidate(cur) && FgValid()) cur = g_lastFg;
+        g_winCycleIdx = -1;
+        for (int i = 0; i < (int)g_winCycleList.size(); i++)
+            if (g_winCycleList[i] == cur) { g_winCycleIdx = i; break; }
+        if (g_winCycleIdx < 0) g_winCycleIdx = dir > 0 ? -1 : 0;
+    }
+    std::string cand;
+    for (int i = 0; i < (int)g_winCycleList.size() && i < 12; i++) {
+        wchar_t t[96] = {};
+        GetWindowTextW(g_winCycleList[i], t, 96);
+        if (!cand.empty()) cand += " | ";
+        cand += ToUtf8(t);
+    }
+    Log("window cycle dir=%d src=%s reuse=%d candidates=%d [%s]",
+        dir, src, reuse ? 1 : 0, (int)g_winCycleList.size(),
+        cand.c_str());
+    if (g_winCycleList.empty()) {
+        SetStatus(T(L"Нет окон для переключения"));
+        return;
+    }
+    int n = (int)g_winCycleList.size();
+    g_winCycleIdx = ((g_winCycleIdx + dir) % n + n) % n;
+    g_winCycleTick = now;
+    HWND target = g_winCycleList[g_winCycleIdx];
+    if (IsIconic(target)) ShowWindow(target, SW_RESTORE);
+    HWND fg = GetForegroundWindow();
+    DWORD fgTid = fg ? GetWindowThreadProcessId(fg, nullptr) : 0;
+    DWORD myTid = GetCurrentThreadId();
+    bool attached = false;
+    if (fgTid && fgTid != myTid)
+        attached = AttachThreadInput(myTid, fgTid, TRUE) != FALSE;
+    BringWindowToTop(target);
+    BOOL ok = SetForegroundWindow(target);
+    SetActiveWindow(target);
+    if (attached) AttachThreadInput(myTid, fgTid, FALSE);
+    g_lastFg = target;
+    wchar_t title[256] = {};
+    GetWindowTextW(target, title, 256);
+    Log("window cycle -> idx=%d/%d hwnd=%p title=%s setOk=%d attached=%d now=%p",
+        g_winCycleIdx, n, (void*)target, ToUtf8(title).c_str(),
+        ok ? 1 : 0, attached ? 1 : 0, (void*)GetForegroundWindow());
+}
+
 static bool SendKeys(const WORD* vks, int n, const char* what) {
     std::vector<INPUT> in;
     for (int i = 0; i < n; i++) {
@@ -5134,9 +5835,10 @@ static void ToggleKeyboard() {
 }
 static DWORD g_killArmTick = 0;
 static void SystemAction(int idx) {
-    static const char* names[11] = {
+    static const char* names[13] = {
         "explorer", "taskmgr", "keyboard", "minimize", "close",
-        "kill", "screenshot", "alttab", "esc", "hibernate", "snip"
+        "kill", "screenshot", "alttab", "esc", "hibernate", "snip",
+        "nextwindow", "prevwindow"
     };
     Log("system action %s called (lastFg=%p valid=%d)",
         names[idx], (void*)g_lastFg, FgValid() ? 1 : 0);
@@ -5276,6 +5978,8 @@ static void SystemAction(int idx) {
             }
             break;
         }
+        case 11: CycleWindow(1, "quick action"); break;  // v2.3.1
+        case 12: CycleWindow(-1, "quick action"); break;
     }
 }
 // Battery health via battery device IOCTLs (design vs full-charge
@@ -5973,7 +6677,7 @@ static const wchar_t* OV_BLOCK_LABELS[OVB_COUNT] = {
 struct OvCfg {
     bool enabled = false;
     int layout = 0; // 0 top, 1 left, 2 hidden
-    int fontSize = 14, topOffset = 2, opacity = 255;
+    int fontSize = 16, topOffset = 2, opacity = 255; // v2.4.7 fresh default 16
     bool labels = true;
     int palette = 0; // 0 classic 1 neon 2 pastel 3 mono 4 warm
     bool alerts = true; // v1.2 threshold highlighting
@@ -5988,6 +6692,7 @@ struct OvCfg {
 };
 static OvCfg g_ov;
 static SRWLOCK g_ovLock = SRWLOCK_INIT;
+static SRWLOCK g_ovCollectLock = SRWLOCK_INIT; // v2.3.0 overlay/session share OvCollect
 static HWND g_ovHwnd = nullptr;
 static HANDLE g_ovThread = nullptr;
 static volatile bool g_ovStop = false;
@@ -6123,9 +6828,12 @@ static void OvSaveConfig() {
 // --- HWiNFO shared memory (from LunaOverlay v3.10) ---
 struct OvReading {
     uint32_t type = 0;
+    uint32_t sensorId = 0, sensorInst = 0, readingId = 0; // v2.3.9
     std::string sensor, label, unit;
     double value = 0;
 };
+static long g_ovHwById = 0, g_ovHwByName = 0; // v2.3.9 first-read log
+static bool g_ovHwLogged = false;
 static std::vector<OvReading> g_ovReadings; // overlay thread only
 static bool g_ovHwinfoOk = false;
 static std::string OvLower(std::string s) {
@@ -6173,12 +6881,16 @@ static bool OvReadHWiNFO() {
         UnmapViewOfFile(base); CloseHandle(h);
         g_ovHwinfoOk = false; return false;
     }
-    std::vector<std::string> sensors(sensCount);
+    struct SensInfo { uint32_t id = 0, inst = 0; std::string name; };
+    std::vector<SensInfo> sensors(sensCount);
     for (uint32_t i = 0; i < sensCount; i++) {
         const uint8_t* e = base + sensOff + (size_t)i * sensSize;
-        sensors[i] = OvTrim((const char*)e + 8, 128);
-        std::string user = OvTrim((const char*)e + 8 + 128, 128);
-        if (!user.empty()) sensors[i] = user;
+        memcpy(&sensors[i].id, e, 4);
+        memcpy(&sensors[i].inst, e + 4, 4);
+        // Original label stays English regardless of HWiNFO UI
+        // language; user label may be localized, so keep original
+        // for the name fallback (v2.3.9).
+        sensors[i].name = OvTrim((const char*)e + 8, 128);
     }
     std::vector<OvReading> out;
     out.reserve(readCount);
@@ -6187,10 +6899,13 @@ static bool OvReadHWiNFO() {
         OvReading r;
         memcpy(&r.type, e, 4);
         uint32_t sidx; memcpy(&sidx, e + 4, 4);
-        r.sensor = sidx < sensCount ? sensors[sidx] : "";
-        r.label = OvTrim((const char*)e + 12, 128);
-        std::string user = OvTrim((const char*)e + 12 + 128, 128);
-        if (!user.empty()) r.label = user;
+        memcpy(&r.readingId, e + 8, 4);
+        if (sidx < sensCount) {
+            r.sensor = sensors[sidx].name;
+            r.sensorId = sensors[sidx].id;
+            r.sensorInst = sensors[sidx].inst;
+        }
+        r.label = OvTrim((const char*)e + 12, 128); // original label
         r.unit = OvTrim((const char*)e + 12 + 256, 16);
         memcpy(&r.value, e + 12 + 256 + 16, 8);
         out.push_back(std::move(r));
@@ -6220,6 +6935,27 @@ static bool OvVal(double& out, std::initializer_list<const char*> needles,
     if (!r) return false;
     out = r->value;
     return true;
+}
+
+// v2.3.9: match by stable HWiNFO IDs first (sensorID + readingID
+// + type, from the user's dump), so HWiNFO UI language does not
+// matter. sensorInst/order are not trusted. English original
+// label is the fallback for other hardware.
+struct OvId { uint32_t sensorId, readingId, type; };
+static bool OvValId(double& out, std::initializer_list<OvId> ids,
+                    std::initializer_list<const char*> needles,
+                    std::initializer_list<const char*> exclude = {}) {
+    for (auto id : ids)
+        for (const auto& r : g_ovReadings)
+            if (r.sensorId == id.sensorId &&
+                r.readingId == id.readingId && r.type == id.type) {
+                out = r.value; g_ovHwById++; return true;
+            }
+    for (auto n : needles) {
+        const OvReading* r = OvFind({n}, nullptr, exclude);
+        if (r) { out = r->value; g_ovHwByName++; return true; }
+    }
+    return false;
 }
 
 // --- RTSS shared memory (FPS / frametime, from LunaOverlay) ---
@@ -6271,6 +7007,46 @@ static bool OvReadRTSS() {
     g_ovFps = found ? bestFps : 0;
     g_ovFrametime = found ? bestFt : 0;
     return true;
+}
+
+// v2.4.4: FPS frames for one exact process. A session starts
+// only on these frames and ends when they stop; stale RTSS
+// entries (no new frame window for >2.5 s) do not count.
+static bool RtssFramesForPid(DWORD wantPid, double* fpsOut,
+                             double* ftOut) {
+    if (fpsOut) *fpsOut = -1;
+    if (ftOut) *ftOut = -1;
+    if (!wantPid) return false;
+    HANDLE h = OpenFileMappingA(FILE_MAP_READ, FALSE, "RTSSSharedMemoryV2");
+    if (!h) return false;
+    const uint8_t* base = (const uint8_t*)MapViewOfFile(h, FILE_MAP_READ, 0, 0, 0);
+    if (!base) { CloseHandle(h); return false; }
+    auto u32 = [&](size_t off) { uint32_t v; memcpy(&v, base + off, 4); return v; };
+    bool ok = false;
+    if (u32(0) == 0x52545353u) {
+        uint32_t entrySize = u32(8), arrOff = u32(12), arrSize = u32(16);
+        if (entrySize >= 284 && arrSize <= 4096) {
+            DWORD now = GetTickCount();
+            for (uint32_t i = 0; i < arrSize && !ok; i++) {
+                const uint8_t* e = base + arrOff + (size_t)i * entrySize;
+                uint32_t pid, time0, time1, frames, frameTime;
+                memcpy(&pid, e, 4); memcpy(&time0, e + 268, 4);
+                memcpy(&time1, e + 272, 4); memcpy(&frames, e + 276, 4);
+                memcpy(&frameTime, e + 280, 4);
+                if (pid != wantPid || frames == 0 || time1 <= time0) continue;
+                if ((int32_t)(now - time1) > 2500) continue; // stale
+                double fps = (double)frames * 1000.0 / (double)(time1 - time0);
+                if (fps < 1 || fps > 1000) continue;
+                double ft = frameTime > 0 ? frameTime / 1000.0 : 1000.0 / fps;
+                if (ft < 0.1 || ft > 1000) ft = 1000.0 / fps;
+                if (fpsOut) *fpsOut = fps;
+                if (ftOut) *ftOut = ft;
+                ok = true;
+            }
+        }
+    }
+    UnmapViewOfFile(base); CloseHandle(h);
+    return ok;
 }
 
 // --- ping (ICMP 8.8.8.8, only while overlay+ping block on) ---
@@ -6333,56 +7109,76 @@ static OvMetrics OvCollect(const OvCfg& c) {
                   c.blocks[OVB_VRAM] || c.blocks[OVB_VR] ||
                   c.blocks[OVB_FAN] || c.blocks[OVB_BAT];
     if (!needHw || !OvReadHWiNFO()) return m;
+    // v2.3.9: stable IDs from the user's HWiNFO dump (Legion Go,
+    // Ryzen Z1 Extreme / Radeon 780M). Language-independent;
+    // English original label is fallback for other hardware.
     double v;
-    if (OvVal(v, {"total cpu usage"}) || OvVal(v, {"cpu usage"}))
-        m.cpuLoad = v;
+    if (OvValId(v, {{0xF0000300,0x07000011,7}},
+                {"total cpu usage","cpu usage"})) m.cpuLoad = v;
     {
+        // Core clocks: readingID 0x06000000..0x06000007 = cores
+        // 0..7 on CPU sensor; distinguished by readingID, not order.
         double sum = 0; int n = 0;
         for (const auto& r : g_ovReadings)
-            if (r.type == 6 && OvContains(r.label, "core") &&
-                OvContains(r.label, "clock") &&
-                !OvContains(r.label, "effective") && r.value > 100) {
-                sum += r.value; n++;
-            }
-        if (n) m.cpuClock = sum / n;
-        else if (OvVal(v, {"cpu clock"})) m.cpuClock = v;
+            if (r.sensorId == 0xF0000300 && r.type == 6 &&
+                r.readingId >= 0x06000000 && r.readingId <= 0x06000007 &&
+                r.value > 100) { sum += r.value; n++; }
+        if (n) { m.cpuClock = sum / n; g_ovHwById++; }
+        else {
+            for (const auto& r : g_ovReadings)
+                if (r.type == 6 && OvContains(r.label, "core") &&
+                    OvContains(r.label, "clock") &&
+                    !OvContains(r.label, "effective") && r.value > 100) {
+                    sum += r.value; n++;
+                }
+            if (n) { m.cpuClock = sum / n; g_ovHwByName++; }
+            else if (OvValId(v, {}, {"cpu clock"})) m.cpuClock = v;
+        }
     }
-    if (OvVal(v, {"cpu (tctl/tdie)"}) || OvVal(v, {"cpu temperature"}))
-        m.cpuTemp = v;
-    if (OvVal(v, {"gpu temperature"})) m.gpuTemp = v;
-    if (OvVal(v, {"cpu vr", "vr temperature", "vrm temperature",
-                  "vr mos", "vrm mos", "mosfet"}))
-        m.vrTemp = v;
-    if (OvVal(v, {"cpu package power"}) ||
-        OvVal(v, {"package power"}, nullptr, {"limit"}))
+    if (OvValId(v, {{0xF0000501,0x01000000,1}},
+                {"cpu (tctl/tdie)","cpu temperature"})) m.cpuTemp = v;
+    if (OvValId(v, {{0xE0001800,0x01000000,1}},
+                {"gpu temperature"})) m.gpuTemp = v;
+    if (OvValId(v, {}, {"cpu vr","vr temperature","vrm temperature",
+                        "vr mos","vrm mos","mosfet"})) m.vrTemp = v;
+    if (OvValId(v, {{0xF0000501,0x05000000,5}},
+                {"cpu package power","package power"}, {"limit"}))
         m.cpuPower = v;
-    if (OvVal(v, {"gpu utilization"}) || OvVal(v, {"gpu core load"}) ||
-        OvVal(v, {"gpu d3d usage"}) || OvVal(v, {"gpu usage"}))
-        m.gpuLoad = v;
-    if (OvVal(v, {"gpu clock"}) || OvVal(v, {"gpu core clock"}) ||
-        OvVal(v, {"gfx clock"}))
-        m.gpuClock = v;
+    if (OvValId(v, {{0xE0001800,0x07000000,7}},
+                {"gpu utilization","gpu core load",
+                 "gpu d3d usage","gpu usage"})) m.gpuLoad = v;
+    if (OvValId(v, {{0xE0001800,0x06000000,6}},
+                {"gpu clock","gpu core clock","gfx clock"},
+                {"effective","memory"})) m.gpuClock = v;
     double used = -1, avail = -1;
-    if (OvVal(v, {"physical memory used"})) used = v;
-    if (OvVal(v, {"physical memory available"})) avail = v;
+    if (OvValId(v, {{0xF0000301,0x08000003,8}},
+                {"physical memory used"})) used = v;
+    if (OvValId(v, {{0xF0000301,0x08000004,8}},
+                {"physical memory available"})) avail = v;
     if (used >= 0) {
         m.ramUsed = used / 1024.0;
         if (avail >= 0) m.ramTotal = (used + avail) / 1024.0;
     }
-    if (OvVal(v, {"memory clock"}, nullptr, {"gpu"})) m.ramClock = v;
+    // Memory Timings shares sensorID 0xF0000301 with System
+    // (inst 1 vs 0); sensor+reading+type is still unique.
+    if (OvValId(v, {{0xF0000301,0x06000000,6}},
+                {"memory clock"}, {"gpu","ratio"})) m.ramClock = v;
     double ded = 0, shr = 0; bool any = false;
-    if (OvVal(v, {"gpu d3d memory dedicated"})) { ded = v; any = true; }
-    if (OvVal(v, {"gpu d3d memory dynamic"}) ||
-        OvVal(v, {"gpu d3d memory shared"})) { shr = v; any = true; }
+    if (OvValId(v, {{0xE0001800,0x08000001,8}},
+                {"gpu d3d memory dedicated"})) { ded = v; any = true; }
+    if (OvValId(v, {{0xE0001800,0x08000002,8}},
+                {"gpu d3d memory dynamic",
+                 "gpu d3d memory shared"})) { shr = v; any = true; }
     if (any) m.vramUsed = (ded + shr) / 1024.0;
-    else if (OvVal(v, {"gpu memory usage"})) m.vramUsed = v / 1024.0;
-    if (OvVal(v, {"gpu memory clock"})) m.vramClock = v;
-    // Total VRAM for the usage-percent alert; HWiNFO label varies,
-    // values are MB. Absent -> vramTotal stays -1, alert skipped.
-    if (OvVal(v, {"gpu memory total", "total gpu memory",
-                  "vram total", "gpu d3d memory total"}) && v > 256)
+    else if (OvValId(v, {{0xE0001800,0x08000004,8}},
+                     {"gpu memory usage"})) m.vramUsed = v / 1024.0;
+    if (OvValId(v, {{0xE0001800,0x06000004,6}},
+                {"gpu memory clock"})) m.vramClock = v;
+    if (OvValId(v, {}, {"gpu memory total","total gpu memory",
+                        "vram total","gpu d3d memory total"}) && v > 256)
         m.vramTotal = v / 1024.0;
-    if (OvVal(v, {"charge level"})) m.battery = v;
+    if (OvValId(v, {{0xF000BA00,0x08000001,8}},
+                {"charge level"})) m.battery = v;
     if (m.fan < 0)
         for (const auto& r : g_ovReadings)
             if (r.value > 0 && (r.type == 3 || OvContains(r.unit, "rpm") ||
@@ -6390,6 +7186,11 @@ static OvMetrics OvCollect(const OvCfg& c) {
                 m.fan = r.value; break;
             }
     if (m.vrTemp < 0) m.vrTemp = (double)g_ovVr;
+    if (!g_ovHwLogged) {
+        g_ovHwLogged = true;
+        Log("hwinfo sensors matched: byId=%ld byName=%ld readings=%zu",
+            g_ovHwById, g_ovHwByName, g_ovReadings.size());
+    }
     return m;
 }
 
@@ -6639,7 +7440,9 @@ static void OvApplyWindow(HWND hwnd) {
 static void OvTick(HWND hwnd) {
     OvCfg c = OvCfgCopy();
     if (!c.enabled || c.layout == 2) return;
+    AcquireSRWLockExclusive(&g_ovCollectLock);
     OvMetrics m = OvCollect(c);
+    ReleaseSRWLockExclusive(&g_ovCollectLock);
     if (m.frametime >= 0) {
         g_ovFtHistory.push_back(m.frametime);
         if (g_ovFtHistory.size() > 160)
@@ -7639,6 +8442,7 @@ static void RefreshAllPanelUi(const char* why) {
     RefreshProfilesSection();
     RefreshAutoProfileUi();
     RefreshToolsSection();
+    TilesRefresh(); // v2.4.8
     AppearanceSyncLabels();
     for (auto h : g_hLangBtn) if (h) InvalidateRect(h, nullptr, TRUE);
     RefreshStats(); // header temps/fan/battery/mode
@@ -7855,12 +8659,12 @@ static void ApplyProfileData(const Profile& pr, const wchar_t* label) {
     // 9b. Gyro mouse (v2.2.0, software state only).
     if (pr.gmEnabled >= 0 || pr.gmSensX >= 0 || pr.gmActBtn >= 0) {
         if (pr.gmEnabled >= 0) g_gm.enabled = pr.gmEnabled ? 1 : 0;
-        if (pr.gmSensX >= 0) g_gm.sensX = GmClamp(pr.gmSensX, 0, 100);
-        if (pr.gmSensY >= 0) g_gm.sensY = GmClamp(pr.gmSensY, 0, 100);
+        if (pr.gmSensX >= 0) g_gm.sensX = GmClamp(pr.gmSensX, 0, 300);
+        if (pr.gmSensY >= 0) g_gm.sensY = GmClamp(pr.gmSensY, 0, 300);
         if (pr.gmDz >= 0) g_gm.deadzone = GmClamp(pr.gmDz, 0, 30);
         if (pr.gmActBtn >= 0) g_gm.actBtn = GmClamp(pr.gmActBtn, 0, 7);
         if (pr.gmActMode >= 0) g_gm.actMode = pr.gmActMode ? 1 : 0;
-        if (pr.gmCtrl >= 0) g_gm.ctrl = GmClamp(pr.gmCtrl, 0, 2);
+        if (pr.gmCtrl >= 0) g_gm.ctrl = GmClamp(pr.gmCtrl, 0, 3); // v2.3.7 profile source respected
         if (pr.gmInvX >= 0) g_gm.invX = pr.gmInvX ? 1 : 0;
         if (pr.gmInvY >= 0) g_gm.invY = pr.gmInvY ? 1 : 0;
         if (pr.gmActDelay >= 0) g_gm.actDelay = GmClamp(pr.gmActDelay, 0, 30);
@@ -8310,6 +9114,1046 @@ static void AutoProfileTick() {
              exe.c_str(), label.c_str(), AppliedKeyValues().c_str());
     SetStatus(b);
 }
+
+// ---------- game session recorder + recommendations (v2.3.0) ----------
+// No-assistant line: plain statistics and rules, no model.
+// Samples once a second only while the game is foreground
+// (Alt-Tab pauses), summary per session in Sessions\ beside
+// the exe, last 50 kept. Recommendations need several
+// summaries of the same game and always cite their numbers;
+// they only advise, never change settings.
+struct SessSummary {
+    std::wstring file;      // summary file name
+    std::wstring game;      // exe name, lower-case
+    std::wstring date;      // "2026-12-28 19:05"
+    long long startUnix = 0;
+    int durationSec = 0;
+    int samples = 0;
+    double fpsAvg = -1, fpsMin = -1, below30 = -1, below60 = -1;
+    double ftAvg = -1, ftStd = -1;
+    double fpsFirst = -1, fpsSecond = -1; // halves
+    double cpuTempAvg = -1, cpuTempMax = -1;
+    double gpuTempAvg = -1, gpuTempMax = -1;
+    double cpuLoadAvg = -1, gpuLoadAvg = -1;
+    double powerAvg = -1, powerNearSpl = -1; // fraction 0..1
+    double fanAvg = -1, fanMax = -1;
+    int battStart = -1, battEnd = -1;
+    double acFrac = -1;     // fraction of samples on AC
+    long mode = -1;
+    int spl = -1, sppt = -1, fppt = -1;
+    int epp = -1, fpsLimit = -1, threads = -1;
+    std::wstring compare;   // filled at save time, may be empty
+};
+static bool g_sessEnabled = true;
+static std::vector<SessSummary> g_sessList; // newest first
+static int g_sessSel = 0;
+static HWND g_hSessEnable = nullptr, g_hSessStatus = nullptr;
+static HWND g_hSessList = nullptr, g_hSessSummary = nullptr;
+static HWND g_hSessRec = nullptr, g_hSessSelVal = nullptr;
+static HWND g_hSessSummaryTitle = nullptr, g_hSessRecTitle = nullptr;
+static HWND g_hSessPrevBtn = nullptr, g_hSessNextBtn = nullptr;
+static HWND g_hSessFolderBtn = nullptr, g_hSessDeleteBtn = nullptr;
+static HWND g_hSessGameVal = nullptr, g_hSessExclVal = nullptr;
+// v2.4.4 manual lists: user-marked games and user exclusions.
+// Marking never starts a session by itself (FPS frames do);
+// exclusion beats marking and frames.
+static std::vector<std::wstring> g_sessGames, g_sessExcludes;
+static int g_sessGameSel = 0, g_sessExclSel = 0;
+static bool SessInList(const std::vector<std::wstring>& v,
+                       const std::wstring& exe) {
+    for (auto& e : v) if (e == exe) return true;
+    return false;
+}
+static void SessSaveLists() {
+    std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+    auto join = [](const std::vector<std::wstring>& v) {
+        std::wstring out;
+        for (auto& e : v) { if (!out.empty()) out += L";"; out += e; }
+        return out;
+    };
+    WritePrivateProfileStringW(L"sessions", L"games",
+                               join(g_sessGames).c_str(), ini.c_str());
+    WritePrivateProfileStringW(L"sessions", L"excludes",
+                               join(g_sessExcludes).c_str(), ini.c_str());
+    Log("session lists saved games=%d excludes=%d",
+        (int)g_sessGames.size(), (int)g_sessExcludes.size());
+}
+static std::vector<std::wstring> SessParseList(const wchar_t* key) {
+    std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+    wchar_t buf[4096] = {};
+    GetPrivateProfileStringW(L"sessions", key, L"", buf, 4096,
+                             ini.c_str());
+    std::vector<std::wstring> out;
+    std::wstring cur;
+    for (const wchar_t* q = buf; ; q++) {
+        if (*q == L';' || *q == 0) {
+            std::wstring e = LowerW(cur);
+            if (!e.empty() && !SessInList(out, e)) out.push_back(e);
+            cur.clear();
+            if (!*q) break;
+        } else cur += *q;
+    }
+    return out;
+}
+static void RefreshSessionsUi();
+static void ApplyAppearanceLayout(); // v2.4.4 dynamic session heights
+
+static std::wstring SessionsDir() {
+    return ExeDir() + L"\\Sessions";
+}
+static std::wstring SessWiden(const std::string& s) {
+    if (s.empty()) return L"";
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
+    std::wstring w(n > 0 ? n - 1 : 0, L'\0');
+    if (n > 1) MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, &w[0], n);
+    return w;
+}
+static double SessParseD(const std::string& v, double def) {
+    if (v.empty() || v == "na") return def;
+    return atof(v.c_str());
+}
+static bool SessParseSummary(const std::wstring& path,
+                             const std::wstring& name,
+                             SessSummary& out) {
+    FILE* f = _wfopen(path.c_str(), L"rb");
+    if (!f) return false;
+    std::string data;
+    char buf[4096]; size_t n;
+    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) data.append(buf, n);
+    fclose(f);
+    out = SessSummary();
+    out.file = name;
+    size_t pos = 0;
+    while (pos < data.size()) {
+        size_t eol = data.find('\n', pos);
+        std::string line = data.substr(pos, eol == std::string::npos
+                                       ? std::string::npos : eol - pos);
+        pos = eol == std::string::npos ? data.size() : eol + 1;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
+        std::string k = line.substr(0, eq), v = line.substr(eq + 1);
+        if (k == "game") out.game = SessWiden(v);
+        else if (k == "date") out.date = SessWiden(v);
+        else if (k == "start_unix") out.startUnix = atoll(v.c_str());
+        else if (k == "duration_sec") out.durationSec = atoi(v.c_str());
+        else if (k == "samples") out.samples = atoi(v.c_str());
+        else if (k == "fps_avg") out.fpsAvg = SessParseD(v, -1);
+        else if (k == "fps_min") out.fpsMin = SessParseD(v, -1);
+        else if (k == "below30_pct") out.below30 = SessParseD(v, -1);
+        else if (k == "below60_pct") out.below60 = SessParseD(v, -1);
+        else if (k == "ft_avg_ms") out.ftAvg = SessParseD(v, -1);
+        else if (k == "ft_std_ms") out.ftStd = SessParseD(v, -1);
+        else if (k == "fps_first_half") out.fpsFirst = SessParseD(v, -1);
+        else if (k == "fps_second_half") out.fpsSecond = SessParseD(v, -1);
+        else if (k == "cpu_temp_avg") out.cpuTempAvg = SessParseD(v, -1);
+        else if (k == "cpu_temp_max") out.cpuTempMax = SessParseD(v, -1);
+        else if (k == "gpu_temp_avg") out.gpuTempAvg = SessParseD(v, -1);
+        else if (k == "gpu_temp_max") out.gpuTempMax = SessParseD(v, -1);
+        else if (k == "cpu_load_avg") out.cpuLoadAvg = SessParseD(v, -1);
+        else if (k == "gpu_load_avg") out.gpuLoadAvg = SessParseD(v, -1);
+        else if (k == "power_avg_w") out.powerAvg = SessParseD(v, -1);
+        else if (k == "power_near_spl_frac") out.powerNearSpl = SessParseD(v, -1);
+        else if (k == "fan_avg") out.fanAvg = SessParseD(v, -1);
+        else if (k == "fan_max") out.fanMax = SessParseD(v, -1);
+        else if (k == "batt_start") out.battStart = atoi(v.c_str());
+        else if (k == "batt_end") out.battEnd = atoi(v.c_str());
+        else if (k == "ac_frac") out.acFrac = SessParseD(v, -1);
+        else if (k == "mode") out.mode = atol(v.c_str());
+        else if (k == "spl") out.spl = atoi(v.c_str());
+        else if (k == "sppt") out.sppt = atoi(v.c_str());
+        else if (k == "fppt") out.fppt = atoi(v.c_str());
+        else if (k == "epp") out.epp = atoi(v.c_str());
+        else if (k == "fps_limit") out.fpsLimit = atoi(v.c_str());
+        else if (k == "threads") out.threads = atoi(v.c_str());
+        else if (k == "compare") out.compare = SessWiden(v);
+    }
+    return !out.game.empty() && out.durationSec > 0;
+}
+static void SessCleanupOld() {
+    // Keep last 50 summaries (and their CSV twins).
+    std::wstring pat = SessionsDir() + L"\\session-*.txt";
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW(pat.c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    std::vector<std::wstring> names;
+    do {
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+            names.push_back(fd.cFileName);
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    std::sort(names.begin(), names.end()); // timestamped names
+    while (names.size() > 50) {
+        std::wstring old = names.front();
+        names.erase(names.begin());
+        DeleteFileW((SessionsDir() + L"\\" + old).c_str());
+        std::wstring csv = old;
+        if (csv.size() > 4) csv.replace(csv.size() - 4, 4, L".csv");
+        DeleteFileW((SessionsDir() + L"\\" + csv).c_str());
+        Log("session cleanup removed %s", ToUtf8(old.c_str()).c_str());
+    }
+}
+static void SessLoadList() {
+    g_sessList.clear();
+    std::wstring pat = SessionsDir() + L"\\session-*.txt";
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW(pat.c_str(), &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        std::vector<std::wstring> names;
+        do {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+                names.push_back(fd.cFileName);
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+        std::sort(names.begin(), names.end(),
+                  [](const std::wstring& a, const std::wstring& b) {
+                      return a > b;
+                  });
+        for (auto& nm : names) {
+            SessSummary s;
+            if (SessParseSummary(SessionsDir() + L"\\" + nm, nm, s))
+                g_sessList.push_back(s);
+        }
+    }
+    if (g_sessSel >= (int)g_sessList.size()) g_sessSel = 0;
+    Log("sessions loaded=%d dir=%s", (int)g_sessList.size(),
+        ToUtf8(SessionsDir().c_str()).c_str());
+}
+
+// --- recommendations (rules over summaries of one game) ---
+static std::vector<const SessSummary*> SessOfGame(
+        const std::wstring& game) {
+    std::vector<const SessSummary*> v;
+    for (auto& s : g_sessList) if (s.game == game) v.push_back(&s);
+    return v; // newest first
+}
+static double SessAvgOf(const std::vector<const SessSummary*>& v,
+                        double SessSummary::*field, int maxN,
+                        int* countOut = nullptr) {
+    double sum = 0; int n = 0;
+    for (auto s : v) {
+        if (n >= maxN) break;
+        double x = s->*field;
+        if (x >= 0) { sum += x; n++; }
+    }
+    if (countOut) *countOut = n;
+    return n ? sum / n : -1;
+}
+static std::wstring SessRecommendations(const std::wstring& game) {
+    std::wstring out;
+    auto add = [&](const std::wstring& line) {
+        if (!out.empty()) out += L"\n";
+        out += L"• " + line;
+    };
+    if (game.empty()) {
+        return T(L"Пока нет записанных сессий. Запусти игру минимум на минуту, сводка появится здесь.");
+    }
+    auto v = SessOfGame(game);
+    int n = (int)v.size();
+    wchar_t b[512];
+    if (n < 3) {
+        swprintf(b, 512,
+                 T(L"Данных мало: сессий этой игры %d, для трендов нужно ещё %d. Ниже только явные упоры."),
+                 n, 3 - n);
+        add(b);
+    }
+    const SessSummary& last = *v[0];
+    double tempMax = std::max(last.cpuTempMax, last.gpuTempMax);
+    // 1) thermal ceiling + second-half FPS drop (1-2 sessions ok)
+    if (tempMax >= 85 && last.fpsFirst > 0 && last.fpsSecond > 0 &&
+        last.fpsSecond < last.fpsFirst * 0.92) {
+        swprintf(b, 512,
+                 T(L"Упор в температуру: максимум %.0f°C, FPS второй половины %.0f против %.0f в первой. Попробуй пресет кулера «Игровой» или лимит на шаг ниже."),
+                 tempMax, last.fpsSecond, last.fpsFirst);
+        add(b);
+    }
+    // 2) power pinned at SPL with thermal headroom
+    if (last.powerNearSpl >= 0.7 && last.spl > 0 &&
+        tempMax >= 0 && tempMax <= 78) {
+        swprintf(b, 512,
+                 T(L"Мощность упирается в лимит: %.0f%% времени у SPL %d Вт, а температура не выше %.0f°C. Есть запас, попробуй лимит %d Вт и сравни следующую сессию."),
+                 last.powerNearSpl * 100.0, last.spl, tempMax,
+                 last.spl + 3);
+        add(b);
+    }
+    // 3) FPS limit == average with ragged frame time
+    if (last.fpsLimit > 0 && last.fpsAvg > 0 &&
+        last.fpsAvg >= last.fpsLimit - 2 && last.ftStd >= 4.0) {
+        int below = last.fpsLimit >= 60 ? last.fpsLimit - 5
+                    : last.fpsLimit - 3;
+        swprintf(b, 512,
+                 T(L"Лимит FPS мешает ровности: средний FPS %.0f при лимите %d, разброс frame time %.1f мс. Попробуй лимит %d, картинка может стать ровнее."),
+                 last.fpsAvg, last.fpsLimit, last.ftStd, below);
+        add(b);
+    }
+    // 4) CPU bound: low GPU load, low FPS, dips
+    if (last.gpuLoadAvg >= 0 && last.gpuLoadAvg < 75 &&
+        last.fpsAvg > 0 && last.fpsAvg < 55 &&
+        last.below30 >= 5) {
+        swprintf(b, 512,
+                 T(L"Похоже на упор в процессор: GPU загружена в среднем на %.0f%%, средний FPS %.0f, ниже 30 FPS %.0f%% времени. Попробуй EPP ближе к CPU или больше потоков."),
+                 last.gpuLoadAvg, last.fpsAvg, last.below30);
+        add(b);
+    }
+    // 5) GPU bound with headroom
+    if (last.gpuLoadAvg >= 97 && tempMax >= 0 && tempMax <= 80 &&
+        last.fpsAvg > 0) {
+        swprintf(b, 512,
+                 T(L"Упор в графику: GPU в среднем %.0f%%, температура не выше %.0f°C, средний FPS %.0f. Поможет лимит повыше или разрешение/FSR полегче."),
+                 last.gpuLoadAvg, tempMax, last.fpsAvg);
+        add(b);
+    }
+    // 6) battery: fast drain off AC
+    if (last.acFrac >= 0 && last.acFrac < 0.2 &&
+        last.battStart > 0 && last.battEnd >= 0 &&
+        last.durationSec >= 600) {
+        double drainPerHour = (last.battStart - last.battEnd) * 3600.0 /
+                              last.durationSec;
+        if (drainPerHour >= 35) {
+            swprintf(b, 512,
+                     T(L"От батареи расход быстрый: %d%% → %d%% за %d мин, около %.0f%% в час. Для батареи попробуй отдельный профиль с лимитом пониже и лимитом FPS."),
+                     last.battStart, last.battEnd,
+                     last.durationSec / 60, drainPerHour);
+            add(b);
+        }
+    }
+    if (n >= 3) {
+        // 7) wasted power: higher SPL group vs lower SPL group
+        double fpsHi = -1, fpsLo = -1, tempHi = -1, tempLo = -1;
+        int splHi = -1, splLo = -1, nHi = 0, nLo = 0;
+        for (auto s : v) if (s->spl > 0) {
+            if (splHi < 0 || s->spl > splHi) splHi = s->spl;
+            if (splLo < 0 || s->spl < splLo) splLo = s->spl;
+        }
+        if (splHi > splLo && splLo > 0) {
+            double sF = 0, sT = 0;
+            for (auto s : v) if (s->spl == splHi && s->fpsAvg > 0) {
+                sF += s->fpsAvg; nHi++;
+                double t = std::max(s->cpuTempMax, s->gpuTempMax);
+                if (t > 0) sT += t;
+            }
+            if (nHi) { fpsHi = sF / nHi; tempHi = sT / nHi; }
+            sF = 0; sT = 0;
+            for (auto s : v) if (s->spl == splLo && s->fpsAvg > 0) {
+                sF += s->fpsAvg; nLo++;
+                double t = std::max(s->cpuTempMax, s->gpuTempMax);
+                if (t > 0) sT += t;
+            }
+            if (nLo) { fpsLo = sF / nLo; tempLo = sT / nLo; }
+            if (fpsHi > 0 && fpsLo > 0 && nHi >= 1 && nLo >= 1 &&
+                fpsHi < fpsLo * 1.05 && tempHi > tempLo + 4) {
+                swprintf(b, 512,
+                         T(L"Мощность впустую: при SPL %d Вт средний FPS %.0f, при %d Вт %.0f, а температура выше на %.0f°C. Прирост не стоит шума, верни %d Вт."),
+                         splHi, fpsHi, splLo, fpsLo,
+                         tempHi - tempLo, splLo);
+                add(b);
+            }
+        }
+        // 8) temperature drift over time, same SPL
+        const SessSummary* newest = v[0];
+        const SessSummary* oldest = v.back();
+        double tNew = std::max(newest->cpuTempAvg, newest->gpuTempAvg);
+        double tOld = std::max(oldest->cpuTempAvg, oldest->gpuTempAvg);
+        long long spanDays = (newest->startUnix - oldest->startUnix) / 86400;
+        if (tNew > 0 && tOld > 0 && spanDays >= 14 &&
+            newest->spl == oldest->spl && newest->spl > 0 &&
+            tNew > tOld + 5) {
+            swprintf(b, 512,
+                     T(L"Температура выросла со временем: средняя %.0f°C против %.0f°C %lld дн. назад при том же лимите %d Вт. Похоже на пыль или термопасту."),
+                     tNew, tOld, spanDays, newest->spl);
+            add(b);
+        }
+        // 9) trend: dips in most sessions
+        int dipSessions = 0, fpsSessions = 0;
+        for (auto s : v) if (s->below30 >= 0) {
+            fpsSessions++;
+            if (s->below30 >= 10) dipSessions++;
+        }
+        if (fpsSessions >= 3 && dipSessions * 2 >= fpsSessions) {
+            double avgBelow = SessAvgOf(v, &SessSummary::below30, 5);
+            swprintf(b, 512,
+                     T(L"Просадки повторяются: в %d из %d сессий ниже 30 FPS было от 10%% времени, в среднем %.0f%%. Это не случайный бой, а закономерность настроек или сцены."),
+                     dipSessions, fpsSessions, avgBelow);
+            add(b);
+        }
+    }
+    if (out.empty() || (n < 3 && out.find(L"•") == out.rfind(L"•"))) {
+        if (n >= 3)
+            add(T(L"Явных проблем по сессиям не видно: упоров в температуру, лимит и батарею правила не нашли."));
+    }
+    return out;
+}
+static std::wstring SessSummaryText(const SessSummary& s) {
+    std::wstring out;
+    wchar_t b[512];
+    auto line = [&](const std::wstring& t) {
+        if (!out.empty()) out += L"\n";
+        out += t;
+    };
+    swprintf(b, 512, L"%s · %s", s.game.c_str(), s.date.c_str());
+    line(b);
+    swprintf(b, 512, T(L"Длительность: %d мин %d с"),
+             s.durationSec / 60, s.durationSec % 60);
+    line(b);
+    if (s.fpsAvg >= 0) {
+        swprintf(b, 512,
+                 T(L"FPS средний %.0f, минимальный %.0f; ниже 30: %.0f%%, ниже 60: %.0f%%"),
+                 s.fpsAvg, s.fpsMin, s.below30, s.below60);
+        line(b);
+        swprintf(b, 512, T(L"Frame time средний %.1f мс, разброс %.1f мс"),
+                 s.ftAvg, s.ftStd);
+        line(b);
+    } else {
+        line(T(L"FPS: нет данных (RTSS не отдавал кадры этой игры)"));
+    }
+    if (s.cpuTempAvg >= 0 || s.gpuTempAvg >= 0) {
+        swprintf(b, 512,
+                 T(L"Температура CPU %.0f/%.0f°C, GPU %.0f/%.0f°C (средняя/макс)"),
+                 s.cpuTempAvg, s.cpuTempMax, s.gpuTempAvg, s.gpuTempMax);
+        line(b);
+    } else line(T(L"Температуры: нет данных (нужен HWiNFO)"));
+    if (s.powerAvg >= 0) {
+        swprintf(b, 512, T(L"Мощность средняя %.1f Вт, кулер %.0f/%.0f об/мин"),
+                 s.powerAvg, s.fanAvg, s.fanMax);
+        line(b);
+    }
+    if (s.battStart >= 0 && s.battEnd >= 0) {
+        swprintf(b, 512, T(L"Батарея %d%% → %d%%%s"),
+                 s.battStart, s.battEnd,
+                 s.acFrac >= 0.8 ? T(L" (от сети)") : L"");
+        line(b);
+    }
+    swprintf(b, 512,
+             T(L"Настройки: %s, лимиты %d/%d/%d Вт, EPP %d, лимит FPS %s, потоки %d"),
+             ModeName(s.mode), s.spl, s.sppt, s.fppt, s.epp,
+             s.fpsLimit > 0 ? std::to_wstring(s.fpsLimit).c_str()
+                            : T(L"выкл"),
+             s.threads);
+    line(b);
+    if (!s.compare.empty()) line(s.compare);
+    return out;
+}
+
+// --- live recording state ---
+struct SessLive {
+    bool active = false;
+    bool confirmed = false; // looks like a game
+    std::wstring exe;
+    DWORD pid = 0;
+    time_t start = 0;
+    int samples = 0;
+    std::vector<std::array<double, 12>> rows; // per-second raw
+    // fps, ft, cpuT, gpuT, cpuLoad, gpuLoad, power, fan, batt, ac, spl, tempMax
+    int battStart = -1;
+    long mode = -1;
+    int spl = -1, sppt = -1, fppt = -1, epp = -1, fpsLimit = -1,
+        threads = -1;
+    int otherFgSec = 0;
+    int noFrameSec = 0; // v2.4.4 frames stopped counter
+    bool marked = false; // user-marked or profile-bound (label only)
+    std::wstring otherExe;
+};
+static SessLive g_sess;
+static void SessReadSettings(SessLive& s) {
+    s.mode = GetMode();
+    long mm = s.mode == 255 ? 0xFF : s.mode;
+    if (mm == 1 || mm == 2 || mm == 3 || mm == 0xFF) {
+        long spl = GetFeature(0x01020000 | ((unsigned long)mm << 8));
+        long sppt = GetFeature(0x01010000 | ((unsigned long)mm << 8));
+        long fppt = GetFeature(0x01030000 | ((unsigned long)mm << 8));
+        if (spl > 0) s.spl = (int)spl;
+        if (sppt > 0) s.sppt = (int)sppt;
+        if (fppt > 0) s.fppt = (int)fppt;
+    }
+    DWORD epp = 0;
+    if (ReadPowerSetting(GUID_PERFEPP, &epp) && epp <= 100)
+        s.epp = (int)epp;
+    int fl = RtssReadFpsLimit();
+    if (fl >= 0) s.fpsLimit = fl;
+    int th = ReadCpuThreads();
+    if (th > 0) s.threads = th;
+}
+// v2.4.3 privacy filter: known non-games never become sessions,
+// even if RTSS reports frames for them (browsers/messengers do).
+static bool SessExeExcluded(const std::wstring& exe) {
+    static const wchar_t* skip[] = {
+        // browsers
+        L"chrome.exe", L"msedge.exe", L"firefox.exe", L"opera.exe",
+        L"brave.exe", L"vivaldi.exe", L"arc.exe", L"yandex.exe",
+        L"msedgewebview2.exe",
+        // messengers and chat
+        L"telegram.exe", L"whatsapp.exe", L"discord.exe",
+        L"signal.exe", L"viber.exe", L"skype.exe", L"teams.exe",
+        L"ms-teams.exe", L"slack.exe", L"zoom.exe",
+        // Muse and assistants
+        L"muse.root.exe", L"muse.exe",
+        // shell and system
+        L"explorer.exe", L"dwm.exe", L"shellexperiencehost.exe",
+        L"startmenuexperiencehost.exe", L"searchhost.exe",
+        L"textinputhost.exe", L"applicationframehost.exe",
+        L"systemsettings.exe", L"taskmgr.exe", L"csrss.exe",
+        L"winlogon.exe", L"sihost.exe", L"runtimebroker.exe",
+        L"ctfmon.exe", L"conhost.exe", L"cmd.exe", L"powershell.exe",
+        L"windowsterminal.exe", L"notepad.exe", L"code.exe",
+        L"hwinfo64.exe", L"librehardwaremonitor.exe", L"rtss.exe",
+        L"legionspace.exe", L"steam.exe", L"steamwebhelper.exe"};
+    for (auto e : skip) if (exe == e) return true;
+    if (exe == ExeBaseName(ExePath())) return true; // LunaControl itself
+    if (SessInList(g_sessExcludes, exe)) return true; // user exclusion wins
+    return false;
+}
+static void SessFinish(const char* why);
+static void SessStart(const std::wstring& exe, DWORD pid, HWND fg) {
+    g_sess = SessLive();
+    g_sess.active = true;
+    g_sess.exe = exe;
+    g_sess.pid = pid;
+    g_sess.start = time(nullptr);
+    bool bound = false;
+    for (auto& bd : g_autoBind) if (bd.exe == exe) bound = true;
+    (void)fg;
+    // v2.4.4: start happens only on RTSS FPS frames (caller
+    // checked); marking/binding is a label, never the trigger.
+    g_sess.confirmed = true;
+    g_sess.marked = bound || SessInList(g_sessGames, exe);
+    SessReadSettings(g_sess);
+    SYSTEM_POWER_STATUS ps;
+    if (GetSystemPowerStatus(&ps) && ps.BatteryLifePercent != 255)
+        g_sess.battStart = ps.BatteryLifePercent;
+    Log("session start on FPS frames exe=%s pid=%lu marked=%d mode=%ld limits=%d/%d/%d",
+        ToUtf8(exe.c_str()).c_str(), pid, g_sess.marked ? 1 : 0,
+        g_sess.mode, g_sess.spl, g_sess.sppt, g_sess.fppt);
+    RefreshSessionsUi();
+}
+static std::string SessNum(double v, const char* fmt = "%.2f") {
+    if (v < 0) return "na";
+    char b[64]; snprintf(b, sizeof(b), fmt, v);
+    return b;
+}
+static void SessSaveSummary(SessSummary& s,
+                            const std::vector<std::array<double, 12>>& rows) {
+    CreateDirectoryW(SessionsDir().c_str(), nullptr);
+    struct tm tmv; localtime_s(&tmv, (time_t*)&s.startUnix);
+    char stamp[32];
+    strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &tmv);
+    std::string gameA = ToUtf8(s.game.c_str());
+    for (auto& ch : gameA)
+        if (!isalnum((unsigned char)ch) && ch != '.' && ch != '-')
+            ch = '_';
+    std::wstring base = L"session-" + SessWiden(stamp) + L"-" +
+                        SessWiden(gameA);
+    s.file = base + L".txt";
+    // Comparison vs previous sessions of same game on other settings
+    auto prev = SessOfGame(s.game);
+    if (!prev.empty() && s.fpsAvg > 0) {
+        double fSum = 0, tSum = 0, fanSum = 0;
+        int nF = 0, nT = 0, nFan = 0;
+        bool settingsDiffer = false;
+        for (auto p : prev) {
+            if (p->spl != s.spl || p->epp != s.epp ||
+                p->fpsLimit != s.fpsLimit || p->threads != s.threads)
+                settingsDiffer = true;
+            if (p->fpsAvg > 0) { fSum += p->fpsAvg; nF++; }
+            double t = std::max(p->cpuTempAvg, p->gpuTempAvg);
+            if (t > 0) { tSum += t; nT++; }
+            if (p->fanAvg > 0) { fanSum += p->fanAvg; nFan++; }
+        }
+        if (settingsDiffer && nF > 0) {
+            wchar_t b[384];
+            double tNow = std::max(s.cpuTempAvg, s.gpuTempAvg);
+            swprintf(b, 384,
+                     T(L"Сравнение: средний FPS %.0f против %.0f в прошлых %d сессиях на других настройках, температура %.0f°C против %.0f°C, кулер %.0f против %.0f об/мин"),
+                     s.fpsAvg, fSum / nF, nF, tNow,
+                     nT ? tSum / nT : -1, s.fanAvg,
+                     nFan ? fanSum / nFan : -1);
+            s.compare = b;
+        }
+    }
+    std::wstring path = SessionsDir() + L"\\" + s.file;
+    FILE* f = _wfopen(path.c_str(), L"wb");
+    if (!f) {
+        Log("session summary save failed err=%lu path=%s",
+            GetLastError(), ToUtf8(path.c_str()).c_str());
+        return;
+    }
+    auto kv = [&](const char* k, const std::string& v) {
+        fprintf(f, "%s=%s\n", k, v.c_str());
+    };
+    fprintf(f, "# LunaControl session summary v2.3.0\n");
+    kv("game", ToUtf8(s.game.c_str()));
+    kv("date", ToUtf8(s.date.c_str()));
+    kv("start_unix", std::to_string((long long)s.startUnix));
+    kv("duration_sec", std::to_string(s.durationSec));
+    kv("samples", std::to_string(s.samples));
+    kv("fps_avg", SessNum(s.fpsAvg));
+    kv("fps_min", SessNum(s.fpsMin));
+    kv("below30_pct", SessNum(s.below30));
+    kv("below60_pct", SessNum(s.below60));
+    kv("ft_avg_ms", SessNum(s.ftAvg));
+    kv("ft_std_ms", SessNum(s.ftStd));
+    kv("fps_first_half", SessNum(s.fpsFirst));
+    kv("fps_second_half", SessNum(s.fpsSecond));
+    kv("cpu_temp_avg", SessNum(s.cpuTempAvg));
+    kv("cpu_temp_max", SessNum(s.cpuTempMax));
+    kv("gpu_temp_avg", SessNum(s.gpuTempAvg));
+    kv("gpu_temp_max", SessNum(s.gpuTempMax));
+    kv("cpu_load_avg", SessNum(s.cpuLoadAvg));
+    kv("gpu_load_avg", SessNum(s.gpuLoadAvg));
+    kv("power_avg_w", SessNum(s.powerAvg));
+    kv("power_near_spl_frac", SessNum(s.powerNearSpl, "%.3f"));
+    kv("fan_avg", SessNum(s.fanAvg, "%.0f"));
+    kv("fan_max", SessNum(s.fanMax, "%.0f"));
+    kv("batt_start", std::to_string(s.battStart));
+    kv("batt_end", std::to_string(s.battEnd));
+    kv("ac_frac", SessNum(s.acFrac, "%.3f"));
+    kv("mode", std::to_string(s.mode));
+    kv("spl", std::to_string(s.spl));
+    kv("sppt", std::to_string(s.sppt));
+    kv("fppt", std::to_string(s.fppt));
+    kv("epp", std::to_string(s.epp));
+    kv("fps_limit", std::to_string(s.fpsLimit));
+    kv("threads", std::to_string(s.threads));
+    if (!s.compare.empty()) kv("compare", ToUtf8(s.compare.c_str()));
+    fclose(f);
+    // Raw per-second CSV twin.
+    std::wstring csvPath = SessionsDir() + L"\\" + base + L".csv";
+    FILE* cf = _wfopen(csvPath.c_str(), L"wb");
+    if (cf) {
+        fprintf(cf, "sec,fps,ft_ms,cpu_temp,gpu_temp,cpu_load,gpu_load,power_w,fan_rpm,batt_pct,ac,spl_w\n");
+        for (size_t i = 0; i < rows.size(); i++) {
+            auto& r = rows[i];
+            fprintf(cf, "%zu,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n", i,
+                    SessNum(r[0], "%.1f").c_str(), SessNum(r[1], "%.2f").c_str(),
+                    SessNum(r[2], "%.0f").c_str(), SessNum(r[3], "%.0f").c_str(),
+                    SessNum(r[4], "%.0f").c_str(), SessNum(r[5], "%.0f").c_str(),
+                    SessNum(r[6], "%.2f").c_str(), SessNum(r[7], "%.0f").c_str(),
+                    SessNum(r[8], "%.0f").c_str(), SessNum(r[9], "%.0f").c_str(),
+                    SessNum(r[10], "%.0f").c_str());
+        }
+        fclose(cf);
+    }
+    Log("session summary saved file=%s game=%s dur=%ds fps_avg=%s samples=%d",
+        ToUtf8(s.file.c_str()).c_str(), ToUtf8(s.game.c_str()).c_str(),
+        s.durationSec, SessNum(s.fpsAvg, "%.1f").c_str(), s.samples);
+    SessCleanupOld();
+}
+static void SessFinish(const char* why) {
+    if (!g_sess.active) return;
+    SessLive s = g_sess;
+    g_sess = SessLive();
+    int dur = s.samples; // 1 sample = 1 s of foreground time
+    Log("session finish exe=%s why=%s samples=%d confirmed=%d",
+        ToUtf8(s.exe.c_str()).c_str(), why, dur,
+        s.confirmed ? 1 : 0);
+    if (!s.confirmed || dur < 60) {
+        Log("session discarded (%s)", !s.confirmed
+            ? "not confirmed as game" : "shorter than 60 s");
+        RefreshSessionsUi();
+        return;
+    }
+    SessSummary sum;
+    sum.game = s.exe;
+    sum.startUnix = (long long)s.start;
+    struct tm tmv; localtime_s(&tmv, &s.start);
+    wchar_t db[32];
+    swprintf(db, 32, L"%04d-%02d-%02d %02d:%02d",
+             tmv.tm_year + 1900, tmv.tm_mon + 1, tmv.tm_mday,
+             tmv.tm_hour, tmv.tm_min);
+    sum.date = db;
+    sum.durationSec = dur;
+    sum.samples = s.samples;
+    sum.mode = s.mode; sum.spl = s.spl; sum.sppt = s.sppt;
+    sum.fppt = s.fppt; sum.epp = s.epp; sum.fpsLimit = s.fpsLimit;
+    sum.threads = s.threads;
+    sum.battStart = s.battStart;
+    // Aggregates; -1 in a row = no data, never counted as zero.
+    auto agg = [&](int col, double& avg, double& mx) {
+        double total = 0; int n = 0; mx = -1;
+        for (auto& r : s.rows) if (r[col] >= 0) {
+            total += r[col]; n++;
+            if (r[col] > mx) mx = r[col];
+        }
+        avg = n ? total / n : -1;
+        if (!n) mx = -1;
+    };
+    double mx;
+    agg(0, sum.fpsAvg, mx);
+    if (sum.fpsAvg >= 0) {
+        double mn = 1e9; int b30 = 0, b60 = 0, n = 0;
+        double f1 = 0, f2 = 0; int n1 = 0, n2 = 0;
+        for (size_t i = 0; i < s.rows.size(); i++) {
+            double fps = s.rows[i][0];
+            if (fps < 0) continue;
+            n++; if (fps < mn) mn = fps;
+            if (fps < 30) b30++;
+            if (fps < 60) b60++;
+            if (i < s.rows.size() / 2) { f1 += fps; n1++; }
+            else { f2 += fps; n2++; }
+        }
+        sum.fpsMin = mn;
+        sum.below30 = n ? b30 * 100.0 / n : -1;
+        sum.below60 = n ? b60 * 100.0 / n : -1;
+        sum.fpsFirst = n1 ? f1 / n1 : -1;
+        sum.fpsSecond = n2 ? f2 / n2 : -1;
+    }
+    agg(1, sum.ftAvg, mx);
+    if (sum.ftAvg >= 0) {
+        double var = 0; int n = 0;
+        for (auto& r : s.rows) if (r[1] >= 0) {
+            var += (r[1] - sum.ftAvg) * (r[1] - sum.ftAvg); n++;
+        }
+        sum.ftStd = n ? sqrt(var / n) : -1;
+    }
+    agg(2, sum.cpuTempAvg, sum.cpuTempMax);
+    agg(3, sum.gpuTempAvg, sum.gpuTempMax);
+    agg(4, sum.cpuLoadAvg, mx);
+    agg(5, sum.gpuLoadAvg, mx);
+    agg(6, sum.powerAvg, mx);
+    agg(7, sum.fanAvg, sum.fanMax);
+    {
+        int nearCnt = 0, n = 0, acN = 0, acTotal = 0;
+        for (auto& r : s.rows) {
+            if (r[6] >= 0 && r[10] > 0) {
+                n++;
+                if (r[6] >= r[10] * 0.95) nearCnt++;
+            }
+            if (r[9] >= 0) { acTotal++; if (r[9] > 0) acN++; }
+            if (r[8] >= 0) sum.battEnd = (int)r[8];
+        }
+        sum.powerNearSpl = n ? (double)nearCnt / n : -1;
+        sum.acFrac = acTotal ? (double)acN / acTotal : -1;
+    }
+    SessSaveSummary(sum, s.rows);
+    SessLoadList();
+    g_sessSel = 0;
+    RefreshSessionsUi();
+    std::wstring rec = SessRecommendations(sum.game);
+    Log("session recommendations for %s: %s",
+        ToUtf8(sum.game.c_str()).c_str(),
+        ToUtf8(rec.c_str()).c_str());
+    wchar_t b[256];
+    if (sum.fpsAvg >= 0)
+        swprintf(b, 256, T(L"Сессия %s сохранена: %d мин, средний FPS %.0f"),
+                 sum.game.c_str(), sum.durationSec / 60, sum.fpsAvg);
+    else
+        swprintf(b, 256, T(L"Сессия %s сохранена: %d мин, FPS нет данных"),
+                 sum.game.c_str(), sum.durationSec / 60);
+    SetStatus(b);
+}
+static void SessSample(double fpsIn = -1, double ftIn = -1) {
+    OvCfg all; // every block on: collect everything available
+    OvMetrics m;
+    AcquireSRWLockExclusive(&g_ovCollectLock);
+    m = OvCollect(all);
+    ReleaseSRWLockExclusive(&g_ovCollectLock);
+    // Firmware fallbacks when HWiNFO is absent.
+    if (m.cpuTemp < 0) {
+        long t = GetFeature(ID_CPU_TEMP);
+        if (t > 0 && t < 130) m.cpuTemp = (double)t;
+    }
+    if (m.gpuTemp < 0) {
+        long t = GetFeature(ID_GPU_TEMP);
+        if (t > 0 && t < 130) m.gpuTemp = (double)t;
+    }
+    if (m.fan < 0) {
+        long rpm = GetFeature(ID_FAN_RPM);
+        if (rpm >= 0) m.fan = (double)rpm;
+    }
+    if (fpsIn > 0) { m.fps = fpsIn; m.frametime = ftIn; } // exact pid frames
+    SYSTEM_POWER_STATUS ps;
+    double batt = -1, ac = -1;
+    if (GetSystemPowerStatus(&ps)) {
+        if (ps.BatteryLifePercent != 255) batt = ps.BatteryLifePercent;
+        if (ps.ACLineStatus != 255) ac = ps.ACLineStatus == 1 ? 1 : 0;
+    }
+    if (g_sess.samples % 10 == 0) SessReadSettings(g_sess);
+    std::array<double, 12> row = {
+        m.fps, m.frametime, m.cpuTemp, m.gpuTemp, m.cpuLoad,
+        m.gpuLoad, m.cpuPower, m.fan, batt, ac,
+        g_sess.spl > 0 ? (double)g_sess.spl : -1,
+        std::max(m.cpuTemp, m.gpuTemp)};
+    g_sess.rows.push_back(row);
+    g_sess.samples++;
+}
+static void SessionTick() {
+    if (!g_sessEnabled) {
+        if (g_sess.active) SessFinish("recording disabled");
+        return;
+    }
+    HWND fg = GetForegroundWindow();
+    bool panelFg = !fg || fg == g_hwnd || IsChild(g_hwnd, fg);
+    DWORD fgPid = 0;
+    std::wstring fgExe;
+    if (!panelFg) fgExe = WindowExeName(fg, &fgPid);
+    if (g_sess.active) {
+        if (!ProcessAlive(g_sess.pid, g_sess.exe)) {
+            SessFinish("game exited");
+            return;
+        }
+        if (SessInList(g_sessExcludes, g_sess.exe)) {
+            SessFinish("excluded by user");
+            return;
+        }
+        // A different foreground program with its own FPS frames
+        // takes over: finish this session, start the next on frames.
+        if (!panelFg && fgPid && fgExe != g_sess.exe &&
+            !AutoExeExcluded(fgExe) && !SessExeExcluded(fgExe)) {
+            double f2, ft2;
+            if (RtssFramesForPid(fgPid, &f2, &ft2)) {
+                if (fgExe == g_sess.otherExe) g_sess.otherFgSec++;
+                else { g_sess.otherExe = fgExe; g_sess.otherFgSec = 1; }
+                if (g_sess.otherFgSec >= 3) {
+                    SessFinish("game changed (FPS frames)");
+                    SessStart(fgExe, fgPid, fg);
+                    SessSample(f2, ft2);
+                    return;
+                }
+            } else { g_sess.otherFgSec = 0; g_sess.otherExe.clear(); }
+        }
+        double fps, ft;
+        bool frames = RtssFramesForPid(g_sess.pid, &fps, &ft);
+        if (frames) {
+            g_sess.noFrameSec = 0;
+            // Sample only while the game is foreground (panel and
+            // Alt-Tab pause sampling, session itself stays alive
+            // as long as frames keep coming).
+            if (!panelFg && fgExe == g_sess.exe && fgPid == g_sess.pid) {
+                SessSample(fps, ft);
+                if (g_sess.samples % 10 == 0 && IsWindowVisible(g_hwnd))
+                    RefreshSessionsUi();
+            }
+        } else {
+            // Frames stopped: short grace for loading screens,
+            // then the session ends exactly on the FPS counter.
+            if (++g_sess.noFrameSec >= 5) {
+                Log("session FPS frames stopped exe=%s grace=%ds",
+                    ToUtf8(g_sess.exe.c_str()).c_str(), g_sess.noFrameSec);
+                SessFinish("FPS frames stopped");
+            }
+        }
+        return;
+    }
+    // No session: start only when the foreground program itself
+    // produces RTSS FPS frames. Marking/binding alone never starts.
+    if (panelFg || !fgPid || AutoExeExcluded(fgExe)) return;
+    if (SessExeExcluded(fgExe)) {
+        static std::wstring lastRejected;
+        if (fgExe != lastRejected) {
+            lastRejected = fgExe;
+            Log("session candidate rejected exe=%s why=excluded (privacy filter)",
+                ToUtf8(fgExe.c_str()).c_str());
+        }
+        return;
+    }
+    double fps, ft;
+    if (RtssFramesForPid(fgPid, &fps, &ft)) {
+        SessStart(fgExe, fgPid, fg);
+        SessSample(fps, ft);
+    }
+}
+static void SessSetEnabled(bool on) {
+    g_sessEnabled = on;
+    std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+    WritePrivateProfileStringW(L"sessions", L"enabled",
+                               on ? L"1" : L"0", ini.c_str());
+    Log("sessions recording enabled=%d", on ? 1 : 0);
+    if (!on && g_sess.active) SessFinish("recording disabled");
+    RefreshSessionsUi();
+    SetStatus(on ? T(L"Запись сессий включена")
+                 : T(L"Запись сессий выключена"));
+}
+static void SessLoadConfig() {
+    std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+    g_sessEnabled = GetPrivateProfileIntW(L"sessions", L"enabled", 0, // v2.4.7 fresh default off
+                                          ini.c_str()) != 0;
+    g_sessGames = SessParseList(L"games");
+    g_sessExcludes = SessParseList(L"excludes");
+    Log("sessions config enabled=%d games=%d excludes=%d",
+        g_sessEnabled ? 1 : 0, (int)g_sessGames.size(),
+        (int)g_sessExcludes.size());
+    SessLoadList();
+}
+static void SessRefreshListsUi();
+static void RefreshSessionsUi() {
+    if (g_hSessEnable)
+        SendMessageW(g_hSessEnable, BM_SETCHECK,
+                     g_sessEnabled ? BST_CHECKED : BST_UNCHECKED, 0);
+    if (g_hSessStatus) {
+        std::wstring t;
+        if (!g_sessEnabled) t = T(L"Запись выключена");
+        else if (g_sess.active && g_sess.confirmed) {
+            wchar_t b[256];
+            swprintf(b, 256, T(L"Идёт запись: %s, %d мин %d с"),
+                     g_sess.exe.c_str(), g_sess.samples / 60,
+                     g_sess.samples % 60);
+            t = b;
+        } else t = T(L"Запись ждёт кадры FPS от RTSS");
+        SetWindowTextW(g_hSessStatus, t.c_str());
+        InvalidateRect(g_hSessStatus, nullptr, TRUE);
+    }
+    if (g_hSessList) {
+        std::wstring t;
+        if (g_sessList.empty())
+            t = T(L"Сессий пока нет");
+        for (size_t i = 0; i < g_sessList.size() && i < 5; i++) {
+            auto& s = g_sessList[i];
+            wchar_t b[256];
+            if (s.fpsAvg >= 0)
+                swprintf(b, 256, L"%s%s · %s · %d %s · FPS %.0f",
+                         (int)i == g_sessSel ? L"▶ " : L"  ",
+                         s.game.c_str(), s.date.c_str(),
+                         s.durationSec / 60, T(L"мин"), s.fpsAvg);
+            else
+                swprintf(b, 256, L"%s%s · %s · %d %s · FPS --",
+                         (int)i == g_sessSel ? L"▶ " : L"  ",
+                         s.game.c_str(), s.date.c_str(),
+                         s.durationSec / 60, T(L"мин"));
+            if (!t.empty()) t += L"\n";
+            t += b;
+        }
+        SetWindowTextW(g_hSessList, t.c_str());
+        InvalidateRect(g_hSessList, nullptr, TRUE);
+    }
+    if (g_hSessSelVal) {
+        wchar_t b[64];
+        if (g_sessList.empty())
+            swprintf(b, 64, T(L"Сессия 0 из 0"));
+        else
+            swprintf(b, 64, T(L"Сессия %d из %d"), g_sessSel + 1,
+                     (int)g_sessList.size());
+        SetWindowTextW(g_hSessSelVal, b);
+        InvalidateRect(g_hSessSelVal, nullptr, TRUE);
+    }
+    if (g_hSessSummary) {
+        std::wstring t = g_sessList.empty()
+            ? std::wstring(T(L"Сводка появится после первой сессии от 60 секунд."))
+            : SessSummaryText(g_sessList[g_sessSel]);
+        SetWindowTextW(g_hSessSummary, t.c_str());
+        InvalidateRect(g_hSessSummary, nullptr, TRUE);
+    }
+    if (g_hSessRec) {
+        std::wstring game = g_sessList.empty() ? L""
+                            : g_sessList[g_sessSel].game;
+        SetWindowTextW(g_hSessRec, SessRecommendations(game).c_str());
+        InvalidateRect(g_hSessRec, nullptr, TRUE);
+    }
+    SessRefreshListsUi();
+    // v2.4.4: section height follows content; relayout only
+    // when the fitted height actually changes.
+    {
+        static int lastKey = -1;
+        int key = (int)g_sessList.size() * 100000 +
+                  (g_hSessSummary ? GetWindowTextLengthW(g_hSessSummary) : 0) * 10 +
+                  (g_hSessRec ? GetWindowTextLengthW(g_hSessRec) % 10 : 0);
+        if (key != lastKey) { lastKey = key; ApplyAppearanceLayout(); }
+    }
+}
+static void SessRefreshListsUi() {
+    if (g_sessGameSel >= (int)g_sessGames.size())
+        g_sessGameSel = g_sessGames.empty() ? 0 : (int)g_sessGames.size() - 1;
+    if (g_sessExclSel >= (int)g_sessExcludes.size())
+        g_sessExclSel = g_sessExcludes.empty() ? 0 : (int)g_sessExcludes.size() - 1;
+    if (g_hSessGameVal) {
+        std::wstring t = std::wstring(T(L"Назначенные игры")) + L": " +
+            (g_sessGames.empty() ? std::wstring(T(L"нет"))
+                                 : g_sessGames[g_sessGameSel]);
+        SetWindowTextW(g_hSessGameVal, t.c_str());
+        InvalidateRect(g_hSessGameVal, nullptr, TRUE);
+    }
+    if (g_hSessExclVal) {
+        std::wstring t = std::wstring(T(L"Исключения")) + L": " +
+            (g_sessExcludes.empty() ? std::wstring(T(L"нет"))
+                                    : g_sessExcludes[g_sessExclSel]);
+        SetWindowTextW(g_hSessExclVal, t.c_str());
+        InvalidateRect(g_hSessExclVal, nullptr, TRUE);
+    }
+}
+static std::wstring SessCurrentExe() {
+    HWND fg = GetForegroundWindow();
+    DWORD pid = 0;
+    std::wstring exe;
+    if (fg && fg != g_hwnd && !IsChild(g_hwnd, fg))
+        exe = WindowExeName(fg, &pid);
+    if ((exe.empty() || AutoExeExcluded(exe)) && g_lastFg)
+        exe = WindowExeName(g_lastFg, &pid);
+    if (AutoExeExcluded(exe)) exe.clear();
+    return exe;
+}
+static void SessMarkCurrent(bool exclude) {
+    std::wstring exe = SessCurrentExe();
+    if (exe.empty()) {
+        SetStatus(T(L"Не удалось определить текущую программу"));
+        Log("session mark failed: no current program");
+        return;
+    }
+    auto& mine = exclude ? g_sessExcludes : g_sessGames;
+    auto& other = exclude ? g_sessGames : g_sessExcludes;
+    other.erase(std::remove(other.begin(), other.end(), exe), other.end());
+    if (!SessInList(mine, exe)) mine.push_back(exe);
+    if (exclude) g_sessExclSel = (int)g_sessExcludes.size() - 1;
+    else g_sessGameSel = (int)g_sessGames.size() - 1;
+    SessSaveLists();
+    Log("session %s exe=%s", exclude ? "excluded by user" : "marked as game",
+        ToUtf8(exe.c_str()).c_str());
+    wchar_t b[256];
+    swprintf(b, 256, exclude ? T(L"Программа исключена: %s")
+                             : T(L"Игра назначена: %s. Запись начнётся по кадрам FPS"),
+             exe.c_str());
+    SetStatus(b);
+    if (exclude && g_sess.active && g_sess.exe == exe)
+        SessFinish("excluded by user");
+    RefreshSessionsUi();
+}
+static void SessRemoveFromList(bool exclude) {
+    auto& v = exclude ? g_sessExcludes : g_sessGames;
+    int& sel = exclude ? g_sessExclSel : g_sessGameSel;
+    if (v.empty()) return;
+    if (sel >= (int)v.size()) sel = (int)v.size() - 1;
+    std::wstring exe = v[sel];
+    v.erase(v.begin() + sel);
+    if (sel >= (int)v.size() && sel > 0) sel--;
+    SessSaveLists();
+    Log("session list remove %s exe=%s",
+        exclude ? "excludes" : "games", ToUtf8(exe.c_str()).c_str());
+    wchar_t b[256];
+    swprintf(b, 256, T(L"Убрано из списка: %s"), exe.c_str());
+    SetStatus(b);
+    RefreshSessionsUi();
+}
+static void SessOpenFolder() {
+    CreateDirectoryW(SessionsDir().c_str(), nullptr);
+    ShellExecuteW(nullptr, L"open", SessionsDir().c_str(), nullptr,
+                  nullptr, SW_SHOWNORMAL);
+    Log("sessions folder opened %s",
+        ToUtf8(SessionsDir().c_str()).c_str());
+}
+static void SessDeleteAll() {
+    if (MessageBoxW(g_hwnd,
+            T(L"Удалить все записанные сессии? Файлы сводок и CSV в папке Sessions будут удалены."),
+            L"LunaControl", MB_YESNO | MB_ICONQUESTION) != IDYES)
+        return;
+    int removed = 0;
+    for (const wchar_t* pat : {L"\\session-*.txt", L"\\session-*.csv"}) {
+        WIN32_FIND_DATAW fd;
+        HANDLE h = FindFirstFileW((SessionsDir() + pat).c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE) continue;
+        do {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+                DeleteFileW((SessionsDir() + L"\\" + fd.cFileName).c_str()))
+                removed++;
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+    Log("sessions deleted by user files=%d", removed);
+    SessLoadList();
+    RefreshSessionsUi();
+    SetStatus(T(L"Все сессии удалены"));
+}
+static void SessShutdown() {
+    if (g_sess.active) SessFinish("program exit");
+}
+
+
 // v1.6: «Сохранить настройки» — full snapshot to
 // lunacontrol-saved.ini [saved] plus explicit flush of the
 // ini-backed settings (overlay/appearance/language/gamepad).
@@ -8378,7 +10222,7 @@ static void BackupSettings() {
 
 // ---------- v2.1.0: tray, export/import, update check ----------
 static void ApplyLanguage(int lang, bool save); // defined below
-static const char* LC_VERSION = "2.2.5";
+static const char* LC_VERSION = "2.4.11";
 static std::wstring g_updateTag, g_updateUrl;
 static volatile LONG g_updateBusy = 0;
 
@@ -8490,6 +10334,7 @@ static void ImportSettings() {
     LoadProfiles(); RefreshProfilesSection();
     LoadAutoProfile(); RefreshAutoProfileUi();
     GpLoadIni(); GyroMouseLoadIni(); // v2.2.0 imported ini values
+    TilesLoadIni(); TilesRefresh(); ApplyAppearanceLayout(); // v2.4.8
     RestoreSavedSettings();
     RefreshAllPanelUi("import settings");
     SetStatus(T(L"Настройки импортированы и применены"));
@@ -8640,7 +10485,7 @@ static void TrayAdd() {
         MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_DEFAULTCOLOR);
     bool iconFromResource = nid.hIcon != nullptr;
     if (!nid.hIcon) nid.hIcon = MakeTrayIcon(); // fallback drawn moon
-    wcsncpy(nid.szTip, L"LunaControl v2.2.5", 127);
+    wcsncpy(nid.szTip, L"LunaControl v2.4.11", 127);
     BOOL ok = Shell_NotifyIconW(NIM_ADD, &nid);
     Log("tray icon add ok=%d err=%lu", ok ? 1 : 0, GetLastError());
     if (nid.hIcon && !iconFromResource) DestroyIcon(nid.hIcon);
@@ -8704,8 +10549,8 @@ static const ToolDef TOOLS[] = {
 static const int TOOL_COUNT = (int)(sizeof(TOOLS) / sizeof(TOOLS[0]));
 static HWND g_hToolBtn[8] = {};
 static HWND g_hToolLabel[8] = {};
-static HWND g_hToolStatus[8] = {};   // v2.2.5 per-tool status line
-static HWND g_hToolCfgBtn[8] = {};   // v2.2.5 auto-configure (HWiNFO/LHM)
+static HWND g_hToolStatus[8] = {};   // v2.2.6 per-tool status line
+static HWND g_hToolCfgBtn[8] = {};   // v2.2.6 auto-configure (HWiNFO/LHM)
 static volatile LONG g_toolBusy[8] = {};
 static const UINT WM_TOOL_EVENT = WM_APP + 2; // wp=idx, lp=percent or -1 done, -2 fail
 
@@ -8719,7 +10564,7 @@ static bool ToolFileExists(int idx) {
     return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
 }
 
-// ---------- v2.2.5 tools auto-configuration ----------
+// ---------- v2.2.6 tools auto-configuration ----------
 // Configures HWiNFO / LibreHardwareMonitor through their own settings
 // files (never by clicking their windows): only the keys LunaControl
 // needs are touched, everything else in the file is preserved, and a
@@ -8728,7 +10573,7 @@ static bool ToolFileExists(int idx) {
 // LunaControl, so the exe is searched recursively under Tools.
 static const int TOOL_LHM = 0, TOOL_HWINFO = 4, TOOL_RTSS = 5;
 static bool ToolAutoConfigurable(int idx) {
-    return idx == TOOL_LHM || idx == TOOL_HWINFO;
+    return idx == TOOL_LHM || idx == TOOL_HWINFO || idx == TOOL_RTSS;
 }
 static std::wstring FindExeRecursive(const std::wstring& dir,
                                      const wchar_t* exeName, int depth) {
@@ -8953,15 +10798,15 @@ static std::wstring ToolStatusText(int idx) {
             if (running && conf)
                 return T(L"запущена и настроена, но данных нет — перезапусти HWiNFO (бесплатная версия выключает Shared Memory через 12 часов)");
             if (running)
-                return T(L"запущена, не настроена — нажми «Настроить автоматически» и перезапусти её");
+                return T(L"запущена, не настроена — нажми «Установить и настроить» и перезапусти её");
             if (conf)
                 return T(L"настроена — запусти её, оверлей получит данные");
-            return T(L"распакована, не настроена — нажми «Настроить автоматически»");
+            return T(L"распакована, не настроена — нажми «Установить и настроить»");
         }
         if (running)
             return T(L"запущена, но Shared Memory нет: бесплатная HWiNFO выключает её через 12 часов — перезапусти HWiNFO или включи Shared Memory заново");
         if (ToolFileExists(idx))
-            return T(L"скачана (архив) — распакуй в папку Tools, потом нажми «Настроить автоматически»");
+            return T(L"скачана (архив) — нажми «Установить и настроить»");
         return T(L"не скачана");
     }
     if (idx == TOOL_LHM) {
@@ -8971,10 +10816,10 @@ static std::wstring ToolStatusText(int idx) {
         if (!exe.empty()) {
             if (LhmConfigured(DirOf(exe) + L"\\LibreHardwareMonitor.config"))
                 return T(L"настроена — запусти её, оверлей получит данные");
-            return T(L"распакована, не настроена — нажми «Настроить автоматически»");
+            return T(L"распакована, не настроена — нажми «Установить и настроить»");
         }
         if (ToolFileExists(idx))
-            return T(L"скачана (архив) — распакуй в папку Tools, потом нажми «Настроить автоматически»");
+            return T(L"скачана (архив) — нажми «Установить и настроить»");
         return T(L"не скачана");
     }
     if (idx == TOOL_RTSS) {
@@ -8982,8 +10827,8 @@ static std::wstring ToolStatusText(int idx) {
         bool running = ProcessRunning(L"RTSS.exe");
         if (installed && running) return T(L"установлен и запущен");
         if (installed)
-            return T(L"установлен, не запущен — запусти RTSS для лимита FPS и оверлея");
-        return T(L"не установлен — кнопка «Страница» ведёт на загрузку");
+            return T(L"установлен, не запущен — нажми «Установить и настроить»");
+        return T(L"не установлен — нажми «Установить и настроить»");
     }
     if (!TOOLS[idx].file)
         return T(L"автонастройка не нужна, скачивание со страницы");
@@ -9003,7 +10848,8 @@ static void RefreshToolsSection() {
         }
         if (g_hToolCfgBtn[i]) {
             SetWindowTextW(g_hToolCfgBtn[i],
-                           T(L"Настроить автоматически"));
+                           g_toolBusy[i] ? T(L"Устанавливаю…")
+                                         : T(L"Установить и настроить"));
             InvalidateRect(g_hToolCfgBtn[i], nullptr, TRUE);
         }
         if (!g_hToolBtn[i]) continue;
@@ -9014,23 +10860,9 @@ static void RefreshToolsSection() {
         InvalidateRect(g_hToolBtn[i], nullptr, TRUE);
     }
 }
-static void ToolAutoConfigure(int idx) {
-    if (!ToolAutoConfigurable(idx)) return;
-    std::wstring exe = ToolExePath(idx);
-    wchar_t b[320];
-    if (exe.empty()) {
-        swprintf(b, 320,
-                 T(L"%s: сначала скачай и распакуй архив в папку Tools, потом автонастройка"),
-                 TOOLS[idx].name);
-        SetStatus(b);
-        Log("tool autoconfig name=%s exe not found under Tools",
-            ToUtf8(TOOLS[idx].name).c_str());
-        RefreshToolsSection();
-        return;
-    }
-    bool running = ProcessRunning(idx == TOOL_HWINFO
-                                      ? L"HWiNFO64.exe"
-                                      : L"LibreHardwareMonitor.exe");
+// v2.4.0: configure step shared by auto-configure and install cycle.
+static bool ToolConfigureFiles(int idx, const std::wstring& exe,
+                               bool running) {
     bool ok = false;
     std::string changed;
     if (idx == TOOL_HWINFO) {
@@ -9077,20 +10909,9 @@ static void ToolAutoConfigure(int idx) {
             ok ? 0 : GetLastError(), running ? 1 : 0,
             changed.empty() ? "-" : changed.c_str());
     }
-    if (!ok)
-        swprintf(b, 320, T(L"%s: автонастройка не удалась — см. лог"),
-                 TOOLS[idx].name);
-    else if (running)
-        swprintf(b, 320,
-                 T(L"%s настроена автоматически. Она сейчас запущена — перезапусти её, чтобы настройки применились"),
-                 TOOLS[idx].name);
-    else
-        swprintf(b, 320,
-                 T(L"%s настроена автоматически. Запусти её — настройки уже стоят"),
-                 TOOLS[idx].name);
-    SetStatus(b);
-    RefreshToolsSection();
+    return ok;
 }
+static void ToolAutoConfigure(int idx); // install cycle below
 static void OpenToolsFolder(const wchar_t* selectFile) {
     CreateDirectoryW(ToolsDir().c_str(), nullptr);
     std::wstring arg = selectFile
@@ -9136,9 +10957,8 @@ static std::string Sha256File(const std::wstring& path) {
     return out;
 }
 struct ToolDlCtx { int idx; };
-static DWORD WINAPI ToolDownloadThread(LPVOID param) {
-    int idx = ((ToolDlCtx*)param)->idx;
-    delete (ToolDlCtx*)param;
+// v2.4.0: download step shared by plain download and install cycle.
+static bool DownloadToolFile(int idx) {
     const ToolDef& t = TOOLS[idx];
     CreateDirectoryW(ToolsDir().c_str(), nullptr);
     std::wstring finalPath = ToolFilePath(idx);
@@ -9225,9 +11045,789 @@ static DWORD WINAPI ToolDownloadThread(LPVOID param) {
     Log("tool download done name=%s ok=%d err=%lu size=%lld sha256=%s",
         ToUtf8(t.name).c_str(), ok ? 1 : 0, winErr, done,
         sha.empty() ? "-" : sha.c_str());
+    return ok;
+}
+static DWORD WINAPI ToolDownloadThread(LPVOID param) {
+    int idx = ((ToolDlCtx*)param)->idx;
+    delete (ToolDlCtx*)param;
+    bool ok = DownloadToolFile(idx);
     InterlockedExchange(&g_toolBusy[idx], 0);
     if (g_hwnd) PostMessageW(g_hwnd, WM_TOOL_EVENT, idx, ok ? -1 : -2);
     return 0;
+}
+// ---------- v2.4.0 install cycle (HWiNFO / LibreHardwareMonitor) ----------
+// One button: download -> extract -> configure -> launch minimized ->
+// verify data actually flows. Every step logs and posts a stage to the
+// UI thread; a failure stops the cycle with an honest status. Safe to
+// press again: existing exe/config are reused, config is idempotent.
+static bool LhmWebOk() {
+    HINTERNET ses = InternetOpenW(L"LunaControl", INTERNET_OPEN_TYPE_PRECONFIG,
+                                  nullptr, nullptr, 0);
+    if (!ses) return false;
+    DWORD timeout = 3000;
+    InternetSetOptionW(ses, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(timeout));
+    InternetSetOptionW(ses, INTERNET_OPTION_RECEIVE_TIMEOUT, &timeout, sizeof(timeout));
+    HINTERNET req = InternetOpenUrlW(ses, L"http://127.0.0.1:8085/",
+                                     nullptr, 0,
+                                     INTERNET_FLAG_RELOAD |
+                                     INTERNET_FLAG_NO_CACHE_WRITE, 0);
+    bool ok = false;
+    if (req) {
+        DWORD status = 0, len = sizeof(status);
+        ok = HttpQueryInfoW(req, HTTP_QUERY_STATUS_CODE |
+                                     HTTP_QUERY_FLAG_NUMBER,
+                            &status, &len, nullptr) && status == 200;
+        InternetCloseHandle(req);
+    }
+    InternetCloseHandle(ses);
+    return ok;
+}
+static bool ToolDataOk(int idx) {
+    return idx == TOOL_HWINFO ? HwinfoSharedMemoryOk() : LhmWebOk();
+}
+static bool ToolConfigured(int idx, const std::wstring& exe) {
+    if (exe.empty()) return false;
+    return idx == TOOL_HWINFO
+        ? HwinfoConfigured(DirOf(exe) + L"\\HWiNFO64.INI")
+        : LhmConfigured(DirOf(exe) + L"\\LibreHardwareMonitor.config");
+}
+static const wchar_t* ToolExeName(int idx) {
+    return idx == TOOL_HWINFO ? L"HWiNFO64.exe"
+                              : L"LibreHardwareMonitor.exe";
+}
+static std::wstring ToolInstallDir(int idx) {
+    return ToolsDir() + (idx == TOOL_HWINFO ? L"\\HWiNFO"
+                                            : L"\\LibreHardwareMonitor");
+}
+// Reject absolute paths, drive letters and .. components in zip entry
+// names before extraction (zip-slip protection).
+static bool ZipEntriesSafe(const std::wstring& zipPath, int& entries) {
+    entries = 0;
+    std::string data;
+    if (!ReadWholeFile(zipPath, data) || data.size() < 22) return false;
+    // Find End Of Central Directory record.
+    size_t eocd = std::string::npos;
+    size_t scan = data.size() > 65557 ? data.size() - 65557 : 0;
+    for (size_t i = data.size() - 22 + 1; i-- > scan;) {
+        if ((uint8_t)data[i] == 'P' && (uint8_t)data[i + 1] == 'K' &&
+            (uint8_t)data[i + 2] == 5 && (uint8_t)data[i + 3] == 6) {
+            eocd = i; break;
+        }
+    }
+    if (eocd == std::string::npos) return false;
+    auto u16 = [&](size_t o) {
+        return (unsigned)(uint8_t)data[o] |
+               ((unsigned)(uint8_t)data[o + 1] << 8);
+    };
+    auto u32 = [&](size_t o) {
+        return (uint32_t)u16(o) | ((uint32_t)u16(o + 2) << 16);
+    };
+    unsigned count = u16(eocd + 10);
+    size_t pos = u32(eocd + 16);
+    for (unsigned n = 0; n < count; n++) {
+        if (pos + 46 > data.size() || data.compare(pos, 4, "PK\x01\x02"))
+            return false;
+        unsigned nameLen = u16(pos + 28), extraLen = u16(pos + 30),
+                 commentLen = u16(pos + 32);
+        if (pos + 46 + nameLen > data.size()) return false;
+        std::string name = data.substr(pos + 46, nameLen);
+        entries++;
+        if (!name.empty() && (name[0] == '/' || name[0] == '\\'))
+            return false;
+        if (name.size() > 1 && name[1] == ':') return false;
+        size_t start = 0;
+        while (start <= name.size()) {
+            size_t slash = name.find_first_of("/\\", start);
+            std::string part = name.substr(
+                start, slash == std::string::npos ? slash : slash - start);
+            if (part == "..") return false;
+            if (slash == std::string::npos) break;
+            start = slash + 1;
+        }
+        pos += 46 + nameLen + extraLen + commentLen;
+    }
+    return entries > 0;
+}
+static bool ExtractZipWithTar(const std::wstring& zipPath,
+                              const std::wstring& destDir) {
+    int entries = 0;
+    if (!ZipEntriesSafe(zipPath, entries)) {
+        Log("tool install extract rejected unsafe/invalid zip=%s",
+            ToUtf8(zipPath.c_str()).c_str());
+        return false;
+    }
+    CreateDirectoryW(ToolsDir().c_str(), nullptr);
+    CreateDirectoryW(destDir.c_str(), nullptr);
+    wchar_t sysDir[MAX_PATH] = {};
+    GetSystemDirectoryW(sysDir, MAX_PATH);
+    std::wstring tar = std::wstring(sysDir) + L"\\tar.exe";
+    std::wstring cmd = L"\"" + tar + L"\" -xf \"" + zipPath +
+                       L"\" -C \"" + destDir + L"\"";
+    STARTUPINFOW si{}; si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESHOWWINDOW; si.wShowWindow = SW_HIDE;
+    PROCESS_INFORMATION pi{};
+    std::vector<wchar_t> cmdBuf(cmd.begin(), cmd.end());
+    cmdBuf.push_back(0);
+    if (!CreateProcessW(tar.c_str(), cmdBuf.data(), nullptr, nullptr,
+                        FALSE, CREATE_NO_WINDOW, nullptr, nullptr,
+                        &si, &pi)) {
+        Log("tool install tar start failed err=%lu", GetLastError());
+        return false;
+    }
+    DWORD wait = WaitForSingleObject(pi.hProcess, 120000);
+    DWORD code = 1;
+    if (wait == WAIT_TIMEOUT) TerminateProcess(pi.hProcess, 1);
+    else GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+    Log("tool install extract zip=%s dest=%s entries=%d tarExit=%lu wait=%lu",
+        ToUtf8(zipPath.c_str()).c_str(), ToUtf8(destDir.c_str()).c_str(),
+        entries, code, wait);
+    return wait == WAIT_OBJECT_0 && code == 0;
+}
+static volatile LONG g_toolLaunchErr[8] = {};
+// Returns 0 ok, 1 launch failed, 2 user cancelled the UAC prompt.
+// v2.4.3: HWiNFO requires administrator rights; CreateProcess fails
+// with ERROR_ELEVATION_REQUIRED (740), so retry via ShellExecuteEx
+// runas, keeping the minimized start.
+static int LaunchToolMinimized(const std::wstring& exe, DWORD& errOut) {
+    STARTUPINFOW si{}; si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESHOWWINDOW; si.wShowWindow = SW_SHOWMINNOACTIVE;
+    PROCESS_INFORMATION pi{};
+    std::wstring cmd = L"\"" + exe + L"\"";
+    std::vector<wchar_t> cmdBuf(cmd.begin(), cmd.end());
+    cmdBuf.push_back(0);
+    std::wstring dir = DirOf(exe);
+    BOOL ok = CreateProcessW(exe.c_str(), cmdBuf.data(), nullptr, nullptr,
+                             FALSE, 0, nullptr, dir.c_str(), &si, &pi);
+    DWORD err = ok ? 0 : GetLastError();
+    if (ok) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
+    Log("tool install launch exe=%s ok=%d err=%lu",
+        ToUtf8(exe.c_str()).c_str(), ok ? 1 : 0, err);
+    errOut = err;
+    if (ok) return 0;
+    if (err != ERROR_ELEVATION_REQUIRED) return 1;
+    SHELLEXECUTEINFOW sei{};
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_NOCLOSEPROCESS;
+    sei.lpVerb = L"runas";
+    sei.lpFile = exe.c_str();
+    sei.lpDirectory = dir.c_str();
+    sei.nShow = SW_SHOWMINNOACTIVE;
+    BOOL ok2 = ShellExecuteExW(&sei);
+    DWORD err2 = ok2 ? 0 : GetLastError();
+    if (ok2 && sei.hProcess) CloseHandle(sei.hProcess);
+    Log("tool install launch runas exe=%s ok=%d err=%lu",
+        ToUtf8(exe.c_str()).c_str(), ok2 ? 1 : 0, err2);
+    errOut = err2;
+    if (ok2) return 0;
+    return err2 == ERROR_CANCELLED ? 2 : 1;
+}
+static void ToolStage(int idx, int code) {
+    if (g_hwnd) PostMessageW(g_hwnd, WM_TOOL_EVENT, idx, code);
+}
+// Stage codes >= 1000 and final codes <= -10 are handled in ToolEvent.
+
+// v2.4.3: RTSS stage. Guru3D gives no stable direct installer file
+// URL (official page only, spoof domains warned about), so when RTSS
+// is absent we open the official page and wait for the installation
+// to appear, then launch RTSS and verify its shared memory. The
+// RTSS profile is not edited by file: LunaControl already writes the
+// FPS limit through the official RTSSHooks profile API.
+static bool RtssSharedMemoryOk() {
+    HANDLE h = OpenFileMappingA(FILE_MAP_READ, FALSE, "RTSSSharedMemoryV2");
+    if (!h) return false;
+    const uint8_t* base = (const uint8_t*)MapViewOfFile(h, FILE_MAP_READ, 0, 0, 0);
+    bool ok = false;
+    if (base) {
+        uint32_t sig; memcpy(&sig, base, 4);
+        ok = sig == 0x52545353u; // 'RTSS'
+        UnmapViewOfFile(base);
+    }
+    CloseHandle(h);
+    return ok;
+}
+static DWORD WINAPI RtssInstallThread(LPVOID param) {
+    int idx = ((ToolDlCtx*)param)->idx;
+    delete (ToolDlCtx*)param;
+    int result = -11;
+    std::wstring dir = RtssInstallDir();
+    bool running = ProcessRunning(L"RTSS.exe");
+    Log("tool install start name=RTSS running=%d dir=%s dataOk=%d",
+        running ? 1 : 0, dir.empty() ? "-" : ToUtf8(dir.c_str()).c_str(),
+        RtssSharedMemoryOk() ? 1 : 0);
+    if (running && RtssSharedMemoryOk()) {
+        result = -10; // already works
+    } else {
+        if (dir.empty()) {
+            ToolStage(idx, 1005); // open official page, wait for install
+            HINSTANCE r = ShellExecuteW(nullptr, L"open", TOOLS[idx].page,
+                                        nullptr, nullptr, SW_SHOWNORMAL);
+            Log("tool install rtss page open url=%s ok=%d",
+                ToUtf8(TOOLS[idx].page).c_str(), (INT_PTR)r > 32 ? 1 : 0);
+            if ((INT_PTR)r <= 32) result = -26;
+            else {
+                // Wait up to 10 minutes for the user to download the
+                // installer and finish the setup wizard.
+                for (int i = 0; i < 1200 && dir.empty(); i++) {
+                    Sleep(500);
+                    dir = RtssInstallDir();
+                }
+                Log("tool install rtss wait dir=%s",
+                    dir.empty() ? "-" : ToUtf8(dir.c_str()).c_str());
+                if (dir.empty()) result = -27;
+            }
+        }
+        if (result == -11 && !ProcessRunning(L"RTSS.exe")) {
+            ToolStage(idx, 1003);
+            std::wstring exe = dir + L"\\RTSS.exe";
+            DWORD launchErr = 0;
+            int lr = LaunchToolMinimized(exe, launchErr);
+            InterlockedExchange(&g_toolLaunchErr[idx], (LONG)launchErr);
+            if (lr == 2) result = -25;
+            else if (lr != 0) result = -23;
+        }
+        if (result == -11) {
+            ToolStage(idx, 1004);
+            bool data = false;
+            for (int i = 0; i < 40 && !data; i++) {
+                Sleep(500);
+                data = RtssSharedMemoryOk();
+            }
+            Log("tool install verify name=RTSS dataOk=%d", data ? 1 : 0);
+            if (!data) result = -24;
+        }
+    }
+    Log("tool install done name=RTSS result=%d", result);
+    InterlockedExchange(&g_toolBusy[idx], 0);
+    ToolStage(idx, result);
+    return 0;
+}
+static DWORD WINAPI ToolInstallThread(LPVOID param) {
+    int idx = ((ToolDlCtx*)param)->idx;
+    delete (ToolDlCtx*)param;
+    const ToolDef& t = TOOLS[idx];
+    int result = -11;
+    bool running = ProcessRunning(ToolExeName(idx));
+    std::wstring exe = ToolExePath(idx);
+    Log("tool install start name=%s running=%d exe=%s dataOk=%d",
+        ToUtf8(t.name).c_str(), running ? 1 : 0,
+        exe.empty() ? "-" : ToUtf8(exe.c_str()).c_str(),
+        ToolDataOk(idx) ? 1 : 0);
+    if (running) {
+        // Never launch a second copy or break a working setup.
+        if (!exe.empty() && !ToolConfigured(idx, exe)) {
+            ToolStage(idx, 1002);
+            result = ToolConfigureFiles(idx, exe, true) ? -12 : -22;
+        } else if (ToolDataOk(idx)) {
+            result = -10; // already works
+        } else {
+            result = -13; // running+configured, no data: restart needed
+        }
+    } else {
+        if (exe.empty()) {
+            if (!ToolFileExists(idx)) {
+                ToolStage(idx, 1000);
+                if (!DownloadToolFile(idx)) result = -20;
+            }
+            if (result != -20) {
+                ToolStage(idx, 1001);
+                std::string sha = Sha256File(ToolFilePath(idx));
+                Log("tool install archive name=%s sha256=%s",
+                    ToUtf8(t.name).c_str(),
+                    sha.empty() ? "-" : sha.c_str());
+                if (!ExtractZipWithTar(ToolFilePath(idx),
+                                       ToolInstallDir(idx)))
+                    result = -21;
+                else {
+                    exe = FindExeRecursive(ToolInstallDir(idx),
+                                           ToolExeName(idx), 4);
+                    if (exe.empty()) exe = ToolExePath(idx);
+                    if (exe.empty()) result = -21;
+                }
+            }
+        }
+        if (result == -11) {
+            ToolStage(idx, 1002);
+            if (!ToolConfigureFiles(idx, exe, false)) result = -22;
+        }
+        if (result == -11) {
+            ToolStage(idx, 1003);
+            DWORD launchErr = 0;
+            int lr = LaunchToolMinimized(exe, launchErr);
+            InterlockedExchange(&g_toolLaunchErr[idx], (LONG)launchErr);
+            if (lr == 2) result = -25;
+            else if (lr != 0) result = -23;
+        }
+        if (result == -11) {
+            ToolStage(idx, 1004);
+            bool data = false;
+            for (int i = 0; i < 40 && !data; i++) {
+                Sleep(500);
+                data = ToolDataOk(idx);
+            }
+            Log("tool install verify name=%s dataOk=%d",
+                ToUtf8(t.name).c_str(), data ? 1 : 0);
+            if (!data) result = -24;
+        }
+    }
+    Log("tool install done name=%s result=%d", ToUtf8(t.name).c_str(),
+        result);
+    InterlockedExchange(&g_toolBusy[idx], 0);
+    ToolStage(idx, result);
+    return 0;
+}
+static void ToolInstallClicked(int idx) {
+    if (!ToolAutoConfigurable(idx)) return;
+    if (g_toolBusy[idx]) {
+        SetStatus(std::wstring(TOOLS[idx].name) + T(L" уже скачивается…"));
+        return;
+    }
+    InterlockedExchange(&g_toolBusy[idx], 1);
+    RefreshToolsSection();
+    ToolDlCtx* ctx = new ToolDlCtx{idx};
+    HANDLE th = CreateThread(nullptr, 0, idx == TOOL_RTSS ? RtssInstallThread : ToolInstallThread, ctx, 0,
+                             nullptr);
+    if (th) CloseHandle(th);
+    else {
+        delete ctx;
+        InterlockedExchange(&g_toolBusy[idx], 0);
+        RefreshToolsSection();
+        SetStatus(T(L"Не удалось начать загрузку — см. лог"));
+        Log("tool install thread failed name=%s err=%lu",
+            ToUtf8(TOOLS[idx].name).c_str(), GetLastError());
+    }
+}
+static void ToolAutoConfigure(int idx) { ToolInstallClicked(idx); }
+
+
+// ---------- v2.4.8: customizable tiles ----------
+// First section, 3 per row, user-configurable count (max 12).
+// Blue tile = function on. Actions reuse the existing control
+// handlers (checkbox BM_CLICK / WM_COMMAND to the same IDs the
+// sections use), so behaviour and logging stay identical.
+struct TileFuncDef { const char* key; const wchar_t* name; };
+static const TileFuncDef TILE_FUNCS[TILE_FUNC_COUNT] = {
+    {"tdp", L"TDP"}, {"fps", L"FPS"}, {"overlay", L"Оверлей"},
+    {"keyboard", L"Клавиатура"}, {"screenshot", L"Скриншот"},
+    {"snip", L"Ножницы"}, {"hibernate", L"Гибернация"},
+    {"warm", L"Тёплый"}, {"bluetooth", L"Bluetooth"},
+    {"wifi", L"Wi-Fi"}, {"mute", L"Звук"}, {"mic", L"Микрофон"},
+    {"profile1", nullptr}, {"profile2", nullptr},
+    {"profile3", nullptr}, {"profile4", nullptr},
+    {"winnext", L"След. окно"}, {"winprev", L"Пред. окно"},
+    {"gyromouse", L"Гиро-мышь"}, {"sessions", L"Сессии"},
+    {"chargelimit", L"Заряд 80%"}, {"boost", L"CPU Boost"},
+};
+static const int TILE_DEFAULTS[6] = {0, 2, 1, 3, 7, 8};
+static std::wstring TileFuncName(int fn) {
+    if (fn >= 12 && fn <= 15) {
+        wchar_t b[32];
+        swprintf(b, 32, T(L"Профиль %d"), fn - 11);
+        return b;
+    }
+    if (fn < 0 || fn >= TILE_FUNC_COUNT) fn = 0;
+    return T(TILE_FUNCS[fn].name);
+}
+static bool TileCheckOn(HWND h) {
+    return h && SendMessageW(h, BM_GETCHECK, 0, 0) == BST_CHECKED;
+}
+static bool TileFuncActive(int fn) {
+    switch (fn) {
+        case 0: return g_curMode == MODE_PERF || g_curMode == MODE_CUSTOM;
+        case 1: return g_fpsLimit > 0;
+        case 2: return OvEmbeddedEnabled();
+        case 7: return g_warmEnabled;
+        case 8: return TileCheckOn(g_hBt);
+        case 9: return TileCheckOn(g_hWifi);
+        case 10: return TileCheckOn(g_hMute);   // muted = blue
+        case 11: return TileCheckOn(g_hSysMic); // mic muted = blue
+        case 12: case 13: case 14: case 15:
+            return g_profiles[fn - 12].filled;
+        case 18: return g_gm.enabled != 0;
+        case 19: return g_sessEnabled;
+        case 20: return TileCheckOn(g_hChargeLimit);
+        case 21: return TileCheckOn(g_hBoost);
+        default: return false; // momentary actions
+    }
+}
+static bool TileIdActive(int id) {
+    if (id < IDC_TILE0 || id >= IDC_TILE0 + TILE_MAX) return false;
+    int idx = id - IDC_TILE0;
+    if (idx >= g_tileCount) return false;
+    return TileFuncActive(g_tileFunc[idx]);
+}
+static std::wstring TileFuncState(int fn) {
+    wchar_t b[64];
+    switch (fn) {
+        case 0: return ModeName(g_curMode);
+        case 1:
+            if (g_fpsLimit < 0) return L"--";
+            if (g_fpsLimit == 0) return T(L"выкл");
+            swprintf(b, 64, L"%d", g_fpsLimit); return b;
+        case 2: return OvEmbeddedEnabled() ? T(L"вкл") : T(L"выкл");
+        case 7:
+            if (!g_warmEnabled) return T(L"выкл");
+            swprintf(b, 64, L"%d%%", g_warmIntensity); return b;
+        case 8: return TileCheckOn(g_hBt) ? T(L"вкл") : T(L"выкл");
+        case 9: return TileCheckOn(g_hWifi) ? T(L"вкл") : T(L"выкл");
+        case 10: return TileCheckOn(g_hMute) ? T(L"выкл") : T(L"вкл");
+        case 11: return TileCheckOn(g_hSysMic) ? T(L"выкл") : T(L"вкл");
+        case 12: case 13: case 14: case 15:
+            return g_profiles[fn - 12].filled
+                ? ProfileDisplayName(fn - 12) : std::wstring(T(L"пустой"));
+        case 18: return g_gm.enabled ? T(L"вкл") : T(L"выкл");
+        case 19: return g_sessEnabled ? T(L"вкл") : T(L"выкл");
+        case 20: return TileCheckOn(g_hChargeLimit) ? T(L"вкл") : T(L"выкл");
+        case 21: return TileCheckOn(g_hBoost) ? T(L"вкл") : T(L"выкл");
+        default: return T(L"тап");
+    }
+}
+static void TilesSaveIni() {
+    IniSetInt("tiles", "count", g_tileCount);
+    for (int i = 0; i < TILE_MAX; i++) {
+        char key[16]; snprintf(key, sizeof(key), "tile%d", i);
+        std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+        WritePrivateProfileStringA("tiles", key,
+            TILE_FUNCS[g_tileFunc[i]].key, ToUtf8(ini.c_str()).c_str());
+    }
+}
+static void TilesLoadIni() {
+    if (!IniHasKey("tiles", "count")) {
+        // First run with tiles: defaults, merged into the
+        // existing ini (user settings untouched), logged.
+        g_tileCount = 6;
+        for (int i = 0; i < TILE_MAX; i++)
+            g_tileFunc[i] = i < 6 ? TILE_DEFAULTS[i] : 0;
+        TilesSaveIni();
+        Log("tiles: no [tiles] in ini, defaults merged count=6");
+        return;
+    }
+    int n = IniGetInt("tiles", "count", 6);
+    if (n < 0) n = 0;
+    if (n > TILE_MAX) n = TILE_MAX;
+    g_tileCount = n;
+    for (int i = 0; i < TILE_MAX; i++) {
+        char key[16]; snprintf(key, sizeof(key), "tile%d", i);
+        std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+        char buf[32] = {};
+        GetPrivateProfileStringA("tiles", key, "", buf, sizeof(buf),
+                                 ToUtf8(ini.c_str()).c_str());
+        g_tileFunc[i] = 0;
+        for (int f = 0; f < TILE_FUNC_COUNT; f++)
+            if (strcmp(buf, TILE_FUNCS[f].key) == 0) {
+                g_tileFunc[i] = f; break;
+            }
+    }
+    if (g_tileSel >= g_tileCount) g_tileSel = g_tileCount > 0 ? g_tileCount - 1 : 0;
+    Log("tiles loaded count=%d", g_tileCount);
+}
+static void TilesResetDefaults() {
+    g_tileCount = 6;
+    for (int i = 0; i < TILE_MAX; i++)
+        g_tileFunc[i] = i < 6 ? TILE_DEFAULTS[i] : 0;
+    g_tileSel = 0;
+    TilesSaveIni();
+    TilesRefresh();
+    Log("tiles reset to defaults count=6");
+}
+static int TilesLayoutDelta() {
+    int rows = (g_tileCount + 2) / 3; // base layout reserves 4 rows
+    return (rows - 4) * 80 + (g_tilesEditing ? 0 : -48);
+}
+static void TilesRefresh() {
+    for (int i = 0; i < TILE_MAX; i++) {
+        if (!g_hTile[i]) continue;
+        std::wstring txt = TileFuncName(g_tileFunc[i]) + L"\n" +
+                           TileFuncState(g_tileFunc[i]);
+        SetWindowTextW(g_hTile[i], txt.c_str());
+        InvalidateRect(g_hTile[i], nullptr, TRUE);
+    }
+    if (g_hTileEdit)
+        SetWindowTextW(g_hTileEdit,
+                       g_tilesEditing ? T(L"Готово") : T(L"Изменить"));
+    if (g_hTileEditLabel) {
+        wchar_t b[128];
+        if (g_tileCount > 0)
+            swprintf(b, 128, T(L"Плитка %d: %s"), g_tileSel + 1,
+                     TileFuncName(g_tileFunc[g_tileSel]).c_str());
+        else
+            swprintf(b, 128, L"%s", T(L"Плитки"));
+        SetWindowTextW(g_hTileEditLabel, b);
+        InvalidateRect(g_hTileEditLabel, nullptr, TRUE);
+    }
+    if (g_hTileAdd)
+        EnableWindow(g_hTileAdd, g_tileCount < TILE_MAX);
+}
+static void TileToggleCheck(HWND h) {
+    if (h) SendMessageW(h, BM_CLICK, 0, 0); // flips + WM_COMMAND
+}
+static void TileDoAction(int idx) {
+    if (idx < 0 || idx >= g_tileCount) return;
+    int fn = g_tileFunc[idx];
+    Log("tile %d action %s", idx, TILE_FUNCS[fn].key);
+    switch (fn) {
+        case 0: { // TDP mode cycle Quiet->Balanced->Perf->Custom
+            const long modes[4] = {MODE_QUIET, MODE_BALANCED,
+                                   MODE_PERF, MODE_CUSTOM};
+            const int ids[4] = {IDC_MODE_QUIET, IDC_MODE_BALANCED,
+                                IDC_MODE_PERF, IDC_MODE_CUSTOM};
+            int cur = 0;
+            for (int i = 0; i < 4; i++)
+                if (g_curMode == modes[i]) cur = i;
+            SendMessageW(g_hwnd, WM_COMMAND, ids[(cur + 1) % 4], 0);
+            break;
+        }
+        case 1: { // FPS limit cycle through the section values
+            int cur = 0;
+            for (int i = 0; i < 8; i++)
+                if (FPS_VALUES[i] == g_fpsLimit) cur = i;
+            SendMessageW(g_hwnd, WM_COMMAND,
+                         IDC_FPS0 + (cur + 1) % 8, 0);
+            break;
+        }
+        case 2: OvToggleEmbedded("tile"); break;
+        case 3: SystemAction(2); break;   // keyboard
+        case 4: SystemAction(6); break;   // screenshot
+        case 5: SystemAction(10); break;  // snip
+        case 6: SystemAction(9); break;   // hibernate
+        case 7: TileToggleCheck(g_hWarmEnable); break;
+        case 8: TileToggleCheck(g_hBt); break;
+        case 9: TileToggleCheck(g_hWifi); break;
+        case 10: TileToggleCheck(g_hMute); break;
+        case 11: TileToggleCheck(g_hSysMic); break;
+        case 12: case 13: case 14: case 15:
+            SendMessageW(g_hwnd, WM_COMMAND,
+                         IDC_PROF_APPLY0 + (fn - 12), 0);
+            break;
+        case 16: SystemAction(11); break; // next window
+        case 17: SystemAction(12); break; // previous window
+        case 18: TileToggleCheck(g_hGmEnable); break;
+        case 19: TileToggleCheck(g_hSessEnable); break;
+        case 20: TileToggleCheck(g_hChargeLimit); break;
+        case 21: TileToggleCheck(g_hBoost); break;
+    }
+    TilesRefresh();
+}
+static void TileCycleFunc(int idx, int dir) {
+    if (idx < 0 || idx >= g_tileCount) return;
+    g_tileFunc[idx] = (g_tileFunc[idx] + dir + TILE_FUNC_COUNT) %
+                      TILE_FUNC_COUNT;
+    TilesSaveIni();
+    TilesRefresh();
+    Log("tile %d function -> %s", idx, TILE_FUNCS[g_tileFunc[idx]].key);
+}
+static void TileClicked(int idx) {
+    if (idx < 0 || idx >= g_tileCount) return;
+    if (g_tilesEditing) {
+        g_tileSel = idx;
+        TilesRefresh();
+        Log("tile edit select %d (%s)", idx,
+            TILE_FUNCS[g_tileFunc[idx]].key);
+        return;
+    }
+    TileDoAction(idx);
+}
+static void TileAddClicked() {
+    if (g_tileCount >= TILE_MAX) {
+        SetStatus(T(L"Плиток уже максимум — 12"));
+        return;
+    }
+    g_tileFunc[g_tileCount] = 0; // TDP, change with arrows
+    g_tileSel = g_tileCount;
+    g_tileCount++;
+    g_tilesEditing = true; // editor row shows for the new tile
+    TilesSaveIni();
+    TilesRefresh();
+    ApplyAppearanceLayout();
+    wchar_t b[160];
+    swprintf(b, 160, T(L"Плитка добавлена: %s. Стрелками ниже можно сменить функцию"),
+             TileFuncName(g_tileFunc[g_tileSel]).c_str());
+    SetStatus(b);
+    Log("tile added count=%d", g_tileCount);
+}
+static void TileRemoveClicked() {
+    if (g_tileCount <= 0) return;
+    int idx = g_tileSel;
+    for (int i = idx; i + 1 < g_tileCount; i++)
+        g_tileFunc[i] = g_tileFunc[i + 1];
+    g_tileCount--;
+    if (g_tileSel >= g_tileCount && g_tileSel > 0) g_tileSel--;
+    TilesSaveIni();
+    TilesRefresh();
+    ApplyAppearanceLayout();
+    SetStatus(T(L"Плитка убрана"));
+    Log("tile removed idx=%d count=%d", idx, g_tileCount);
+}
+static void TileEditToggle() {
+    g_tilesEditing = !g_tilesEditing;
+    TilesRefresh();
+    ApplyAppearanceLayout();
+    SetStatus(g_tilesEditing
+        ? T(L"Плитки: выбери плитку, стрелки меняют её функцию, «Убрать» удаляет")
+        : T(L"Плитки сохранены"));
+    Log("tiles editing=%d count=%d", g_tilesEditing ? 1 : 0,
+        g_tileCount);
+}
+
+// v2.4.7: auto-configure LunaControl itself to the defaults
+// from the user's screenshots (2026-12-28), same idea as the
+// Tools auto-install: one press puts the main functions into a
+// known state, fixing accidental toggles. Every step logs its
+// result; a failed hardware step (controller away, RTSS
+// missing) is counted and named in the final status, the cycle
+// continues. Idempotent. Bluetooth and Wi-Fi radios are NOT
+// touched (user note: people may not use Bluetooth; turning
+// Wi-Fi off would cut the connection). A timestamped backup of
+// the ini files is taken first, and the new defaults are saved
+// as the settings snapshot so they survive the next launch.
+static void AutoSetupLunaControl() {
+    Log("autosetup start (v2.4.7 screenshot defaults)");
+    int failed = 0;
+    auto step = [&](const char* name, bool ok) {
+        Log("autosetup step %s ok=%d", name, ok ? 1 : 0);
+        if (!ok) failed++;
+    };
+    // 0. Recoverable backup of current ini files first.
+    BackupSettings();
+    Log("autosetup step backup done");
+    // 1. Autostart on: Run entry + clear Task Manager disable.
+    bool asOk = SetAutostart(true);
+    if (g_hAutostart)
+        SendMessageW(g_hAutostart, BM_SETCHECK,
+                     asOk ? BST_CHECKED : BST_UNCHECKED, 0);
+    step("autostart", asOk);
+    // 2. FPS limit off (global RTSS profile).
+    ApplyFpsLimit(0);
+    step("fps-limit-off", g_fpsLimit == 0);
+    // 3. Overlay off, alerts on, battery time on, layout top,
+    //    font 16. Direct cfg write: OvSetLayout(0) would enable.
+    {
+        AcquireSRWLockExclusive(&g_ovLock);
+        g_ov.enabled = false;
+        g_ov.alerts = true;
+        g_ov.batTime = true;
+        g_ov.layout = 0;
+        g_ov.fontSize = 16;
+        ReleaseSRWLockExclusive(&g_ovLock);
+        OvApplyState("autosetup defaults");
+    }
+    step("overlay", true);
+    // 4. Gamepad: vibration weak, mode FPS, stick light off
+    //    (brightness 100, white, static), touchpad on,
+    //    touchpad vibration weak.
+    bool gpOk = GpApplyVib(1);
+    gpOk = GpApplyVibMode(1) && gpOk;
+    g_gp.bright = 100; g_gp.r = g_gp.g = g_gp.b = 255; g_gp.lmode = 1;
+    gpOk = GpApplyLightOn(false) && gpOk;
+    gpOk = GpApplyTouch(true) && gpOk;
+    gpOk = GpApplyTpVib(2) && gpOk;
+    step("gamepad", gpOk);
+    // 5. Remap Y1/Y2/Y3/M2/M3 back to default. Ini is set even
+    //    if the controller is away; the write result is logged.
+    {
+        bool ok = true;
+        for (int i = 0; i < 5; i++) {
+            ok = GpWriteRemap(i, 0) && ok;
+            g_gp.remap[i] = 0;
+        }
+        RemapSaveIni();
+        RemapSyncLabels();
+        step("remap-default", ok);
+    }
+    // 6. Legion buttons: L panel, R keyboard, L long overlay,
+    //    R long nothing.
+    g_gp.legion[0] = 1; g_gp.legion[1] = 5;
+    g_gp.legionLong[0] = 2; g_gp.legionLong[1] = 0;
+    IniSetInt("legion", "l", 1); IniSetInt("legion", "r", 5);
+    IniSetInt("legion", "l_long", 2); IniSetInt("legion", "r_long", 0);
+    LegionSyncLabels();
+    step("legion-buttons", true);
+    // 7. Macros empty (backup above keeps the old ones).
+    for (int i = 0; i < MACRO_COUNT; i++) g_macros[i].clear();
+    MacroSaveIni();
+    MacroSyncUi();
+    step("macros-empty", true);
+    // 8. Firmware gyro off.
+    {
+        bool ok = GpApplyGyro(1);
+        if (!ok) { g_gp.gyro = 1; GpSaveIni(); }
+        step("firmware-gyro-off", ok);
+    }
+    // 9. Gyro mouse off, sens 70/70, deadzone 3, system source,
+    //    no activation button, hold, delay 0.3 s, no inversion.
+    g_gm.enabled = 0; g_gm.sensX = 70; g_gm.sensY = 70;
+    g_gm.deadzone = 3; g_gm.actBtn = 0; g_gm.actMode = 0;
+    g_gm.ctrl = 3; g_gm.invX = 0; g_gm.invY = 0; g_gm.actDelay = 3;
+    GyroMouseSaveIni();
+    GyroMouseSyncUi();
+    step("gyro-mouse", true);
+    // 10. Stick deadzones 4%/4%.
+    {
+        bool ok = GpApplyDeadzone(true, 4);
+        ok = GpApplyDeadzone(false, 4) && ok;
+        if (!ok) { g_gp.dzL = 4; g_gp.dzR = 4; GpSaveIni(); }
+        step("deadzones", ok);
+    }
+    // 11. Auto profile off, bindings cleared.
+    g_autoEnabled = false;
+    g_autoBind.clear();
+    g_autoActiveExe.clear(); g_autoActivePid = 0; g_autoActiveSlot = -1;
+    AutoSaveIni();
+    RefreshAutoProfileUi();
+    step("autoprofile-off", true);
+    // 12. Session recording off.
+    SessSetEnabled(false);
+    step("sessions-off", !g_sessEnabled);
+    // 13. Charge limit 80% on.
+    ApplyChargeLimit(true);
+    step("charge-limit-80", ReadChargeLimit() == 1);
+    // 14. Bluetooth and Wi-Fi radios: not touched by design.
+    Log("autosetup step radios untouched (bluetooth/wifi)");
+    // 15. CPU Boost off.
+    {
+        bool ok = WritePowerSetting(GUID_BOOST, 0, "PERFBOOSTMODE");
+        DWORD back = 0xFFFFFFFF; ReadPowerSetting(GUID_BOOST, &back);
+        if (g_hBoost)
+            SendMessageW(g_hBoost, BM_SETCHECK,
+                         back ? BST_CHECKED : BST_UNCHECKED, 0);
+        step("cpu-boost-off", ok && back == 0);
+    }
+    // 16. Update check on startup off.
+    {
+        std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+        WritePrivateProfileStringW(L"update", L"check_on_startup",
+                                   L"0", ini.c_str());
+        if (g_hUpdateAuto)
+            SendMessageW(g_hUpdateAuto, BM_SETCHECK, BST_UNCHECKED, 0);
+        step("update-check-off", true);
+    }
+    // 16b. Tiles back to the default set (v2.4.8).
+    TilesResetDefaults();
+    step("tiles-default", g_tileCount == 6);
+    // 17. Snapshot the new defaults for the next launch.
+    SaveSettings();
+    Log("autosetup step settings snapshot saved");
+    // 18. RTSS / HWiNFO: same install cycle as Tools buttons.
+    bool rtssOk = RtssSharedMemoryOk();
+    bool hwOk = HwinfoSharedMemoryOk();
+    Log("autosetup step tools rtssData=%d hwinfoData=%d",
+        rtssOk ? 1 : 0, hwOk ? 1 : 0);
+    if (!rtssOk) ToolInstallClicked(TOOL_RTSS);
+    if (!hwOk) ToolInstallClicked(TOOL_HWINFO);
+    RefreshAllPanelUi("autosetup");
+    Log("autosetup done failed=%d rtssInstall=%d hwinfoInstall=%d",
+        failed, rtssOk ? 0 : 1, hwOk ? 0 : 1);
+    if (failed > 0) {
+        wchar_t b[256];
+        swprintf(b, 256,
+                 T(L"Автонастройка: готово, но шагов с ошибкой: %d — см. лог"),
+                 failed);
+        SetStatus(b);
+    } else {
+        SetStatus((rtssOk && hwOk)
+            ? T(L"Автонастройка: основные функции приведены к значениям по умолчанию")
+            : T(L"Автонастройка: готово, RTSS/HWiNFO устанавливаются — статус в «Инструментах»"));
+    }
 }
 static void ToolButtonClicked(int idx) {
     const ToolDef& t = TOOLS[idx];
@@ -9262,6 +11862,47 @@ static void ToolButtonClicked(int idx) {
 }
 static void ToolEvent(int idx, int code) {
     if (idx < 0 || idx >= TOOL_COUNT) return;
+    if (code >= 1000) { // v2.4.0 install stage
+        static const wchar_t* stages[] = {
+            L"%s: скачиваю архив…", L"%s: распаковываю архив…",
+            L"%s: настраиваю…", L"%s: запускаю…",
+            L"%s: проверяю, что данные пошли…",
+            L"%s: открыл официальную страницу guru3d — скачай установщик и пройди мастер установки, жду появления RTSS…"};
+        int st = code - 1000;
+        if (st >= 0 && st < 6) {
+            wchar_t b[220];
+            swprintf(b, 220, T(stages[st]), TOOLS[idx].name);
+            SetStatus(b);
+        }
+        RefreshToolsSection();
+        return;
+    }
+    if (code <= -10) { // v2.4.0 install result
+        const wchar_t* msg = nullptr;
+        switch (code) {
+            case -10: msg = L"%s: уже работает, ничего менять не нужно"; break;
+            case -11: msg = L"%s: установлена, настроена и запущена, данные идут"; break;
+            case -12: msg = L"%s: настроена, но она уже запущена — перезапусти её, чтобы настройки применились"; break;
+            case -13: msg = L"%s: запущена и настроена, но данных нет — перезапусти её (у бесплатной HWiNFO Shared Memory выключается через 12 часов)"; break;
+            case -20: msg = L"%s: не удалось скачать архив — см. лог"; break;
+            case -21: msg = L"%s: не удалось распаковать архив — см. лог"; break;
+            case -22: msg = L"%s: не удалось настроить — см. лог"; break;
+            case -23: msg = L"%s: не удалось запустить (ошибка %lu) — см. лог"; break;
+            case -25: msg = L"%s: запуск отменён в запросе прав администратора — нажми «Установить и настроить» и подтверди запрос"; break;
+            case -26: msg = L"%s: не удалось открыть официальную страницу загрузки — см. лог"; break;
+            case -27: msg = L"%s: установка не появилась за 10 минут — скачай установщик со страницы guru3d, пройди мастер и нажми кнопку ещё раз"; break;
+            default:  msg = L"%s: запущена, но данные не пошли за 20 секунд — см. лог"; break;
+        }
+        wchar_t b[320];
+        if (code == -23)
+            swprintf(b, 320, T(msg), TOOLS[idx].name,
+                     (unsigned long)g_toolLaunchErr[idx]);
+        else
+            swprintf(b, 320, T(msg), TOOLS[idx].name);
+        SetStatus(b);
+        RefreshToolsSection();
+        return;
+    }
     if (code >= 0) {
         wchar_t b[160];
         swprintf(b, 160, T(L"Скачиваю %s… %d%%"), TOOLS[idx].name, code);
@@ -9277,7 +11918,7 @@ static void ToolEvent(int idx, int code) {
             size = ((long long)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
         wchar_t b[220];
         if (ToolAutoConfigurable(idx))
-            swprintf(b, 220, T(L"%s скачан в папку Tools (%.1f МБ). Распакуй архив и нажми «Настроить автоматически»"),
+            swprintf(b, 220, T(L"%s скачан в папку Tools (%.1f МБ). Нажми «Установить и настроить»"),
                      TOOLS[idx].name, size / 1048576.0);
         else
             swprintf(b, 220, T(L"%s скачан в папку Tools (%.1f МБ). Не запускаю сам — открой папку"),
@@ -9342,6 +11983,14 @@ static void ScrollTo(int pos) {
     if (maxPos < 0) maxPos = 0;
     if (pos < 0) pos = 0;
     if (pos > maxPos) pos = maxPos;
+    // v2.4.10: log only the transition into an edge, no spam.
+    static int lastEdge = -1; // 0 = top, 1 = bottom, -1 = neither
+    int edge = (pos == 0) ? 0 : (maxPos > 0 && pos == maxPos) ? 1 : -1;
+    if (edge != lastEdge) {
+        if (edge == 0) Log("scroll reached top pos=0 max=%d", maxPos);
+        else if (edge == 1) Log("scroll reached bottom pos=%d max=%d", pos, maxPos);
+        lastEdge = edge;
+    }
     g_scrollPos = pos;
     if (g_hCanvas && g_hContent) {
         RECT rc; GetClientRect(g_hContent, &rc);
@@ -9368,6 +12017,19 @@ static void ScrollBy(int delta) { ScrollTo(g_scrollPos + delta); }
 static int g_pendingScroll = -1;
 static bool g_scrollTimerOn = false;
 static void RequestScroll(int pos) {
+    // v2.4.10 ROOT CAUSE of "cannot scroll back to the top": wheel-up
+    // and swipe-down compute a negative target near the top (e.g.
+    // scrollPos 55 - notch 60 = -5), and FlushPendingScroll treated
+    // any negative pending value as "nothing pending" (the -1
+    // sentinel), so the move to 0 was silently dropped and the panel
+    // stayed stuck a few dozen px below the top, first section
+    // header clipped. With everything collapsed scrollMax is 0 and
+    // layout clamping hid it. Clamp the target here, centrally, so
+    // wheel, swipe and scrollbar all land exactly on 0 / maxPos.
+    int maxPos = g_contentH - g_viewH;
+    if (maxPos < 0) maxPos = 0;
+    if (pos < 0) pos = 0;
+    if (pos > maxPos) pos = maxPos;
     g_pendingScroll = pos;
     if (!g_scrollTimerOn && g_hwnd) {
         SetTimer(g_hwnd, 2, 8, nullptr);
@@ -9379,6 +12041,59 @@ static void FlushPendingScroll() {
         int pos = g_pendingScroll;
         g_pendingScroll = -1;
         ScrollTo(pos);
+    }
+}
+
+
+// v2.4.9: mouse wheel over the panel, regardless of focus.
+// WM_MOUSEWHEEL is delivered to the focus window, not the window
+// under the cursor: after a tile action (snip, keyboard) or a game
+// taking focus back, the topmost panel stayed visible but wheel
+// notches never reached its message queue, while touch swipe kept
+// working (v2.4.8 feedback). A low-level hook sees the wheel first
+// and scrolls by cursor position; swallowing it also prevents the
+// message-loop intercept below from scrolling a second time. That
+// intercept stays as fallback if the hook cannot be installed.
+// Injected wheel (macro playback) and wheel over a slider pass
+// through untouched, as before.
+static HHOOK g_wheelHook = nullptr;
+static LRESULT CALLBACK WheelHookProc(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION && wp == WM_MOUSEWHEEL && g_hwnd &&
+        IsWindowVisible(g_hwnd)) {
+        MSLLHOOKSTRUCT* m = (MSLLHOOKSTRUCT*)lp;
+        if (!(m->flags & LLMHF_INJECTED)) {
+            RECT rc{};
+            if (GetWindowRect(g_hwnd, &rc) && PtInRect(&rc, m->pt)) {
+                HWND under = WindowFromPoint(m->pt);
+                wchar_t cls[64] = {};
+                if (under) GetClassNameW(under, cls, 64);
+                // Only when the panel itself is under the cursor,
+                // not another window floating above it (snip UI).
+                if (under && (under == g_hwnd || IsChild(g_hwnd, under)) &&
+                    wcscmp(cls, TRACKBAR_CLASSW) != 0) {
+                    int delta = (short)HIWORD(m->mouseData);
+                    static int wheelLogCount = 0;
+                    if (wheelLogCount < 3 || (wheelLogCount % 50) == 0)
+                        Log("wheel scroll (hook) delta=%d focusOnPanel=%d",
+                            delta,
+                            (GetForegroundWindow() == g_hwnd) ? 1 : 0);
+                    wheelLogCount++;
+                    RequestScroll((g_pendingScroll >= 0 ? g_pendingScroll
+                                                        : g_scrollPos)
+                                  - delta / 2);
+                    return 1; // swallow: panel consumed the notch
+                }
+            }
+        }
+    }
+    return CallNextHookEx(g_wheelHook, code, wp, lp);
+}
+static void WheelHookInstall() {
+    if (!g_wheelHook) {
+        g_wheelHook = SetWindowsHookExW(WH_MOUSE_LL, WheelHookProc,
+                                        GetModuleHandleW(nullptr), 0);
+        Log("wheel hook install ok=%d err=%lu", g_wheelHook ? 1 : 0,
+            g_wheelHook ? 0 : GetLastError());
     }
 }
 
@@ -9583,12 +12298,62 @@ static void ApplyAppearanceLayout() {
     // v1.8.1: deterministic cursor packing. Each section gets a
     // packed top; collapsed contributes ONLY header row height,
     // expanded header+items. No accumulated offsets, no gaps.
+    // v2.4.4: Sessions section height fits its content. The
+    // list/summary/recommendations fields shrink to their text
+    // instead of reserving fixed empty fields (user screenshots).
+    // v2.4.5: measure wrapped text height with the control's
+    // real font at its real width (DrawText DT_CALCRECT),
+    // not a chars-per-line estimate.
+    auto sessTextH = [&](HWND h, int cap) {
+        if (!h) return 24;
+        int n = GetWindowTextLengthW(h);
+        std::wstring t(n + 1, L'\0');
+        if (n) GetWindowTextW(h, &t[0], n + 1);
+        int baseW = 0;
+        for (auto& b : g_baseRects)
+            if (b.h == h) baseW = b.r.right - b.r.left;
+        int widthPx = (int)(baseW * kx * fs + 0.5);
+        if (widthPx < 80) widthPx = 80;
+        HDC dc = GetDC(h);
+        HFONT font = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+        HGDIOBJ oldFont = font ? SelectObject(dc, font) : nullptr;
+        RECT rc{0, 0, widthPx, 0};
+        DrawTextW(dc, t.c_str(), n, &rc,
+                  DT_CALCRECT | DT_WORDBREAK | DT_LEFT | DT_NOPREFIX);
+        if (oldFont) SelectObject(dc, oldFont);
+        ReleaseDC(h, dc);
+        int hh = (int)((rc.bottom - rc.top) / fs + 0.5) + 6;
+        return hh < 24 ? 24 : (hh > cap ? cap : hh);
+    };
+    int sessListH = sessTextH(g_hSessList, 110);
+    int sessSumH = sessTextH(g_hSessSummary, 600);
+    int sessRecH = sessTextH(g_hSessRec, 900);
+    int sessDList = sessListH - 110;
+    int sessDSum = sessSumH - 220; // base field height
+    int sessDRec = sessRecH - 330; // base field height
+    auto baseTopOf = [&](HWND h) {
+        for (auto& b : g_baseRects) if (b.h == h) return (int)b.r.top;
+        return (int)INT_MAX;
+    };
+    // v2.4.5 ROOT CAUSE of overlap: shift threshold for the
+    // list delta was the summary title, but the session
+    // selector row sits between list and title and was not
+    // shifted, while the title was -- they overlapped.
+    // Shift everything from the first control below each
+    // dynamic field.
+    int sessSelTop = baseTopOf(g_hSessPrevBtn);
+    int sessRecTitleTop = baseTopOf(g_hSessRecTitle);
+    int sessFolderTop = baseTopOf(g_hSessFolderBtn);
     std::vector<int> packedTop(g_sections.size(), 0);
     int cursor = g_sections.empty() ? 2 : g_sections[0].headerTop;
     for (size_t i = 0; i < g_sections.size(); i++) {
         packedTop[i] = cursor;
         int visH = g_sections[i].expanded ? g_sections[i].expandedH
                                           : g_sections[i].collapsedH;
+        if (g_sections[i].expanded && i == 10) // sessions (v2.4.8: tiles first)
+            visH += sessDList + sessDSum + sessDRec;
+        if (g_sections[i].expanded && i == 0) // tiles (v2.4.8)
+            visH += TilesLayoutDelta();
         cursor += visH;
         if (g_sections[i].arrow)
             SetWindowTextW(g_sections[i].arrow,
@@ -9596,7 +12361,7 @@ static void ApplyAppearanceLayout() {
     }
     g_contentH = (int)((cursor + 10) * fs + 0.5);
     g_viewTop = (int)(g_baseViewTop * fs + 0.5);
-    g_bottomH = (int)(80 * fs + 0.5);
+    g_bottomH = (int)(108 * fs + 0.5); // v2.2.6
     {
         RECT rc; GetClientRect(g_hwnd, &rc);
         g_viewH = rc.bottom - g_viewTop - g_bottomH;
@@ -9635,15 +12400,38 @@ static void ApplyAppearanceLayout() {
             b.section < (int)g_sections.size())
             baseY = packedTop[b.section] +
                     (b.r.top - g_sections[b.section].headerTop);
+        if (b.canvas && b.section == 0 &&
+            b.r.top >= g_tilesAddRowTop) // tiles: rows above add/edit
+            baseY += TilesLayoutDelta() + (g_tilesEditing ? 0 : 48);
+        if (b.canvas && b.section == 10) { // sessions dynamic fit
+            if (b.r.top >= sessFolderTop)
+                baseY += sessDList + sessDSum + sessDRec;
+            else if (b.r.top >= sessRecTitleTop)
+                baseY += sessDList + sessDSum;
+            else if (b.r.top >= sessSelTop)
+                baseY += sessDList;
+        }
         int y = (int)(baseY * fs + 0.5);
         bool vis = !(b.canvas && b.section >= 0 && !b.headerRow &&
                      !g_sections[b.section].expanded);
+        if (vis && b.canvas && b.section == 0) { // v2.4.8 tiles
+            int tid = GetDlgCtrlID(b.h);
+            if (tid >= IDC_TILE0 && tid < IDC_TILE0 + TILE_MAX &&
+                tid - IDC_TILE0 >= g_tileCount) vis = false;
+            if (!g_tilesEditing &&
+                (b.h == g_hTilePrev || b.h == g_hTileNext ||
+                 b.h == g_hTileRemove || b.h == g_hTileEditLabel))
+                vis = false;
+        }
         ShowWindow(b.h, vis ? SW_SHOW : SW_HIDE);
         int h = (int)((b.r.bottom - b.r.top) * fs + 0.5);
+        if (b.h == g_hSessList) h = (int)(sessListH * fs + 0.5);
+        else if (b.h == g_hSessSummary) h = (int)(sessSumH * fs + 0.5);
+        else if (b.h == g_hSessRec) h = (int)(sessRecH * fs + 0.5);
         if (h < 14) h = 14;
         if (b.h == g_hHint || b.h == g_hStatus) {
             RECT rc; GetClientRect(g_hwnd, &rc);
-            y = rc.bottom - (int)((b.h == g_hHint ? 76 : 50) * fs + 0.5);
+            y = rc.bottom - (int)((b.h == g_hHint ? 104 : 78) * fs + 0.5); // v2.2.6
         }
         if (dwp)
             dwp = DeferWindowPos(dwp, b.h, nullptr, x, y, w, h,
@@ -9661,6 +12449,12 @@ static void ApplyAppearanceLayout() {
             off += snprintf(buf + off, sizeof(buf) - off, " %s=%d%s",
                             SECTION_KEYS[i], packedTop[i],
                             g_sections[i].expanded ? "*" : "");
+        Log("tiles layout count=%d editing=%d delta=%d addRowTop=%d",
+            g_tileCount, g_tilesEditing ? 1 : 0, TilesLayoutDelta(),
+            g_tilesAddRowTop);
+        Log("sessions layout listH=%d sumH=%d recH=%d selTop=%d recTitleTop=%d folderTop=%d",
+            sessListH, sessSumH, sessRecH, sessSelTop,
+            sessRecTitleTop, sessFolderTop);
         Log("%s contentH=%d viewportH=%d scrollMax=%d", buf,
             g_contentH, g_viewH,
             g_contentH > g_viewH ? g_contentH - g_viewH : 0);
@@ -9787,8 +12581,10 @@ static void ApplyLanguage(int lang, bool save) {
     RefreshSystemSection();
     RefreshProfilesSection();
     RefreshAutoProfileUi();
+    RefreshSessionsUi();
     RefreshToolsSection();
     OvRefreshUi();
+    TilesRefresh(); // v2.4.8
     AppearanceSyncLabels();
     RefreshStats();
     if (g_hHint) SetWindowTextW(g_hHint, g_navConnectedFwd()
@@ -9806,7 +12602,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     const int CW = W - 2 * M;         // content width
     // Fixed header: title, mode, live stats.
     int y = 12;
-    MkStatic(hwnd, L"LunaControl v2.2.5", M, y, CW - 48, 30, g_fontTitle);
+    MkStatic(hwnd, L"LunaControl v2.4.11", M, y, CW - 48, 30, g_fontTitle);
     MkButton(hwnd, L"✕", IDC_CLOSE, W - M - 40, y, 40, 36);
     y += 38;
     g_hModeLabel = MkStatic(hwnd, L"Режим: --", M, y, CW, 24, g_fontBold);
@@ -9816,7 +12612,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     g_hStats2 = MkStatic(hwnd, L"Кулер --    Батарея --", M, y, CW, 24, g_font);
     y += 34;
     g_viewTop = y;
-    const int bottomH = 80;           // hint + status, fixed
+    const int bottomH = 108; // v2.2.6 hint + 3-line status           // hint + status, fixed
     g_viewH = H - g_viewTop - bottomH;
     if (g_viewH < 100) g_viewH = 100;
 
@@ -9863,6 +12659,35 @@ static void BuildLayout(HWND hwnd, int W, int H) {
         y += 36;
     };
 
+    Section(L"Плитки"); // v2.4.8: frequent functions, 3 per row
+    {
+        int tw = (CW - 2 * 8) / 3;
+        for (int i = 0; i < TILE_MAX; i++) {
+            int col = i % 3, row = i / 3;
+            g_hTile[i] = MkButton(c, L"TDP", IDC_TILE0 + i,
+                                  M + col * (tw + 8), y + row * 80,
+                                  tw, 72);
+            UnregisterLabel(g_hTile[i]); // dynamic name+state text
+        }
+        y += 4 * 80; // base reserves max rows; layout delta shrinks
+        g_tilesAddRowTop = y;
+        int bw = (CW - 8) / 2;
+        g_hTileAdd = MkButton(c, L"+ Добавить", IDC_TILE_ADD,
+                              M, y, bw, 44);
+        g_hTileEdit = MkButton(c, L"Изменить", IDC_TILE_EDIT,
+                               M + bw + 8, y, bw, 44);
+        UnregisterLabel(g_hTileEdit); // text toggles Edit/Done
+        y += 52;
+        g_hTilePrev = MkButton(c, L"◀", IDC_TILE_PREV, M, y, 52, 40);
+        g_hTileEditLabel = MkStatic(c, L"Плитки", M + 60, y + 6,
+                                    CW - 60 - 60 - 104, 28, g_fontBold);
+        UnregisterLabel(g_hTileEditLabel);
+        g_hTileNext = MkButton(c, L"▶", IDC_TILE_NEXT,
+                               M + CW - 52 - 96, y, 52, 40);
+        g_hTileRemove = MkButton(c, L"Убрать", IDC_TILE_REMOVE,
+                                 M + CW - 88, y, 88, 40);
+        y += 48;
+    }
     Section(L"Режимы (TDP)"); // v1.9: mode buttons + limits merged
     {
         const wchar_t* names[4] = {L"Quiet", L"Balanced", L"Performance", L"Custom"};
@@ -9904,7 +12729,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
         g_hThreadsVal = MkStatic(c, L"--", M + CW - 106, y + 6, 106, 24, g_fontBold);
         y += 42;
     }
-    MkStatic(c, L"Меньше потоков — тише и холоднее, максимум справа = без лимита. Действует сразу, обратимо кнопкой «Без лимита».", M, y, CW, 44, g_font); y += 48;
+    MkStatic(c, L"Меньше потоков — тише и холоднее, максимум справа = без лимита. Действует сразу, обратимо кнопкой «Без лимита».", M, y, CW, 66, g_font); y += 70;
     {
         int bw = (CW - 8) / 2;
         MkButton(c, L"Применить потоки", IDC_APPLY_THREADS, M, y, bw, 44);
@@ -10099,7 +12924,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     y += 48;
     MkStatic(c, L"Переназначение кнопок", M, y, CW, 24, g_fontSection); y += 26;
     MkStatic(c, L"Текущие назначения из контроллера не читаются — показаны сохранённые в программе. Стрелки применяют сразу.",
-             M, y, CW, 44, g_font); y += 44;
+             M, y, CW, 66, g_font); y += 66;
     {
         const wchar_t* names[5] = {L"Y1", L"Y2", L"Y3", L"M2", L"M3"};
         for (int i = 0; i < 5; i++) {
@@ -10147,19 +12972,19 @@ static void BuildLayout(HWND hwnd, int W, int H) {
              M, y, CW, 44, g_font); y += 44;
     MkButton(c, L"◀", IDC_MACRO_PREV, M, y, 44, 40);
     g_hMacroName = MkStatic(c, L"Макрос 1", M + 52, y + 8, 120, 24, g_fontBold);
-    g_labelReg.pop_back(); // dynamic text, MacroSyncUi owns it
+    UnregisterLabel(g_hMacroName); // dynamic text, MacroSyncUi owns it
     MkButton(c, L"▶", IDC_MACRO_NEXT, M + 176, y, 44, 40);
     {
         int bw = (CW - 228 - 2 * 6) / 3;
         g_hMacroRecord = MkButton(c, L"Записать", IDC_MACRO_RECORD,
                                   M + 228, y, bw, 40);
-        g_labelReg.pop_back(); // text flips Record/Stop, MacroSyncUi owns it
+        UnregisterLabel(g_hMacroRecord); // text flips Record/Stop, MacroSyncUi owns it
         MkButton(c, L"Очистить", IDC_MACRO_CLEAR, M + 228 + bw + 6, y, bw, 40);
         MkButton(c, L"Тест", IDC_MACRO_TEST, M + 228 + 2 * (bw + 6), y, bw, 40);
     }
     y += 46;
     g_hMacroSteps = MkStatic(c, L"пустой", M, y, CW, 66, g_font);
-    g_labelReg.pop_back(); // dynamic steps text, MacroSyncUi owns it
+    UnregisterLabel(g_hMacroSteps); // dynamic steps text, MacroSyncUi owns it
     y += 70;
     {
         const wchar_t* names[5] = {L"Ctrl+C", L"Ctrl+V", L"Alt+Tab",
@@ -10168,6 +12993,14 @@ static void BuildLayout(HWND hwnd, int W, int H) {
         for (int i = 0; i < 5; i++)
             MkButton(c, names[i], IDC_MACRO_PRESET0 + i,
                      M + i * (bw + 6), y, bw, 40);
+        y += 48;
+        // v2.3.1: window cycle presets (Alt+Tab bounces between
+        // two windows; these walk the whole list)
+        int bw2 = (CW - 6) / 2;
+        MkButton(c, L"Следующее окно", IDC_MACRO_WIN_NEXT,
+                 M, y, bw2, 40);
+        MkButton(c, L"Предыдущее окно", IDC_MACRO_WIN_PREV,
+                 M + bw2 + 6, y, bw2, 40);
         y += 48;
     }
     MkStatic(c, L"Гироскоп", M, y + 6, 76, 24, g_font);
@@ -10182,35 +13015,35 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     // v2.2.0 own gyro mouse (raw HID axes, movement only).
     MkStatic(c, L"Гироскоп-мышь (LunaControl)", M, y, CW, 24, g_fontSection); y += 26;
     MkStatic(c, L"Точный гироскоп-мышь: только движение курсора, без кликов. При открытой панели движение приостановлено. Прошивочный гироскоп выше лучше выключить, чтобы не было двойного движения.",
-             M, y, CW, 66, g_font); y += 66;
+             M, y, CW, 90, g_font); y += 90;
     g_hGmEnable = MkCheck(c, L"Включить гироскоп-мышь", IDC_GM_ENABLE, M, y, CW); y += 40;
     MkStatic(c, L"Чувствительность X", M, y + 6, 170, 24, g_font);
-    g_hGmSensX = MkSlider(c, IDC_GM_SENSX, M + 174, y, CW - 174 - 52, 0, 100, 30);
+    g_hGmSensX = MkSlider(c, IDC_GM_SENSX, M + 174, y, CW - 174 - 52, 0, 300, 30);
     g_hGmSensXVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
-    g_labelReg.pop_back();
+    UnregisterLabel(g_hGmSensXVal);
     y += 42;
     MkStatic(c, L"Чувствительность Y", M, y + 6, 170, 24, g_font);
-    g_hGmSensY = MkSlider(c, IDC_GM_SENSY, M + 174, y, CW - 174 - 52, 0, 100, 30);
+    g_hGmSensY = MkSlider(c, IDC_GM_SENSY, M + 174, y, CW - 174 - 52, 0, 300, 30);
     g_hGmSensYVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
-    g_labelReg.pop_back();
+    UnregisterLabel(g_hGmSensYVal);
     y += 42;
     MkStatic(c, L"Мёртвая зона гироскопа", M, y + 6, 170, 24, g_font);
     g_hGmDz = MkSlider(c, IDC_GM_DZ, M + 174, y, CW - 174 - 52, 0, 30, 3);
     g_hGmDzVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
-    g_labelReg.pop_back();
+    UnregisterLabel(g_hGmDzVal);
     y += 42;
     {
         struct GmRow { const wchar_t* label; int prev, next; HWND* val; };
         GmRow rows[3] = {
+            {L"Источник гироскопа", IDC_GM_CTRL_PREV, IDC_GM_CTRL_NEXT, &g_hGmCtrlVal},
             {L"Кнопка активации", IDC_GM_ACT_PREV, IDC_GM_ACT_NEXT, &g_hGmActVal},
             {L"Режим активации", IDC_GM_MODE_PREV, IDC_GM_MODE_NEXT, &g_hGmModeVal},
-            {L"Контроллер гироскопа", IDC_GM_CTRL_PREV, IDC_GM_CTRL_NEXT, &g_hGmCtrlVal},
         };
         for (auto& r : rows) {
             MkStatic(c, r.label, M, y + 8, 170, 24, g_font);
             MkButton(c, L"◀", r.prev, M + 174, y, 44, 40);
             *r.val = MkStatic(c, L"--", M + 226, y + 8, CW - 226 - 52, 24, g_font);
-            g_labelReg.pop_back(); // dynamic, GyroMouseSyncUi owns it
+            UnregisterLabel(*r.val); // dynamic, GyroMouseSyncUi owns it
             MkButton(c, L"▶", r.next, M + CW - 44, y, 44, 40);
             y += 46;
         }
@@ -10218,13 +13051,13 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     MkStatic(c, L"Задержка активации", M, y + 6, 170, 24, g_font);
     g_hGmActDelay = MkSlider(c, IDC_GM_ACTDELAY, M + 174, y, CW - 174 - 52, 0, 30, 0);
     g_hGmActDelayVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
-    g_labelReg.pop_back();
+    UnregisterLabel(g_hGmActDelayVal);
     y += 42;
     g_hGmInvX = MkCheck(c, L"Инверсия X", IDC_GM_INVX, M, y, CW / 2);
     g_hGmInvY = MkCheck(c, L"Инверсия Y", IDC_GM_INVY, M + CW / 2, y, CW / 2);
     y += 40;
     g_hGmWarn = MkStatic(c, L"", M, y, CW, 44, g_font);
-    g_labelReg.pop_back(); // dynamic warning, GyroMouseSyncUi owns it
+    UnregisterLabel(g_hGmWarn); // dynamic warning, GyroMouseSyncUi owns it
     y += 48;
     MkStatic(c, L"Мёртвая зона лев. стика", M, y + 6, 170, 24, g_font);
     g_hGpDzL = MkSlider(c, IDC_GP_DZL, M + 174, y, CW - 174 - 52, 0, 50, 4);
@@ -10238,7 +13071,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     MkStatic(c, L"Калибровка", M, y, CW, 24, g_fontSection); y += 26;
     g_hCalInfo = MkStatic(c, L"Выбери, что калибровать. Одна калибровка за раз, контроллеры должны быть подключены. В конце мотор может дважды дёрнуться.",
                           M, y, CW, 66, g_font);
-    g_labelReg.pop_back(); // dynamic text, CalSyncUi owns it
+    UnregisterLabel(g_hCalInfo); // dynamic text, CalSyncUi owns it
     y += 70;
     {
         const wchar_t* names[6] = {L"Стик L", L"Стик R",
@@ -10249,7 +13082,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
             g_hCalBtn[i] = MkButton(c, names[i], IDC_GP_CAL0 + i,
                                     M + (i % 2) * (bw + 8),
                                     y + (i / 2) * 50, bw, 42);
-            g_labelReg.pop_back(); // flips to Stop/Done, CalSyncUi owns it
+            UnregisterLabel(g_hCalBtn[i]); // flips to Stop/Done, CalSyncUi owns it
         }
         y += 150;
     }
@@ -10264,24 +13097,24 @@ static void BuildLayout(HWND hwnd, int W, int H) {
              M, y, CW, 44, g_font); y += 46;
     g_hGpTestInfo = MkStatic(c, L"Геймпад не подключён (XInput)",
                              M, y, CW, 176, g_font);
-    g_labelReg.pop_back(); // dynamic text, GpTestRender owns it
+    UnregisterLabel(g_hGpTestInfo); // dynamic text, GpTestRender owns it
     y += 182;
 
     Section(L"Быстрые действия"); // v1.9: was System; battery/charge -> Advanced
     {
-        const wchar_t* names[11] = {
+        const wchar_t* names[13] = {
             L"Проводник", L"Диспетчер задач", L"Клавиатура",
             L"Свернуть окно", L"Закрыть окно", L"Завершить задачу",
-            L"Скриншот", L"Ножницы", L"Перекл. окон", L"Esc",
-            L"Гибернация"
+            L"Скриншот", L"Ножницы", L"Следующее окно",
+            L"Предыдущее окно", L"Esc", L"Гибернация", L"Перекл. окон"
         };
         // UI order -> SystemAction index (snip=10 next to screenshot)
-        const int act[11] = {0, 1, 2, 3, 4, 5, 6, 10, 7, 8, 9};
+        const int act[13] = {0, 1, 2, 3, 4, 5, 6, 10, 11, 12, 8, 9, 7};
         int bw = (CW - 8) / 2;
-        for (int i = 0; i < 11; i++)
+        for (int i = 0; i < 13; i++)
             MkButton(c, names[i], IDC_SYS0 + act[i],
                      M + (i % 2) * (bw + 8), y + (i / 2) * 50, bw, 42);
-        y += 300;
+        y += 350;
     }
     Section(L"Профили");
     MkStatic(c, L"Слот хранит режим, лимиты, EPP, кривую, FPS, экран, звук и геймпад",
@@ -10300,7 +13133,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     MkButton(c, L"◀", IDC_AUTO_PREV, M, y, 44, 40);
     g_hAutoSelVal = MkStatic(c, L"Профиль 1", M + 52, y + 8, CW - 108, 24,
                              g_fontBold);
-    g_labelReg.pop_back(); // dynamic, RefreshAutoProfileUi owns it
+    UnregisterLabel(g_hAutoSelVal); // dynamic, RefreshAutoProfileUi owns it
     MkButton(c, L"▶", IDC_AUTO_NEXT, M + CW - 44, y, 44, 40);
     y += 46;
     g_hProfNameEdit = CreateWindowExW(
@@ -10326,7 +13159,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     MkButton(c, L"Отвязать", IDC_AUTO_UNBIND, M + CW - 160, y, 160, 40);
     y += 46;
     g_hAutoList = MkStatic(c, L"Привязок нет", M, y, CW, 70, g_font);
-    g_labelReg.pop_back(); // dynamic, RefreshAutoProfileUi owns it
+    UnregisterLabel(g_hAutoList); // dynamic, RefreshAutoProfileUi owns it
     y += 74;
     MkStatic(c, L"Открой панель поверх игры и нажми «Привязать текущую игру». Профиль применится сам при запуске игры, а после выхода вернётся прежний",
              M, y, CW, 66, g_font); y += 70;
@@ -10335,20 +13168,63 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     MkButton(c, L"Резервная копия настроек", IDC_PROF_BACKUP, M, y, CW, 42);
     y += 56;
 
+    Section(L"Сессии");
+    g_hSessEnable = MkCheck(c, L"Записывать игровые сессии", IDC_SESS_ENABLE, M, y, CW); y += 40;
+    MkStatic(c, L"Только игровые сессии. Данные хранятся локально в папке Sessions и никуда не отправляются.", M, y, CW, 44, g_font); y += 46;
+    g_hSessStatus = MkStatic(c, L"", M, y, CW, 44, g_font);
+    UnregisterLabel(g_hSessStatus); y += 46;
+    // v2.4.4 manual lists: mark current program as game / exclude it.
+    {
+        int bw = (CW - 8) / 2;
+        MkButton(c, L"Назначить текущую программу игрой", IDC_SESS_MARK, M, y, bw, 58);
+        MkButton(c, L"Исключить текущую программу", IDC_SESS_EXCLUDE, M + bw + 8, y, bw, 58);
+        y += 64;
+        MkButton(c, L"◀", IDC_SESS_GAME_PREV, M, y, 44, 40);
+        g_hSessGameVal = MkStatic(c, L"", M + 52, y + 8, CW - 52 - 44 - 104, 24, g_font);
+        UnregisterLabel(g_hSessGameVal);
+        MkButton(c, L"▶", IDC_SESS_GAME_NEXT, M + CW - 44 - 104, y, 44, 40);
+        MkButton(c, L"Убрать", IDC_SESS_GAME_REMOVE, M + CW - 96, y, 96, 40);
+        y += 46;
+        MkButton(c, L"◀", IDC_SESS_EXCL_PREV, M, y, 44, 40);
+        g_hSessExclVal = MkStatic(c, L"", M + 52, y + 8, CW - 52 - 44 - 104, 24, g_font);
+        UnregisterLabel(g_hSessExclVal);
+        MkButton(c, L"▶", IDC_SESS_EXCL_NEXT, M + CW - 44 - 104, y, 44, 40);
+        MkButton(c, L"Убрать", IDC_SESS_EXCL_REMOVE, M + CW - 96, y, 96, 40);
+        y += 52;
+    }
+    g_hSessList = MkStatic(c, L"", M, y, CW, 110, g_font);
+    UnregisterLabel(g_hSessList); y += 114;
+    g_hSessPrevBtn = MkButton(c, L"◀", IDC_SESS_PREV, M, y, 44, 40);
+    g_hSessSelVal = MkStatic(c, L"", M + 52, y + 8, CW - 108, 24, g_fontBold);
+    UnregisterLabel(g_hSessSelVal);
+    g_hSessNextBtn = MkButton(c, L"▶", IDC_SESS_NEXT, M + CW - 44, y, 44, 40);
+    y += 46;
+    g_hSessSummaryTitle = MkStatic(c, L"Сводка сессии", M, y, CW, 24, g_fontBold); y += 26;
+    g_hSessSummary = MkStatic(c, L"", M, y, CW, 220, g_font);
+    UnregisterLabel(g_hSessSummary); y += 224;
+    g_hSessRecTitle = MkStatic(c, L"Рекомендации по сессиям", M, y, CW, 24, g_fontBold); y += 26;
+    g_hSessRec = MkStatic(c, L"", M, y, CW, 330, g_font);
+    UnregisterLabel(g_hSessRec); y += 334;
+    g_hSessFolderBtn = MkButton(c, L"Открыть папку сессий", IDC_SESS_FOLDER, M, y, CW, 42);
+    y += 48;
+    g_hSessDeleteBtn = MkButton(c, L"Удалить все сессии", IDC_SESS_DELETE, M, y, CW, 42);
+    y += 56;
+    RefreshSessionsUi();
+
     Section(L"Инструменты");
-    MkStatic(c, L"Программы мониторинга в папку Tools рядом с exe. Скачанное само не запускается; HWiNFO и LibreHardwareMonitor настраиваются одной кнопкой",
-             M, y, CW, 44, g_font); y += 44;
+    MkStatic(c, L"Программы мониторинга в папку Tools рядом с exe. HWiNFO, LibreHardwareMonitor и RTSS устанавливаются и запускаются одной кнопкой; остальное скачивается без запуска",
+             M, y, CW, 70, g_font); y += 70; // v2.2.6 3 lines
     for (int i = 0; i < TOOL_COUNT; i++) {
         std::wstring label = std::wstring(TOOLS[i].name) + L" — " + T(TOOLS[i].note);
         g_hToolLabel[i] = nullptr; // set below
         g_hToolLabel[i] = MkStatic(c, label.c_str(), M, y + 2, CW - 140, 40, g_font);
-        g_labelReg.pop_back(); // composed text: RefreshToolsSection owns it
+        UnregisterLabel(g_hToolLabel[i]); // composed text: RefreshToolsSection owns it
         g_hToolStatus[i] = MkStatic(c, L"", M, y + 42, CW - 140, 44, g_font);
-        g_labelReg.pop_back(); // dynamic status: RefreshToolsSection owns it
+        UnregisterLabel(g_hToolStatus[i]); // dynamic status: RefreshToolsSection owns it
         g_hToolBtn[i] = MkButton(c, L"Скачать", IDC_TOOL0 + i,
                                  M + CW - 132, y, 132, 42);
         if (ToolAutoConfigurable(i))
-            g_hToolCfgBtn[i] = MkButton(c, L"Настроить автоматически",
+            g_hToolCfgBtn[i] = MkButton(c, L"Установить и настроить",
                                         IDC_TOOLCFG0 + i,
                                         M + CW - 132, y + 46, 132, 42);
         y += 94;
@@ -10397,6 +13273,11 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     y += 52;
     MkStatic(c, L"Сохраняет все текущие настройки; при запуске программы они применятся сами",
              M, y, CW, 48, g_font); y += 52;
+    MkButton(c, L"Настроить LunaControl автоматически", IDC_AUTOSETUP,
+             M, y, CW, 44);
+    y += 52;
+    MkStatic(c, L"Приводит основные функции к значениям по умолчанию; Bluetooth и Wi-Fi не трогает; проверяет RTSS и HWiNFO",
+             M, y, CW, 48, g_font); y += 52;
     {   // v2.1.0 export/import + update check
         int bw = (CW - 8) / 2;
         MkButton(c, L"Экспорт настроек", IDC_EXPORT_SETTINGS, M, y, bw, 44);
@@ -10415,14 +13296,26 @@ static void BuildLayout(HWND hwnd, int W, int H) {
         SendMessageW(g_hUpdateAuto, BM_SETCHECK,
                      autoUpd ? BST_CHECKED : BST_UNCHECKED, 0);
     }
+    {   // v2.4.11 feedback: users who found the program elsewhere
+        y += 8;
+        MkStatic(c, L"Обратная связь", M, y, CW, 24, g_fontBold); y += 28;
+        MkStatic(c, L"Нашёл программу не на GitHub? Вопросы, ошибки и идеи — пиши разработчику",
+                 M, y, CW, 48, g_font); y += 52;
+        int bw = (CW - 8) / 2;
+        MkButton(c, L"Telegram разработчика", IDC_FEEDBACK_TG, M, y, bw, 44);
+        MkButton(c, L"GitHub проекта", IDC_FEEDBACK_GH,
+                 M + bw + 8, y, bw, 44);
+        y += 52;
+    }
 
     g_contentH = y + 4; // last note bottom + small padding (v1.7)
     ScrollTo(0);
 
     // Status pinned to the bottom.
     g_hHint = MkStatic(hwnd, L"Ctrl+Alt+C — показать/скрыть · Esc — скрыть · Ctrl+Alt+Q — выход",
-             M, H - 76, CW, 22, g_font);
-    g_hStatus = MkStatic(hwnd, L"Готово", M, H - 50, CW, 44, g_fontBold);
+             M, H - 104, CW, 22, g_font);
+    // v2.2.6: 72px = 3 bold lines, long statuses no longer clip.
+    g_hStatus = MkStatic(hwnd, L"Готово", M, H - 78, CW, 72, g_fontBold);
     CaptureBaseRects(hwnd);
     AppearanceSyncLabels();
     ApplyAppearanceLayout();
@@ -10458,6 +13351,7 @@ static void DrawButton(const DRAWITEMSTRUCT* di) {
         id - IDC_APP_THEME0 == g_theme) highlight = true;
     if (id == IDC_LANG_RU && g_lang == 0) highlight = true;
     if (id == IDC_LANG_EN && g_lang == 1) highlight = true;
+    if (TileIdActive(id)) highlight = true; // v2.4.8 blue = on
     if (id == IDC_HZ60 && g_curHz == 60) highlight = true;
     if (id == IDC_HZ144 && g_curHz == 144) highlight = true;
     if (g_calPhase == CAL_RUNNING && id == IDC_GP_CAL0 + g_calActive)
@@ -10470,6 +13364,7 @@ static void DrawButton(const DRAWITEMSTRUCT* di) {
         : highlight ? COL_ACCENT : (pressed ? COL_BTN_HI : COL_BTN);
     HBRUSH br = CreateSolidBrush(fill);
     bool navFoc = (h == g_navFocus);
+    if (g_tilesEditing && id == IDC_TILE0 + g_tileSel) navFoc = true;
     HPEN pen = CreatePen(PS_SOLID, navFoc ? 3 : 1,
         !enabled ? COL_BORDER
                  : (highlight || navFoc) ? COL_ACCENT : COL_BORDER);
@@ -10501,7 +13396,23 @@ static void DrawButton(const DRAWITEMSTRUCT* di) {
         SelectObject(dc, oldF);
     }
     SelectObject(dc, useFont);
-    DrawTextW(dc, text, -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    if (id >= IDC_TILE0 && id < IDC_TILE0 + TILE_MAX) {
+        // v2.4.8 tile: name line + smaller state line.
+        wchar_t* nl = wcschr(text, L'\n');
+        std::wstring name = nl ? std::wstring(text, nl) : text;
+        std::wstring state = nl ? std::wstring(nl + 1) : L"";
+        int midY = rc.top + (rc.bottom - rc.top) / 2;
+        RECT r1{rc.left + 4, rc.top + 6, rc.right - 4, midY + 4};
+        RECT r2{rc.left + 4, midY + 2, rc.right - 4, rc.bottom - 4};
+        DrawTextW(dc, name.c_str(), -1, &r1,
+                  DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+        SetTextColor(dc, !enabled ? COL_MUTED
+                     : highlight ? COL_ONACCENT : COL_MUTED);
+        DrawTextW(dc, state.c_str(), -1, &r2,
+                  DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    } else {
+        DrawTextW(dc, text, -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
     if (tmpFont) DeleteObject(tmpFont);
 }
 
@@ -10598,6 +13509,16 @@ static void NavMove(int dx, int dy) {
     const NavItem* cur = nullptr;
     for (auto& it : items) if (it.h == g_navFocus) cur = &it;
     if (!cur) { NavSetFocus(items[0], "first"); return; }
+    // v2.4.8: left/right on a tile in edit mode changes its
+    // function instead of moving focus.
+    if (dx != 0 && dy == 0 && g_tilesEditing) {
+        int cid = GetDlgCtrlID(cur->h);
+        if (cid >= IDC_TILE0 && cid < IDC_TILE0 + TILE_MAX) {
+            g_tileSel = cid - IDC_TILE0;
+            TileCycleFunc(g_tileSel, dx);
+            return;
+        }
+    }
     // Left/right on slider adjusts it.
     if (dx != 0 && dy == 0) {
         wchar_t cls[32] = {}; GetClassNameW(cur->h, cls, 32);
@@ -10858,8 +13779,10 @@ static void TogglePanel() {
         RefreshProfilesSection();
         SyncThreadsUi("panel show");
         RefreshAutoProfileUi();
+        RefreshSessionsUi();
         RefreshToolsSection();
         OvRefreshUi();
+        TilesRefresh(); // v2.4.8 state on panel open
     }
 }
 
@@ -10877,6 +13800,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SetTimer(hwnd, 9, 20, nullptr); // gamepad nav poll
             SetTimer(hwnd, 10, 2000, nullptr); // v1.8.5 controller presence poll
             SetTimer(hwnd, 12, 2000, nullptr); // v1.9.3 auto profile watcher
+            SetTimer(hwnd, 14, 1000, nullptr); // v2.3.0 session recorder
             return 0;
         }
         case WM_TIMER:
@@ -10888,6 +13812,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 return 0;
             }
             if (wp == 12) { AutoProfileTick(); return 0; } // v1.9.3
+            if (wp == 14) { SessionTick(); return 0; } // v2.3.0
             if (wp == 13) { CalTick(); return 0; } // v1.9.8 calibration
             if (wp == 10) { // v1.8.5: detach/reattach/mode-switch
                 if (IsWindowVisible(hwnd)) GpPresencePoll("timer");
@@ -10997,6 +13922,9 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         }
+        case WM_APP_WINDOW_CYCLE: // v2.3.1
+            CycleWindow((int)(INT_PTR)wp, "button/macro");
+            return 0;
         case WM_TOOL_EVENT:
             ToolEvent((int)wp, (int)lp);
             return 0;
@@ -11011,7 +13939,15 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 id < IDC_SECTION_HDR0 + SECTION_COUNT) {
                 ToggleSection(id - IDC_SECTION_HDR0); return 0;
             }
+            if (id >= IDC_TILE0 && id < IDC_TILE0 + TILE_MAX) {
+                TileClicked(id - IDC_TILE0); return 0;
+            }
             switch (id) {
+                case IDC_TILE_ADD: TileAddClicked(); break;
+                case IDC_TILE_EDIT: TileEditToggle(); break;
+                case IDC_TILE_PREV: TileCycleFunc(g_tileSel, -1); break;
+                case IDC_TILE_NEXT: TileCycleFunc(g_tileSel, +1); break;
+                case IDC_TILE_REMOVE: TileRemoveClicked(); break;
                 case IDC_CLOSE: ShowWindow(hwnd, SW_HIDE); break;
                 case IDC_MODE_QUIET: ApplyMode(MODE_QUIET); break;
                 case IDC_MODE_BALANCED: ApplyMode(MODE_BALANCED); break;
@@ -11185,6 +14121,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 }
                 case IDC_SAVE_SETTINGS: SaveSettings(); break;
+                case IDC_AUTOSETUP: AutoSetupLunaControl(); break;
                 case IDC_EXPORT_SETTINGS: ExportSettings(); break;
                 case IDC_IMPORT_SETTINGS: ImportSettings(); break;
                 case IDC_UPDATE_CHECK: CheckUpdates(true); break;
@@ -11204,6 +14141,24 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                       nullptr, SW_SHOWNORMAL);
                     else SetStatus(T(L"Сначала проверь обновления"));
                     break;
+                case IDC_FEEDBACK_TG: { // v2.4.11 feedback links
+                    HINSTANCE r = ShellExecuteW(nullptr, L"open",
+                        L"https://t.me/simple_passerby", nullptr,
+                        nullptr, SW_SHOWNORMAL);
+                    Log("feedback telegram open result=%lld err=%lu",
+                        (long long)(INT_PTR)r, GetLastError());
+                    SetStatus(T(L"Открываю Telegram разработчика…"));
+                    break;
+                }
+                case IDC_FEEDBACK_GH: {
+                    HINSTANCE r = ShellExecuteW(nullptr, L"open",
+                        L"https://github.com/XENRIC-405/LunaControl",
+                        nullptr, nullptr, SW_SHOWNORMAL);
+                    Log("feedback github open result=%lld err=%lu",
+                        (long long)(INT_PTR)r, GetLastError());
+                    SetStatus(T(L"Открываю GitHub проекта…"));
+                    break;
+                }
                 case 7001: // tray: open panel
                     if (!IsWindowVisible(hwnd)) TogglePanel();
                     else ForcePanelForeground("tray open");
@@ -11344,8 +14299,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_MACRO_PRESET0: case IDC_MACRO_PRESET0 + 1:
                 case IDC_MACRO_PRESET0 + 2: case IDC_MACRO_PRESET0 + 3:
                 case IDC_MACRO_PRESET0 + 4:
+                case IDC_MACRO_WIN_NEXT:
+                case IDC_MACRO_WIN_PREV:
                     if (g_macroRecording) MacroRecordStop();
-                    MacroPreset(id - IDC_MACRO_PRESET0);
+                    MacroPreset(id == IDC_MACRO_WIN_NEXT ? 5 : id == IDC_MACRO_WIN_PREV ? 6 : id - IDC_MACRO_PRESET0);
                     break;
                 case IDC_GP_GYRO0: case IDC_GP_GYRO0 + 1:
                 case IDC_GP_GYRO0 + 2: case IDC_GP_GYRO0 + 3:
@@ -11381,9 +14338,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 case IDC_GM_CTRL_PREV: case IDC_GM_CTRL_NEXT: {
                     int d = id == IDC_GM_CTRL_NEXT ? 1 : -1;
-                    g_gm.ctrl = (GmClamp(g_gm.ctrl, 0, 2) + d + 3) % 3;
+                    g_gm.ctrl = (GmClamp(g_gm.ctrl, 0, 3) + d + 4) % 4;
                     GyroMouseSaveIni(); GyroMouseSyncUi();
                     Log("gyro mouse ctrl=%ld", g_gm.ctrl);
+                    if (g_gm.ctrl == 3 && g_winrtAvail == 0)
+                        SetStatus(T(L"Системный гироскоп недоступен, используется среднее двух контроллеров"));
                     break;
                 }
                 case IDC_GM_INVX:
@@ -11406,6 +14365,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_SYS0 + 3: case IDC_SYS0 + 4: case IDC_SYS0 + 5:
                 case IDC_SYS0 + 6: case IDC_SYS0 + 7: case IDC_SYS0 + 8:
                 case IDC_SYS0 + 9: case IDC_SYS0 + 10:
+                case IDC_SYS0 + 11: case IDC_SYS0 + 12:
                     SystemAction(id - IDC_SYS0); break;
                 case IDC_SYS_MIC: {
                     bool on = SendMessageW(g_hSysMic, BM_GETCHECK, 0, 0) == BST_CHECKED;
@@ -11532,6 +14492,51 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     ToolAutoConfigure(id - IDC_TOOLCFG0); break;
                 case IDC_TOOLS_FOLDER:
                     OpenToolsFolder(nullptr); break;
+                case IDC_SESS_ENABLE: {
+                    bool on = SendMessageW(g_hSessEnable, BM_GETCHECK, 0, 0) == BST_CHECKED;
+                    SessSetEnabled(on);
+                    break;
+                }
+                case IDC_SESS_PREV:
+                    if (!g_sessList.empty()) {
+                        g_sessSel = (g_sessSel + (int)g_sessList.size() - 1) % (int)g_sessList.size();
+                        RefreshSessionsUi();
+                    }
+                    break;
+                case IDC_SESS_NEXT:
+                    if (!g_sessList.empty()) {
+                        g_sessSel = (g_sessSel + 1) % (int)g_sessList.size();
+                        RefreshSessionsUi();
+                    }
+                    break;
+                case IDC_SESS_MARK: SessMarkCurrent(false); break;
+                case IDC_SESS_EXCLUDE: SessMarkCurrent(true); break;
+                case IDC_SESS_GAME_PREV:
+                    if (!g_sessGames.empty()) {
+                        g_sessGameSel = (g_sessGameSel + (int)g_sessGames.size() - 1) % (int)g_sessGames.size();
+                        RefreshSessionsUi();
+                    } break;
+                case IDC_SESS_GAME_NEXT:
+                    if (!g_sessGames.empty()) {
+                        g_sessGameSel = (g_sessGameSel + 1) % (int)g_sessGames.size();
+                        RefreshSessionsUi();
+                    } break;
+                case IDC_SESS_GAME_REMOVE: SessRemoveFromList(false); break;
+                case IDC_SESS_EXCL_PREV:
+                    if (!g_sessExcludes.empty()) {
+                        g_sessExclSel = (g_sessExclSel + (int)g_sessExcludes.size() - 1) % (int)g_sessExcludes.size();
+                        RefreshSessionsUi();
+                    } break;
+                case IDC_SESS_EXCL_NEXT:
+                    if (!g_sessExcludes.empty()) {
+                        g_sessExclSel = (g_sessExclSel + 1) % (int)g_sessExcludes.size();
+                        RefreshSessionsUi();
+                    } break;
+                case IDC_SESS_EXCL_REMOVE: SessRemoveFromList(true); break;
+                case IDC_SESS_FOLDER:
+                    SessOpenFolder(); break;
+                case IDC_SESS_DELETE:
+                    SessDeleteAll(); break;
                 case IDC_BOOST: {
                     bool on = SendMessageW(g_hBoost, BM_GETCHECK, 0, 0) == BST_CHECKED;
                     bool ok = WritePowerSetting(GUID_BOOST, on ? 1 : 0, "PERFBOOSTMODE");
@@ -11717,6 +14722,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             CalShutdown(); // v1.9.8: stop calibration on quit
             if (g_macroRecording) MacroRecordStop();
             MacroHooksRemove();
+            SessShutdown(); // v2.3.0 save live session
             OvShutdown();
             LegionListenerStop();
             UnregisterHotKey(hwnd, 1);
@@ -11757,7 +14763,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     // Log (append, beside exe).
     std::wstring logPath = ExeDir() + L"\\lunacontrol.log";
     g_log = _wfopen(logPath.c_str(), L"ab");
-    Log("=== LunaControl v2.2.5 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
+    Log("=== LunaControl v2.4.11 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
     InstallCrashGuard();
 
     // Settings from lunacontrol.ini beside exe.
@@ -11779,7 +14785,9 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
         if (GetPrivateProfileStringW(L"sections", kw, L"", vb, 16,
                                      iniPath.c_str()) > 0) {
             g_sectionExpandedInit[i] = _wtoi(vb) != 0;
-        } else if (i == 0) { // v1.9 migration: tdp <- mode|limits
+        } else if (strcmp(SECTION_KEYS[i], "tiles") == 0) {
+            g_sectionExpandedInit[i] = true; // v2.4.8 first section
+        } else if (strcmp(SECTION_KEYS[i], "tdp") == 0) { // v1.9 migration
             g_sectionExpandedInit[i] =
                 GetPrivateProfileIntW(L"sections", L"mode", 1, iniPath.c_str()) != 0 ||
                 GetPrivateProfileIntW(L"sections", L"limits", 0, iniPath.c_str()) != 0;
@@ -11882,6 +14890,11 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     RefreshProfilesSection();
     LoadAutoProfile(); // v1.9.3
     RefreshAutoProfileUi();
+    SessLoadConfig(); // v2.3.0
+    RefreshSessionsUi();
+    TilesLoadIni(); // v2.4.8
+    TilesRefresh();
+    ApplyAppearanceLayout();
     SyncProfileNameEdit(); // v1.9.4
     g_startupSnapshot = CaptureCurrentProfile("startup snapshot");
     g_snapshotTaken = true;
@@ -11890,6 +14903,15 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     // driver-level radio-off + reboot, before anything else.
     if (BtStartupRecovery())
         SetStatus(T(L"Bluetooth восстановлен при запуске"));
+    // v2.4.6: autostart entry vs reality (stale path / Task
+    // Manager disable), checkbox synced to the actual entry.
+    {
+        std::wstring asMsg = AutostartReconcile("startup");
+        if (g_hAutostart)
+            SendMessageW(g_hAutostart, BM_SETCHECK,
+                         AutostartEnabled() ? BST_CHECKED : BST_UNCHECKED, 0);
+        if (!asMsg.empty()) SetStatus(asMsg);
+    }
     // v1.6: re-apply settings saved with «Сохранить настройки».
     RestoreSavedSettings();
     if (!wmiOk) SetStatus(T(L"Ошибка подключения к WMI Lenovo — см. lunacontrol.log"));
@@ -11898,6 +14920,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     if ((int)GetPrivateProfileIntW(L"update", L"check_on_startup", 0,
                                    iniPath.c_str()))
         CheckUpdates(false);
+    WheelHookInstall(); // v2.4.9 wheel by cursor, not focus
     ShowWindow(g_hwnd, startHidden ? SW_HIDE : SW_SHOW);
     if (!startHidden) ForcePanelForeground("startup");
     UpdateWindow(g_hwnd);
@@ -11994,6 +15017,8 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    if (g_wheelHook) { UnhookWindowsHookEx(g_wheelHook);
+                       g_wheelHook = nullptr; }
     Log("=== LunaControl exit ===");
     if (g_log) fclose(g_log);
     if (mutex) CloseHandle(mutex);
