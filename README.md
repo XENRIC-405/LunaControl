@@ -21,6 +21,48 @@ English UI by default, Russian switchable in Appearance.
   </tr>
 </table>
 
+## What's new in v2.6.8
+
+- Windows version in the log at startup. Logs
+  sent by other users did not show which
+  Windows they run (stock or a custom build
+  like Spectre). Right after the start line
+  the log now writes `windows:` version,
+  build with update number, architecture,
+  product name, DisplayVersion and edition.
+  Numbers come from RtlGetVersion (not shimmed
+  by compatibility manifests), strings from
+  the registry CurrentVersion key. No personal
+  data: no user name, no computer name, no
+  product ID. Anything unreadable is logged
+  honestly as a dash with the error code,
+  never guessed.
+
+## What's new in v2.6.7
+
+- Honest gyro-mouse source status. A user log
+  showed the system WinRT sensor unavailable
+  while the program silently fell back to the
+  controllers' HID bytes — hence cursor pauses
+  on slow tilts, with nothing visible in the
+  UI. The gyro-mouse block now has a live
+  source line: "system sensor working
+  (WinRT)", "system sensor unavailable —
+  fallback HID in use, slow tilts may pause",
+  "checking…", or "controller HID" for the
+  other sources (RU/EN).
+- System sensor initialization now retries
+  every 10 seconds instead of only at startup:
+  if the sensor driver or service appears
+  later, it is picked up automatically. A
+  sensor that exists but delivers no fresh
+  readings for over 5 seconds is honestly
+  treated as unavailable and re-initialized.
+  Every attempt is logged with its stage and
+  error code (combase / RoInitialize /
+  activation factory / GetDefault / stale
+  readings).
+
 ## What's new in v2.6.6
 
 - Overlay layout buttons (Top / Left / Hide) now
