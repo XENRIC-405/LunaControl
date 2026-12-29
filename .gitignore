@@ -1,0 +1,8 @@
+*.exe
+*.pdb
+*.lib
+lunacontrol.log
+lunacontrol-profiles.ini
+lunacontrol-saved.ini
+backup-*/
+Tools/
