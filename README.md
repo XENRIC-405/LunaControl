@@ -21,6 +21,356 @@ English UI by default, Russian switchable in Appearance.
   </tr>
 </table>
 
+## What's new in v2.8.0 (from the public v2.6.8):
+- The gyro is removed from the program
+  completely: gyro mouse, firmware gyro,
+  the gyro helper, the IdleInWorkingState
+  registry write, the gyro self-check item
+  and gyro calibration. Honestly: the gyro
+  does not work as it should right now --
+  the system sensor hangs after the
+  controllers sleep (AMDI0080 driver), and
+  the raw axes in the HID reports are too
+  coarse for precise aiming. The gyro will
+  be patched in a future update when a
+  reliable way is found. The stick cursor
+  with LT/RT clicks stays as it was. An old
+  "Gyro mouse" tile in your ini is removed
+  at startup and logged; other settings and
+  tile order are untouched. Old gyro keys
+  in the ini and profiles are simply
+  ignored.
+- Update download right from the panel:
+  "Download and update" in Advanced. The
+  archive is fetched from GitHub, size and
+  sha256 verified, only LunaControl.exe is
+  extracted, and lunacontrol.ini is never
+  overwritten. The old exe is kept as .old:
+  if the new version fails to start, the
+  previous one is rolled back and launched.
+  "Open release page" works now: without
+  an update check it opens the latest
+  release page, after a check the found
+  release's page.
+- Startup self-check: in the background
+  the program checks every function it
+  uses (Lenovo firmware, ADLX sensors,
+  Windows counters, ETW frame capture, HID
+  controllers, RTSS, panel, autostart,
+  Bluetooth, battery, display, sound,
+  Wi-Fi), fixes non-optional failures
+  itself and re-checks. User settings are
+  never overwritten, Bluetooth and Wi-Fi
+  are not switched on by themselves. If
+  something stays broken: a red error
+  signal in the panel header, a tray
+  notification while the panel is hidden,
+  and a per-error description in Advanced,
+  with a "Check everything (self-check)"
+  button. Administrator rights are checked
+  separately: Lenovo firmware answers only
+  an elevated process, without rights you
+  get an honest error and a "Restart as
+  administrator" button.
+- The Overlay tile cycles: enable (top) ->
+  top -> left -> disable. The last step
+  really disables the overlay instead of
+  hiding an active one. The tile's second
+  line honestly shows off/top/left/hidden.
+- The Tiles section is collapsed by
+  default. Expand it yourself and it stays
+  open; the choice is saved.
+- Advanced gained a "Vibration on panel
+  startup" checkbox: the startup
+  vibration signal can be switched off.
+- The "Legion R (long)" label is now fully
+  visible, like "Legion L (long)".
+- Macros record from the touch keyboard:
+  the panel used to miss its key presses,
+  now the steps are recorded.
+- Quick actions lost "Next window" and
+  "Previous window"; "Switch windows"
+  stays. The actions themselves remain in
+  macros and button remapping.
+- Up to 8 profiles, added by you like
+  tiles: "+ Add profile" / "Remove
+  profile" buttons, the section no longer
+  fills the whole panel. Profile 5-8 tiles
+  exist too. Only the last empty slot can
+  be removed.
+- A full color palette instead of the 10
+  preset themes: the Palette button in
+  Appearance opens a window left of the
+  panel, colors are set per element
+  (background, buttons, accent, text) and
+  the panel recolors live. "Default color"
+  brings back the old dark color of
+  previous versions.
+- When updating, replace only
+  LunaControl.exe and keep your
+  lunacontrol.ini.
+
+## What's new in v2.7.9
+- Gyro after controller sleep: the cure is in.
+  Tests on 2026-12-30 proved it: a keepalive
+  subscription alone did not stop the AMDI0080
+  node dropping into D3, but writing
+  IdleInWorkingState=0 to the registry
+  (HKLM\SYSTEM\CurrentControlSet\Enum\
+  <node>\Device Parameters\WDF) did: after a
+  reboot the sensor stayed alive 3707 seconds,
+  survived controller sleep and wake with no
+  reboot, gyroAvail=1, node D0. At startup the
+  elevated main process now checks the value
+  and writes 0 (verified by readback) when it
+  is missing or non-zero; the original state is
+  backed up once into lunacontrol.ini [gyro]
+  wdf_idle_* (recovery: delete the value and
+  reboot). The value applies at device start:
+  a sensor already asleep in D3 still needs one
+  reboot, until then the honest IMU_SLEEP_D3
+  status and fallback HID stay as before. The
+  unelevated helper holds Gyrometer and
+  Accelerometer active at all times
+  (ReportInterval, ReadingChanged subscription,
+  polling), independent of the gyro-mouse
+  enable; the sensor is never released on
+  silence, the log summary runs every
+  10 minutes, retries back off without a storm.
+  The self-check gained a "Gyro (sensor sleep)"
+  item with the honest value status. Keepalive
+  price: slightly higher battery use while
+  LunaControl runs.
+
+## What's new in v2.7.8
+- Gyro after controller sleep: honest IMU_SLEEP_D3
+  status. A test series proved it: the ACPI
+  AMDI0080 sensor node drops into D3 after the
+  controllers sleep, WinRT returns a null sensor
+  (SUCCEEDED_NULL), SensrSvc is stopped (Manual),
+  the driver refuses a programmatic PnP cycle
+  (err=13), and restarting the helper or the
+  service does not wake the node. So now: the
+  gyro-mouse block and the self-check show
+  IMU_SLEEP_D3 with a hint that restarting the
+  console may help but waking the sensor is not
+  guaranteed; fallback HID keeps working; the
+  restart storm is gone -- the self-check no
+  longer restarts the helper, and SensrSvc/PnP are
+  never touched. Helper retries back off
+  10 -> 30 -> 60 -> 120 -> 300 s, logging on
+  status change only plus a summary every
+  10 minutes; the backoff resets on a fresh
+  reading and immediately on a D3 -> D0 node
+  transition. One WinRT init per helper lifetime,
+  helper unelevated, as before. No aggressive
+  workarounds: on UMDF/ACPI sensors that risks a
+  BSOD.
+
+## What's new in v2.7.7
+- The gyro helper now launches genuinely unelevated.
+  A user's log on a custom Windows build (Spectre)
+  proved it: the old shell-token route failed with
+  err=1314, and the fallback only lowered the
+  integrity level while the Administrators group
+  stayed enabled -- the helper reported admin=1 and
+  the sensor service refused it the Gyrometer
+  (GetDefault null, avail=0). Routes now, in order:
+  the linked token (the unelevated half of the main
+  process's split token), the explorer shell token,
+  and a restricted token with the Administrators
+  group disabled; every step and its error goes to
+  the log, and the launch method is named in the
+  launched line. The helper log should read admin=0
+  and the self-check helperAdmin=0. If the helper
+  still comes up elevated, the self-check warns with
+  reason=helper-elevated. The main process stays
+  elevated as before: Lenovo firmware requires
+  administrator rights, the gyro requires the
+  opposite.
+
+## What's new in v2.7.6
+- The self-check now checks the main process's
+  administrator rights. Diagnostics on two systems
+  proved it: Lenovo firmware answers only a process
+  with administrator rights; no Lenovo service is
+  needed. Without rights the self-check honestly
+  reports an "Administrator rights" error with
+  admin=0 in the log, and the firmware error
+  description says plainly that the firmware
+  requires running as administrator. In Advanced,
+  under the self-check summary, there is a
+  "Restart as administrator" button (enabled only
+  while rights are missing): it requests UAC, and
+  the new elevated copy waits for the old one to
+  close and takes over. Startup self-elevation is
+  unchanged; if UAC is declined, the program keeps
+  running without rights, with the honest self-check
+  signal and the restart button. Self-check log
+  lines now carry admin=0/1.
+
+## What's new in v2.7.5
+- The self-check summary in Advanced no longer
+  leaves an empty field under it. The summary and
+  per-error description now fit their text: one
+  line of text is a one-line field with the
+  Feedback block right below it, and with several
+  errors the field grows to fit the description
+  (up to 4 errors plus "and N more — details in
+  lunacontrol.log"). The section layout is
+  recalculated on every check and language switch.
+  The measured height is logged as a
+  "selfcheck layout" line.
+
+## What's new in v2.7.4
+- The self-check now signals errors. When a
+  non-optional subsystem is not working and the
+  auto-fix did not take, a red "⚠ Error: N"
+  appears in the panel header, the footer status
+  names the broken functions, and while the panel
+  is hidden a tray notification fires once per
+  distinct problem set (a re-check with the same
+  problems does not spam; after a fix and a later
+  recurrence it notifies again). In Advanced,
+  under the self-check summary, each error now
+  has a description: the function, the same
+  detail numbers as in the log, and a "not
+  fixed" / "auto-fixed" / "optional" verdict.
+  The "Check everything (self-check)" button
+  re-runs the check and refreshes the
+  description. Optional RTSS never counts as a
+  signal. Notifications are logged as
+  "selfcheck notify" lines in lunacontrol.log.
+
+## What's new in v2.7.3
+
+- The self-check now repairs problems itself
+  instead of only reporting them. When a
+  non-optional subsystem is really unavailable,
+  the program fixes it on the spot and re-checks:
+  Lenovo firmware — WMI reconnect; ADLX sensors —
+  re-initialise; PDH counters — reopen counters;
+  ETW frame capture — restart the session (RTSS
+  frames stay the fallback); gyro — restart the
+  non-admin helper; controller HID — start the
+  listener and wait for the device to reopen;
+  panel — re-dock to the edge and verify;
+  autostart — reconcile as at startup; Bluetooth —
+  re-search the radio and recover a vanished
+  adapter; battery — reopen the device; display
+  and brightness, sound and microphone, Wi-Fi —
+  re-read with fresh initialisation. A fix runs
+  only when the subsystem is really unavailable:
+  user settings are never rewritten, and Bluetooth
+  and Wi-Fi are never switched on when the user
+  turned them off. RTSS stays optional: an honest
+  warn, no auto-fix. Every attempt is a
+  "selfcheck fix" line with its result in
+  lunacontrol.log, and the Advanced summary shows
+  how much was auto-fixed and what could not be.
+
+## What's new in v2.7.2
+
+- Startup self-check: in the background, without
+  blocking the panel, the program checks every
+  subsystem it uses and fixes what it can before
+  the user runs into it: Lenovo firmware (mode,
+  temperatures, fan — live read over its own WMI
+  connection), ADLX GPU sensors, Windows PDH
+  counters, ETW frame capture, the gyro helper,
+  controller HID report stream, RTSS, panel
+  position/scale, autostart + StartupApproved,
+  Bluetooth, battery, display + brightness, sound
+  + microphone, Wi-Fi. Fallbacks engage by
+  themselves where they exist: sensors and frame
+  capture initialise right away; while ETW is down
+  and RTSS is running, overlay frames come from
+  RTSS at runtime (the ini choice is unchanged and
+  ETW takes over again once it recovers); a panel
+  off the edge re-docks; autostart is reconciled
+  as at startup. User settings are never rewritten.
+  Result: "selfcheck" lines with numbers in
+  lunacontrol.log and a short summary in Advanced
+  ("everything works (14/14)" or the unavailable
+  list). The "Check everything (self-check)"
+  button there re-runs it any time.
+
+## What's new in v2.7.1
+
+- Gyro mouse: the system sensor is now read by a
+  non-admin helper. Root cause proven on the device:
+  the Windows sensor service does not hand the WinRT
+  Gyrometer to an elevated process (GetDefault returns
+  an empty sensor both in LunaControl, which
+  self-elevates, and in the WinRTGyroDiag diagnostic
+  run as administrator), while the same diagnostic
+  unelevated sees the live sensor at ~25 readings per
+  second. LunaControl.exe now launches a second copy
+  of itself with --gyro-helper and without admin
+  rights (explorer shell token, lowered-integrity
+  token as fallback); the helper reads the sensor
+  like the diagnostic and passes readings to the main
+  process through shared memory. Helper log lines land
+  in lunacontrol.log prefixed "gyro helper:", and the
+  helper keeps its own lunacontrol-gyro-helper.log
+  beside the exe. The source status stays honest:
+  "system sensor working (WinRT, non-admin helper)"
+  or "unavailable — fallback HID in use". The helper
+  exits with the main process (and by itself if the
+  main process disappears); if it crashes, the main
+  process relaunches it with backoff.
+
+## What's new in v2.7.0
+
+- Gyro mouse: the system sensor no longer gets
+  lost for good. From a user log the sensor worked,
+  but after reading pauses (sleep, screen off) the
+  program tore down and rebuilt the whole WinRT
+  initialisation every time, and after several
+  cycles GetDefault returned an empty sensor
+  forever, while the WinRTGyroDiag diagnostic,
+  which initialises once, still saw the live
+  sensor. WinRT is now initialised once for the
+  thread lifetime, exactly like the diagnostic:
+  RoInitialize MTA, activation factory,
+  GetDeviceSelector, GetDefault. A reading pause
+  over 5 seconds honestly shows "sensor
+  unavailable, fallback HID", but the sensor object
+  is kept and polled, so the gyro recovers by
+  itself when readings return. Only 120 seconds of
+  complete silence re-acquires the sensor, and if
+  GetDefault comes back empty, FromIdAsync with the
+  cached DeviceId is tried. Every stage, error code
+  and sensor pointer is written to the log.
+
+## What's new in v2.6.9
+
+- Download and install updates from the panel.
+  Advanced gets a "Download and update" button
+  next to "Check for updates"; "Open release
+  page" stays below as the manual choice. The
+  check reads the release asset from the GitHub
+  reply: name, size, sha256 digest and URL. The
+  zip downloads to `LunaControl-update.zip.part`
+  with progress in the status line; size and
+  sha256 are verified against GitHub, and on any
+  mismatch the file is deleted and the current
+  version is untouched. Only `LunaControl.exe`
+  is extracted (built-in Windows `tar.exe`); the
+  user's `lunacontrol.ini` is never overwritten.
+  The current exe is renamed to
+  `LunaControl.exe.old`, the new one takes its
+  place, and a helper running from `.old`
+  restarts the program and waits for the new
+  version to confirm its start; if it never
+  does, the helper rolls `.old` back and
+  relaunches the previous version. After a
+  confirmed start the `.old` backup and temp
+  files are removed. Every stage is logged.
+  Honestly: the exe is unsigned, so
+  SmartScreen/antivirus may ask, same as with a
+  manual GitHub download.
+
 ## What's new in v2.6.8
 
 - Windows version in the log at startup. Logs
@@ -683,10 +1033,9 @@ English UI by default, Russian switchable in Appearance.
   highlighting, Classic or Steam Deck style top bar
 - Gamepad: vibration, stick lighting, touchpad, button remapping, macros
   (record keyboard/mouse combos, triggered directly from Y1/Y2/Y3/M2/M3
-  HID button bits), firmware gyro plus own precise gyro mouse (raw HID
-  axes, movement only, no clicks, activation button hold/toggle),
-  stick cursor (one stick drives the cursor, LT/RT mouse clicks),
-  dead zones, calibration (sticks/triggers/gyro), button/stick test,
+  HID button bits), stick cursor (one stick drives the cursor,
+  LT/RT mouse clicks), dead zones, calibration (sticks/triggers),
+  button/stick test,
   Legion L/R short + long press. Note: on the tested device the firmware
   ignores extra-button remapping to plain gamepad/key/mouse actions;
   macros work via direct button reading while LunaControl runs
@@ -695,15 +1044,20 @@ English UI by default, Russian switchable in Appearance.
   last 50), and rule-based recommendations over several sessions of one
   game, each citing its numbers; advice only, settings never change
   by themselves
-- Profiles with names, auto-profile per game, save/restore all settings,
-  export/import settings as one file
+- Up to 8 profiles with names, added/removed like tiles, auto-profile
+  per game, save/restore all settings, export/import settings as one file
 - Collapsible section panel (accordion), gamepad stick navigation
-  (A select, B back, LB/RB sections), 10 themes, tray icon
+  (A select, B back, LB/RB sections), full per-element color palette
+  with live preview and default-color reset, tray icon
 - Wi-Fi/Bluetooth toggles with Bluetooth recovery on startup,
   80% charge limit, battery health/cycles and time estimate
-- Update check via GitHub Releases (defaults to `XENRIC-405/LunaControl`,
-  override with `[update] repo=owner/name`
-  in `lunacontrol.ini`)
+- Startup self-check of every used function with self-repair of
+  non-optional failures and an honest error signal (panel header,
+  tray notification, per-error description in Advanced)
+- Update check and one-press download/install via GitHub Releases
+  (defaults to `XENRIC-405/LunaControl`, override with
+  `[update] repo=owner/name` in `lunacontrol.ini`; the release page
+  button stays as the manual choice, settings are never overwritten)
 
 Hotkeys: `Ctrl+Alt+C` panel, `Ctrl+Alt+O` overlay layout, `Ctrl+Alt+Q` quit,
 `Esc` hide. Overlay needs borderless mode in games.
