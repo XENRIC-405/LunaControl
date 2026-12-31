@@ -6,6 +6,9 @@ A lightweight native Windows control panel for the **Lenovo Legion Go (first
 generation)** — a single-exe alternative to Legion Space and GoTweaks.
 English UI by default, Russian switchable in Appearance.
 
+Tested on a Lenovo Legion Go (1st gen) running Windows 11 Home.
+Other Windows editions and custom builds may behave differently.
+
 ## Screenshots
 
 <table>
@@ -20,6 +23,80 @@ English UI by default, Russian switchable in Appearance.
     <td align="center"><img src="docs/screenshots/gamepad.png" width="260" alt="Gamepad settings"><br>Gamepad: vibration, lighting, remap</td>
   </tr>
 </table>
+
+## What's new in v2.9.0 (from v2.8.0):
+- RSR and RIS right from the panel: Radeon
+  Super Resolution and Radeon Image
+  Sharpening toggles with sharpness sliders
+  in Display & Sound, via AMD ADLX. Ranges
+  come from the driver and the state is read
+  back from the driver after every change:
+  the panel shows the actual state, not its
+  own idea of it. RSR/RIS are not saved to
+  the ini or profiles -- the driver and AMD
+  Adrenalin are the source of truth.
+  Honestly: RSR is unavailable without GPU
+  Scaling -- enable GPU Scaling in AMD
+  Adrenalin, the panel tells you if it is
+  off. RSR and RIS can switch each other off
+  in the driver; the panel shows both actual
+  states after readback. RSR and RIS tiles
+  join the tile function list and cycle:
+  off -> 10 -> 20 -> ... -> 100 -> off.
+- Overlay without the extra checkbox: the
+  duplicate enable checkbox is gone, one
+  control remains -- top / left / off. The
+  overlay tile and Ctrl+Alt+O walk the same
+  cycle, and from the off state the hotkey
+  turns the overlay back on. An old ini
+  migrates without losing the visible state.
+- The classic overlay is readable on bright
+  backgrounds: a semi-transparent dark plate
+  behind the readouts and the graph with a
+  "Background transparency" slider (0% is
+  fully opaque, higher is more transparent,
+  35% by default) and a separate text
+  outline. Enable both, one, or neither and
+  get the fully transparent look back. The
+  Steam Deck style is unchanged: it has its
+  own black bar, the plate and outline apply
+  to the classic style.
+- Vibration by level only: the FPS / Racing
+  / AVG / SPG / RPG vibration modes are
+  removed completely -- in practice there is
+  no felt difference between them, only the
+  level matters. Vibration stays off / weak
+  / medium / strong, and picking a level
+  plays a short preview on the controllers.
+  The mode already set in the controller
+  firmware is no longer touched. Old mode
+  keys in the ini and profiles are simply
+  ignored.
+- Macros repeat while held: each macro has
+  its own "Repeat while held" toggle and a
+  repeat interval of 50-1000 ms (200 ms by
+  default). A short press plays the macro
+  once, holding the button repeats it until
+  you let go. A long macro never overlaps
+  itself, keys are released between repeats,
+  and letting go mid-macro finishes the
+  current pass without starting a new one.
+  Works on Y1/Y2/Y3/M2/M3 and on a long
+  Legion L/R press.
+- "What's new" button in Advanced: the
+  release changelog right in the panel, no
+  trip to GitHub needed. Scroll with the
+  stick/d-pad, close with B or Esc. After an
+  update is installed the changelog is saved
+  next to the exe (lunacontrol-changelog.txt)
+  and on the first launch of the new version
+  the panel offers to show it once.
+- Sessions: layout fixed -- the session
+  details line is no longer overlapped by
+  the "Session 1 of 2" selector.
+- When updating, replace only
+  LunaControl.exe; your lunacontrol.ini is
+  never touched.
 
 ## What's new in v2.8.0 (from the public v2.6.8):
 - The gyro is removed from the program

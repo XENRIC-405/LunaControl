@@ -1,4 +1,4 @@
-// LunaControl v2.8.0 - side panel utility for Lenovo Legion Go (first gen).
+// LunaControl v2.9.0 - side panel utility for Lenovo Legion Go (first gen).
 // Native Win32, single exe. Dark panel docked to the right edge.
 // Ctrl+Alt+C show/hide, Esc hide, Ctrl+Alt+Q quit.
 //
@@ -153,8 +153,31 @@ static const StrPair STR_TABLE[] = {
     {L"Стиль оверлея: классический", L"Overlay style: Classic"},
     {L"Стиль оверлея: Steam Deck", L"Overlay style: Steam Deck"},
     {L"классический", L"Classic"},
-    {L"Оверлей: %s · стиль %s · Ctrl+Alt+O — сверху → слева → скрыть", L"Overlay: %s · style %s · Ctrl+Alt+O — top → left → hide"},
-    {L"Оверлей: %s · стиль %s · Ctrl+Alt+O — сверху ↔ скрыть", L"Overlay: %s · style %s · Ctrl+Alt+O — top ↔ hide"},
+    {L"Оверлей: %s · стиль %s · Ctrl+Alt+O — сверху → слева → выключен", L"Overlay: %s · style %s · Ctrl+Alt+O — top → left → off"},
+    {L"Оверлей: %s · стиль %s · Ctrl+Alt+O — сверху ↔ выключен", L"Overlay: %s · style %s · Ctrl+Alt+O — top ↔ off"},
+    {L"RSR (Radeon Super Resolution)", L"RSR (Radeon Super Resolution)"},
+    {L"Резкость RSR", L"RSR sharpness"},
+    {L"Включите GPU Scaling в AMD Adrenalin", L"Enable GPU Scaling in AMD Adrenalin"},
+    {L"RSR включён", L"RSR on"},
+    {L"RSR выключен", L"RSR off"},
+    {L"Резкость RSR: %d", L"RSR sharpness: %d"},
+    {L"RSR включён, резкость: %d", L"RSR on, sharpness: %d"},
+    {L"Драйвер отклонил RSR — см. лог", L"The driver rejected RSR — see log"},
+    {L"RIS (Radeon Image Sharpening)", L"RIS (Radeon Image Sharpening)"},
+    {L"Резкость RIS", L"RIS sharpness"},
+    {L"RIS недоступен в драйвере AMD", L"RIS is unavailable in the AMD driver"},
+    {L"RIS включён", L"RIS on"},
+    {L"RIS выключен", L"RIS off"},
+    {L"Резкость RIS: %d", L"RIS sharpness: %d"},
+    {L"RIS включён, резкость: %d", L"RIS on, sharpness: %d"},
+    {L"Драйвер отклонил RIS — см. лог", L"The driver rejected RIS — see log"},
+    {L"Выключен", L"Off"},
+    {L"Что нового", L"What's new"},
+    {L"Что нового: %s", L"What's new: %s"},
+    {L"Закрыть", L"Close"},
+    {L"Список изменений недоступен — сначала проверь обновления", L"Changelog unavailable — check for updates first"},
+    {L"Обновление установлено: %s — нажми «Что нового»", L"Update installed: %s — press What's new"},
+    {L"Список изменений для %s пуст", L"Changelog for %s is empty"},
     {L"Запись ждёт кадры FPS", L"Recording waits for FPS frames"},
     {L"Автонастройка: основные функции приведены к значениям по умолчанию", L"Auto-setup: main functions set to defaults"},
     {L"Автонастройка: готово, но шагов с ошибкой: %d — см. лог", L"Auto-setup: done, but %d step(s) failed — see log"},
@@ -238,14 +261,12 @@ static const StrPair STR_TABLE[] = {
     {L"Геймпад не найден — мёртвая зона не применена", L"Gamepad not found — dead zone not applied"},
     {L"Геймпад не найден — переназначение не применено", L"Gamepad not found — remap not applied"},
     {L"Геймпад не найден — подсветка не применена", L"Gamepad not found — lighting not applied"},
-    {L"Геймпад не найден — режим вибрации не применён", L"Gamepad not found — vibration mode not applied"},
     {L"Геймпад не найден — тачпад не изменён", L"Gamepad not found — touchpad not changed"},
     {L"Геймпад", L"Gamepad"},
     {L"Герцовка: %d Гц (%d×%d)", L"Refresh rate: %d Hz (%d×%d)"},
     {L"Гибернация не удалась — подробности в логе", L"Hibernation failed — details in log"},
     {L"Гибернация отключена в Windows (нет файла гибернации)", L"Hibernation is disabled in Windows (no hibernation file)"},
     {L"Гибернация", L"Hibernate"},
-    {L"Гонки", L"Racing"},
     {L"Готово", L"Ready"},
     {L"График", L"Graph"},
     {L"Графит", L"Graphite"},
@@ -372,6 +393,14 @@ static const StrPair STR_TABLE[] = {
     {L"Время батареи в оверлее (BAT 72% ~2:15)", L"Battery time in overlay (BAT 72% ~2:15)"},
     {L"Время батареи в оверлее включено", L"Overlay battery time on"},
     {L"Время батареи в оверлее выключено", L"Overlay battery time off"},
+    {L"Подложка оверлея (классический стиль)", L"Overlay background plate (classic style)"},
+    {L"Прозрачность фона", L"Background transparency"},
+    {L"Обводка текста (классический стиль)", L"Text outline (classic style)"},
+    {L"Подложка оверлея включена", L"Overlay background plate on"},
+    {L"Подложка оверлея выключена", L"Overlay background plate off"},
+    {L"Прозрачность фона оверлея: %d%%", L"Overlay background transparency: %d%%"},
+    {L"Обводка текста оверлея включена", L"Overlay text outline on"},
+    {L"Обводка текста оверлея выключена", L"Overlay text outline off"},
     {L"Подсветка стиков включена", L"Stick lighting on"},
     {L"Подсветка стиков выключена", L"Stick lighting off"},
     {L"Подсветка стиков применена", L"Stick lighting applied"},
@@ -471,8 +500,8 @@ static const StrPair STR_TABLE[] = {
     {L"Экран и яркость", L"Display and brightness"},
     {L"Звук и микрофон", L"Sound and microphone"},
     {L"Расширенные", L"Advanced"},
-    {L"Режим вибрации применён", L"Vibration mode applied"},
-    {L"Режим вибрации", L"Vibration mode"},
+    {L"Вибрация применена — предпросмотр вибрации", L"Vibration applied — vibration preview"},
+    {L"Предпросмотр вибрации недоступен — XInput не отвечает", L"Vibration preview unavailable — XInput not responding"},
     {L"Режим", L"Mode"},
     {L"Режимы (TDP)", L"Modes (TDP)"},
     {L"Быстрые действия", L"Quick actions"},
@@ -541,11 +570,11 @@ static const StrPair STR_TABLE[] = {
     {L"от сети", L"on AC power"},
     {L"показаны сохранённые в программе. Стрелки применяют сразу.", L"the ones saved in the app are shown. Arrows apply immediately."},
     {L"показывается", L"shown"},
-    {L"сверху → слева → скрыть", L"top → left → hide"},
+    {L"сверху → слева → выключен", L"top → left → off"},
     {L"сверху", L"top"},
     {L"скрыт", L"hidden"},
     {L"слева", L"left"},
-    {L"Оверлей: %s · Ctrl+Alt+O — сверху → слева → скрыть", L"Overlay: %s · Ctrl+Alt+O — top → left → hide"},
+    {L"Оверлей: %s · Ctrl+Alt+O — сверху → слева → выключен", L"Overlay: %s · Ctrl+Alt+O — top → left → off"},
     {L"Ctrl+Alt+O занята другой программой — кнопки раскладки работают", L"Ctrl+Alt+O is taken by another program — layout buttons work"},
     {L"Текущие назначения из контроллера не читаются — показаны сохранённые в программе. Стрелки применяют сразу.", L"Current assignments cannot be read from the controller — the ones saved in the app are shown. Arrows apply immediately."},
     {L"Работают без Legion Space, пока запущена LunaControl. Пока Legion Space установлен, он может реагировать тоже.", L"They work without Legion Space while LunaControl is running. While Legion Space is installed, it may react too."},
@@ -592,6 +621,15 @@ static const StrPair STR_TABLE[] = {
     {L"Макрос %d очищен", L"Macro %d cleared"},
     {L"Макрос %d пустой — сначала запиши его", L"Macro %d is empty — record it first"},
     {L"Играю макрос %d (%d шагов)", L"Playing macro %d (%d steps)"},
+    {L"Повтор при удержании", L"Repeat while held"},
+    {L"Интервал повтора", L"Repeat interval"},
+    {L"%d мс", L"%d ms"},
+    {L"Макрос %d: повтор при удержании включён, интервал %d мс",
+     L"Macro %d: repeat while held on, interval %d ms"},
+    {L"Макрос %d: повтор при удержании выключен",
+     L"Macro %d: repeat while held off"},
+    {L"Макрос %d: интервал повтора %d мс",
+     L"Macro %d: repeat interval %d ms"},
     {L"Игровой", L"Gaming"},
     {L"Назначь макрос кнопкам Y1/Y2/Y3/M2/M3 стрелками выше или кнопкам Legion L/R",
      L"Assign a macro to Y1/Y2/Y3/M2/M3 with the arrows above or to Legion L/R"},
@@ -2818,7 +2856,8 @@ enum {
     IDC_FAN_SLIDER0 = 200, // .. +9
     IDC_RES0 = 220, // .. +3
     IDC_GP_VIB0 = 230, // .. +3 vibration level
-    IDC_GP_VIBMODE0 = 240, // .. +4 vibration mode
+    // 240..244 were vibration mode buttons, removed (v2.9.0):
+    // modes felt identical in preview, level only remains.
     IDC_GP_LIGHT = 250, IDC_GP_BRIGHT,
     IDC_GP_COLOR0 = 260, // .. +5
     IDC_GP_LMODE0 = 270, // .. +3 light mode
@@ -2888,7 +2927,11 @@ enum {
     IDC_SELFCHECK = 823, // v2.7.2 run self-check again
     IDC_RESTART_ADMIN = 824, // v2.7.6 restart elevated
     IDC_STARTUP_VIB = 825, IDC_PALETTE = 826, IDC_PALETTE_RESET = 827,
-    IDC_PROF_ADD = 828, IDC_PROF_REMOVE = 829 // v2.8.0
+    IDC_PROF_ADD = 828, IDC_PROF_REMOVE = 829, // v2.8.0
+    IDC_RSR_ENABLE = 830, IDC_RSR_SHARP, IDC_RIS_ENABLE, IDC_RIS_SHARP, // v2.9.0 RSR/RIS
+    IDC_OV_BG = 834, IDC_OV_BG_TRANSP, IDC_OV_OUTLINE, // v2.9.0 overlay plate/outline
+    IDC_MACRO_REPEAT = 837, IDC_MACRO_REPEAT_MS, // v2.9.0 macro hold-repeat
+    IDC_UPDATE_WHATSNEW = 839, IDC_WHATSNEW_CLOSE = 840 // v2.9.0 what's new
 };
 static const UINT WM_APP_SHOW = WM_APP + 1;
 static const UINT WM_APP_LEGION = WM_APP + 10;
@@ -2920,10 +2963,18 @@ static HWND g_hFanCooling;
 static HWND g_hResBtn[4], g_hHzBtn[2];
 static HWND g_hBright, g_hBrightVal, g_hVol, g_hVolVal, g_hMute, g_hWifi, g_hBt;
 static HWND g_hWarmEnable, g_hWarmSlider, g_hWarmVal; // v2.0.1
+static HWND g_hRsrEnable = nullptr, g_hRsrSharp = nullptr, g_hRsrVal = nullptr, g_hRsrHint = nullptr; // v2.9.0
+static HWND g_hRisEnable = nullptr, g_hRisSharp = nullptr, g_hRisVal = nullptr, g_hRisHint = nullptr; // v2.9.0
 static HWND g_hUpdateAuto = nullptr; // v2.1.0
 static HWND g_hUpdateCheck = nullptr, g_hUpdateOpen = nullptr,
-            g_hUpdateDownload = nullptr; // v2.6.9
-static HWND g_hGpInfo, g_hGpVib[4], g_hGpVibMode[5], g_hGpLight, g_hGpBright, g_hGpBrightVal;
+            g_hUpdateDownload = nullptr, g_hUpdateWhatsNew = nullptr; // v2.6.9 + v2.9.0 what's new
+static void WhatsNewMaybeShowAfterUpdate(const char* why); // v2.9.0
+static bool WhatsNewWindowVisible(); // v2.9.0
+static void WhatsNewNavScroll(int lines); // v2.9.0
+static void WhatsNewCloseWindow(const char* why); // v2.9.0
+static void WhatsNewRefreshLanguage(); // v2.9.0
+static void ForcePanelForeground(const char* why); // defined with nav
+static HWND g_hGpInfo, g_hGpVib[4], g_hGpLight, g_hGpBright, g_hGpBrightVal;
 static HWND g_hGpColor[6], g_hGpLMode[4], g_hGpTouch, g_hGpTpVib[4];
 static HWND g_hGpRemapVal[5], g_hGpDzL, g_hGpDzR, g_hGpDzLVal, g_hGpDzRVal;
 static HWND g_hLegionVal[2];
@@ -2954,11 +3005,14 @@ static DWORD g_calStartTick = 0, g_calAwaitDeadline = 0;
 static int g_calTimeoutSec = 30, g_calLastShownSec = -1;
 static const char* g_calStopReason = "";
 static HWND g_hMacroName, g_hMacroSteps, g_hMacroRecord; // v1.9.2
+static HWND g_hMacroRepeat = nullptr, g_hMacroRepeatMs = nullptr,
+            g_hMacroRepeatVal = nullptr; // v2.9.0 hold-repeat
 static HWND g_hFpsInfo, g_hFpsBtn[8];
 static HWND g_hRtssInfo = nullptr, g_hRtssBtn = nullptr; // v2.5.7
 static void RefreshRtssSection(); // defined with RTSS install below
 static HWND g_hSysBatt, g_hSysMic, g_hChargeLimit;
 static HWND g_hOvFont, g_hOvFontVal, g_hOvPalette[5], g_hOvAlerts, g_hOvBatTime;
+static HWND g_hOvBg, g_hOvBgTransp, g_hOvBgVal, g_hOvOutline; // v2.9.0 plate/outline
 static HWND g_hOvStyle[2] = {}; // v2.6.5 classic / Steam Deck
 static HWND g_hAppWidth, g_hAppWidthVal;
 static HWND g_hAppTheme[10];
@@ -3026,7 +3080,7 @@ static int g_baseContentH = 0, g_baseViewTop = 138, g_bottomH = 80;
 // blue = function on. Function indices are stable; ini stores
 // string keys. Implementation lives before AutoSetupLunaControl.
 static const int TILE_MAX = 12;
-static const int TILE_FUNC_COUNT = 35; // v2.8.0 +profile5..8 tiles // v2.8.0: gyro-mouse tile removed (32 in v2.6.3)
+static const int TILE_FUNC_COUNT = 37; // v2.9.0 +rsr/ris tiles // v2.8.0 +profile5..8 tiles
 static HWND g_hTile[TILE_MAX] = {};
 static HWND g_hTileAdd = nullptr, g_hTileEdit = nullptr;
 static HWND g_hTilePrev = nullptr, g_hTileNext = nullptr;
@@ -3138,7 +3192,9 @@ static void SyncThreadsUi(const char* why) {
 // page 0xFFA0, output report ID 0x05, 64-byte reports, zero
 // padded, no checksum. Controllers: left=0x03, right=0x04.
 //   vibration level : 05 06 67 02 [ctrl] [0=off,1=weak,2=med,3=strong] 01
-//   vibration mode  : 05 00 06 04 03 [1=FPS,2=Racing,3=AVG,4=SPG,5=RPG]
+//   vibration mode  : 05 00 06 04 03 [1..5] — NOT written any
+//                     more (v2.9.0: modes removed, firmware value
+//                     left as the user has it)
 //   touchpad on/off : 05 06 6B 02 04 [0/1] 01
 //   touchpad vib    : 05 00 06 06 00 [1=off,2=low,3=med,4=high]
 //   light on/off    : 05 06 70 02 [ctrl] [0/1] 01
@@ -3173,7 +3229,6 @@ struct GpState {
     bool xinputPresent = false;
     int mode = 0; // 0 none, 1 gamepad, 2 keyboard/mouse, 3 XInput only
     int vib = 1;        // 0..3 setter level, v2.4.7 fresh default weak
-    int vibMode = 1;    // 1..5, no readback -> ini
     bool light = true;
     int bright = 100;   // 0..100
     int r = 255, g = 255, b = 255;
@@ -3339,7 +3394,6 @@ static void WarmShutdown() {
 }
 static void GpSaveIni() {
     IniSetInt("gamepad", "vib", g_gp.vib);
-    IniSetInt("gamepad", "vibmode", g_gp.vibMode);
     IniSetInt("gamepad", "light", g_gp.light ? 1 : 0);
     IniSetInt("gamepad", "bright", g_gp.bright);
     IniSetInt("gamepad", "r", g_gp.r);
@@ -3353,7 +3407,8 @@ static void GpSaveIni() {
 }
 static void GpLoadIni() {
     g_gp.vib = IniGetInt("gamepad", "vib", 1); // v2.4.7
-    g_gp.vibMode = IniGetInt("gamepad", "vibmode", 1);
+    // Old ini key "vibmode" is ignored: vibration modes were
+    // removed (v2.9.0), the firmware mode is left untouched.
     g_gp.light = IniGetInt("gamepad", "light", 0) != 0; // v1.4: default OFF, checkbox must not glow when lighting is off
     g_gp.bright = IniGetInt("gamepad", "bright", 100);
     g_gp.r = IniGetInt("gamepad", "r", 255);
@@ -3861,7 +3916,6 @@ static void GpSyncUi() {
         SetWindowTextW(g_hGpBrightVal, b);
     }
     for (auto h : g_hGpVib) if (h) InvalidateRect(h, nullptr, TRUE);
-    for (auto h : g_hGpVibMode) if (h) InvalidateRect(h, nullptr, TRUE);
     for (auto h : g_hGpColor) if (h) InvalidateRect(h, nullptr, TRUE);
     for (auto h : g_hGpLMode) if (h) InvalidateRect(h, nullptr, TRUE);
     for (auto h : g_hGpTpVib) if (h) InvalidateRect(h, nullptr, TRUE);
@@ -3911,7 +3965,7 @@ static void GpPresencePoll(const char* why) {
     GpSyncUi();
     // v2.4.6: firmware can drop vibration settings across a
     // detach/sleep cycle and there is no reliable readback, so
-    // re-write the saved level/mode/touchpad vibration once per
+    // re-write the saved level/touchpad vibration once per
     // reconnect event (never on a timer).
     if (reconnected) GpReapplyVibration(why);
 }
@@ -3928,17 +3982,14 @@ static bool GpWriteVibLevel(int level, const char* what) {
     BYTE cmd[] = {0x06, 0x67, 0x02, 0x03, (BYTE)level, 0x01};
     return GpBoth(cmd, 6, 3, what);
 }
-static bool GpWriteVibMode(int mode, const char* what) {
-    BYTE cmd[] = {0x00, 0x06, 0x04, 0x03, (BYTE)mode};
-    return HidWrite(cmd, 5, what);
-}
 static bool GpWriteTpVib(int level, const char* what) {
     BYTE cmd[] = {0x00, 0x06, 0x06, 0x00, (BYTE)level};
     return HidWrite(cmd, 5, what);
 }
-// v2.4.6: re-write saved vibration settings (level, mode,
+// v2.4.6: re-write saved vibration settings (level,
 // touchpad) after a controller reconnect; firmware may have
-// reset them and no readback exists to check.
+// reset them and no readback exists to check. The firmware
+// vibration mode is never written any more (v2.9.0 removal).
 static void GpReapplyVibration(const char* why) {
     if (!g_startupVibration) {
         Log("vibration reapply (%s) skipped: startup vibration off in Advanced", why);
@@ -3946,14 +3997,119 @@ static void GpReapplyVibration(const char* why) {
     }
     bool ok1 = GpWriteVibLevel(g_gp.vib, "vibration-level-reapply");
     Sleep(50);
-    bool ok2 = GpWriteVibMode(g_gp.vibMode, "vibration-mode-reapply");
-    Sleep(50);
     bool ok3 = GpWriteTpVib(g_gp.tpVib, "touchpad-vibration-reapply");
-    Log("vibration reapply (%s): level=%d ok=%d mode=%d ok=%d tpvib=%d ok=%d",
-        why, g_gp.vib, ok1 ? 1 : 0, g_gp.vibMode, ok2 ? 1 : 0,
-        g_gp.tpVib, ok3 ? 1 : 0);
+    Log("vibration reapply (%s): level=%d ok=%d tpvib=%d ok=%d",
+        why, g_gp.vib, ok1 ? 1 : 0, g_gp.tpVib, ok3 ? 1 : 0);
 }
-static bool GpApplyVib(int level) {
+
+// v2.9.0 vibration preview: choosing a vibration level plays
+// one fixed XInput pattern, so the level can be felt
+// immediately without a game. Firmware vibration modes
+// (FPS/Racing/AVG/SPG/RPG) were removed by the user's
+// decision 2026-12-31: in preview they felt identical, only
+// the level (off/weak/medium/strong) differs. Pattern:
+// left motor alone 5/10/20/35%, right motor alone
+// 5/10/20/35%, then both at 50% as a reference. ~1.92 s
+// total, driven by panel timer 16 so the UI thread never
+// blocks. Motors are always stopped at the end, on restart,
+// on panel hide (WM_SHOWWINDOW) and on quit.
+struct XI_VIBRATION { WORD wLeftMotorSpeed; WORD wRightMotorSpeed; };
+typedef DWORD (WINAPI *PFN_XInputSetState)(DWORD, XI_VIBRATION*);
+static PFN_XInputSetState pXInputSetState = nullptr;
+static bool g_vibPrevInit = false, g_vibPrevActive = false;
+static int g_vibPrevStep = 0, g_vibPrevLevel = 0;
+static const struct { int left; int right; int ms; }
+kVibPrevPattern[] = {
+    {5, 0, 140}, {0, 0, 60}, {10, 0, 140}, {0, 0, 60},
+    {20, 0, 140}, {0, 0, 60}, {35, 0, 160}, {0, 0, 90},
+    {0, 5, 140}, {0, 0, 60}, {0, 10, 140}, {0, 0, 60},
+    {0, 20, 140}, {0, 0, 60}, {0, 35, 160}, {0, 0, 90},
+    {50, 50, 220},
+};
+static const int kVibPrevSteps =
+    (int)(sizeof(kVibPrevPattern) / sizeof(kVibPrevPattern[0]));
+static bool VibPreviewLoad() {
+    if (g_vibPrevInit) return pXInputSetState != nullptr;
+    g_vibPrevInit = true;
+    const wchar_t* dlls[] = {L"xinput1_4.dll", L"xinput1_3.dll",
+                             L"xinput9_1_0.dll"};
+    for (auto d : dlls) {
+        HMODULE m = LoadLibraryW(d);
+        if (!m) continue;
+        pXInputSetState = (PFN_XInputSetState)
+            GetProcAddress(m, "XInputSetState");
+        if (pXInputSetState) {
+            Log("vibration preview: XInput loaded %s",
+                ToUtf8(d).c_str());
+            return true;
+        }
+    }
+    Log("vibration preview: XInput not available");
+    return false;
+}
+static DWORD VibPreviewSet(int leftPct, int rightPct) {
+    if (!VibPreviewLoad()) return ERROR_DLL_NOT_FOUND;
+    XI_VIBRATION v{};
+    v.wLeftMotorSpeed = (WORD)(65535 * leftPct / 100);
+    v.wRightMotorSpeed = (WORD)(65535 * rightPct / 100);
+    return pXInputSetState(0, &v);
+}
+static void VibPreviewStop(const char* why) {
+    if (g_hwnd) KillTimer(g_hwnd, 16);
+    if (!g_vibPrevActive) return;
+    g_vibPrevActive = false;
+    DWORD err = VibPreviewSet(0, 0);
+    Log("vibration preview stop (%s): level=%d "
+        "XInputSetState(0) err=%lu", why, g_vibPrevLevel,
+        (unsigned long)err);
+}
+static bool VibPreviewStart(const char* why) {
+    VibPreviewStop("restart"); // never stack two patterns
+    g_vibPrevLevel = g_gp.vib;
+    if (g_vibPrevLevel <= 0) {
+        Log("vibration preview skipped (%s): level=off", why);
+        return false;
+    }
+    DWORD err = VibPreviewSet(kVibPrevPattern[0].left,
+                              kVibPrevPattern[0].right);
+    Log("vibration preview start (%s): level=%d "
+        "step=0 left=%d right=%d XInputSetState err=%lu", why,
+        g_vibPrevLevel, kVibPrevPattern[0].left,
+        kVibPrevPattern[0].right, (unsigned long)err);
+    if (err != ERROR_SUCCESS) {
+        VibPreviewSet(0, 0); // best effort: never leave motors on
+        return false;
+    }
+    g_vibPrevActive = true;
+    g_vibPrevStep = 0;
+    if (g_hwnd) SetTimer(g_hwnd, 16, kVibPrevPattern[0].ms,
+                         nullptr);
+    return true;
+}
+static void VibPreviewTick() {
+    if (!g_vibPrevActive) return;
+    g_vibPrevStep++;
+    if (g_vibPrevStep >= kVibPrevSteps) {
+        VibPreviewStop("pattern done");
+        return;
+    }
+    int left = kVibPrevPattern[g_vibPrevStep].left;
+    int right = kVibPrevPattern[g_vibPrevStep].right;
+    DWORD err = VibPreviewSet(left, right);
+    Log("vibration preview step=%d left=%d right=%d level=%d "
+        "XInputSetState err=%lu", g_vibPrevStep, left,
+        right, g_vibPrevLevel, (unsigned long)err);
+    if (err != ERROR_SUCCESS) {
+        VibPreviewStop("XInput error");
+        SetStatus(T(L"Предпросмотр вибрации недоступен — XInput не отвечает"));
+        return;
+    }
+    if (g_hwnd) SetTimer(g_hwnd, 16,
+                         kVibPrevPattern[g_vibPrevStep].ms,
+                         nullptr);
+}
+
+static bool GpApplyVib(int level, bool preview = true) {
     if (g_suppressVibApply) {
         g_gp.vib = level;
         Log("vibration apply suppressed at startup level=%d (startup vibration off)", level);
@@ -3961,26 +4117,22 @@ static bool GpApplyVib(int level) {
         return true;
     }
     g_gp.vib = level;
+    if (level <= 0) VibPreviewStop("vibration off");
     bool ok = GpWriteVibLevel(level, "vibration-level");
     if (ok) { // confirm pass: no readback, write once more (v2.4.6)
         Sleep(100);
         ok = GpWriteVibLevel(level, "vibration-level-confirm") && ok;
     }
     GpSaveIni(); GpSyncUi();
-    SetStatus(ok ? T(L"Вибрация геймпада применена")
-                 : T(L"Геймпад не найден — вибрация не применена"));
-    return ok;
-}
-static bool GpApplyVibMode(int mode) {
-    g_gp.vibMode = mode;
-    bool ok = GpWriteVibMode(mode, "vibration-mode");
-    if (ok) {
-        Sleep(100);
-        ok = GpWriteVibMode(mode, "vibration-mode-confirm") && ok;
+    if (!ok) {
+        SetStatus(T(L"Геймпад не найден — вибрация не применена"));
+    } else if (preview && level > 0) {
+        SetStatus(VibPreviewStart("level")
+            ? T(L"Вибрация применена — предпросмотр вибрации")
+            : T(L"Предпросмотр вибрации недоступен — XInput не отвечает"));
+    } else {
+        SetStatus(T(L"Вибрация геймпада применена"));
     }
-    GpSaveIni(); GpSyncUi();
-    SetStatus(ok ? T(L"Режим вибрации применён")
-                 : T(L"Геймпад не найден — режим вибрации не применён"));
     return ok;
 }
 static bool GpApplyLightProfile() {
@@ -4058,6 +4210,15 @@ static volatile LONG g_macroPlaying = 0;
 static HHOOK g_macroKbHook = nullptr, g_macroMouseHook = nullptr;
 static bool g_macroRecKeyDown[256] = {}; // v2.2.0 autorepeat filter
 static bool g_macroRecMouseDown[5] = {};
+// v2.9.0 hold-repeat, per macro slot. Old ini without the keys
+// loads repeat off (behaviour exactly as before).
+static bool g_macroRepeat[MACRO_COUNT] = {};
+static int g_macroRepeatMs[MACRO_COUNT] = {200, 200, 200, 200};
+static const int MACRO_REPEAT_MIN_MS = 50, MACRO_REPEAT_MAX_MS = 1000;
+static const DWORD MACRO_REPEAT_INITIAL_MS = 300;
+// Latest Y1..M3 bits from the HID listener (defined here so
+// the macro thread can poll hold state; listener updates it).
+static volatile LONG g_extraBitsAtomic = 0;
 
 static void MacroSaveIni() {
     std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
@@ -4080,6 +4241,11 @@ static void MacroSaveIni() {
         char key[16]; snprintf(key, sizeof(key), "macro%d", i + 1);
         WritePrivateProfileStringA("macros", key, v.c_str(),
                                    ToUtf8(ini.c_str()).c_str());
+        char rk[24], ik[24];
+        snprintf(rk, sizeof(rk), "macro%d_repeat", i + 1);
+        snprintf(ik, sizeof(ik), "macro%d_repeat_ms", i + 1);
+        IniSetInt("macros", rk, g_macroRepeat[i] ? 1 : 0);
+        IniSetInt("macros", ik, g_macroRepeatMs[i]);
     }
 }
 static void MacroLoadIni() {
@@ -4105,7 +4271,18 @@ static void MacroLoadIni() {
             else continue;
             g_macros[i].push_back(st);
         }
-        Log("macro %d loaded: %d steps", i + 1, (int)g_macros[i].size());
+        char rk[24], ik[24];
+        snprintf(rk, sizeof(rk), "macro%d_repeat", i + 1);
+        snprintf(ik, sizeof(ik), "macro%d_repeat_ms", i + 1);
+        g_macroRepeat[i] = IniGetInt("macros", rk, 0) != 0;
+        int ms = IniGetInt("macros", ik, 200);
+        ms = ((ms + 25) / 50) * 50; // snap to slider step
+        if (ms < MACRO_REPEAT_MIN_MS) ms = MACRO_REPEAT_MIN_MS;
+        if (ms > MACRO_REPEAT_MAX_MS) ms = MACRO_REPEAT_MAX_MS;
+        g_macroRepeatMs[i] = ms;
+        Log("macro %d loaded: %d steps repeat=%d repeat_ms=%d",
+            i + 1, (int)g_macros[i].size(),
+            g_macroRepeat[i] ? 1 : 0, g_macroRepeatMs[i]);
     }
 }
 static std::wstring MacroKeyName(int vk, int scan) {
@@ -4168,11 +4345,49 @@ static void MacroSyncUi() {
     if (g_hMacroRecord)
         SetWindowTextW(g_hMacroRecord,
                        T(g_macroRecording ? L"Стоп" : L"Записать"));
+    if (g_hMacroRepeat)
+        SendMessageW(g_hMacroRepeat, BM_SETCHECK,
+                     g_macroRepeat[g_macroSel] ? BST_CHECKED : BST_UNCHECKED, 0);
+    if (g_hMacroRepeatMs)
+        SendMessageW(g_hMacroRepeatMs, TBM_SETPOS, TRUE,
+                     g_macroRepeatMs[g_macroSel]);
+    if (g_hMacroRepeatVal) {
+        wchar_t b[24];
+        swprintf(b, 24, T(L"%d мс"), g_macroRepeatMs[g_macroSel]);
+        SetWindowTextW(g_hMacroRepeatVal, b);
+    }
+    // Interval only matters with repeat on; keep it visible but
+    // disabled otherwise so the state reads honestly.
+    if (g_hMacroRepeatMs)
+        EnableWindow(g_hMacroRepeatMs, g_macroRepeat[g_macroSel]);
 }
-struct MacroPlayCtx { int idx; std::vector<MacroStep> steps; };
-static DWORD WINAPI MacroPlayProc(LPVOID p) {
-    MacroPlayCtx* ctx = (MacroPlayCtx*)p;
-    Log("macro %d play start steps=%d", ctx->idx + 1, (int)ctx->steps.size());
+// holdKind: 0 = no physical hold source (test button, presets,
+// Legion short press on release) -> always a single pass.
+// 1 = extra button Y1..M3 (holdBtn 0..4, HID bits),
+// 2 = Legion L/R long press (holdBtn 0/1, listener state).
+struct MacroPlayCtx {
+    int idx; std::vector<MacroStep> steps;
+    bool repeat = false; int repeatMs = 200;
+    int holdKind = 0; int holdBtn = -1;
+    DWORD pressTick = 0;
+};
+static bool MacroHoldStillDown(const MacroPlayCtx* ctx) {
+    if (ctx->holdKind == 1) {
+        static const BYTE bits[5] = {0x80, 0x40, 0x20, 0x08, 0x04};
+        if (ctx->holdBtn < 0 || ctx->holdBtn > 4) return false;
+        return ((BYTE)g_extraBitsAtomic & bits[ctx->holdBtn]) != 0;
+    }
+    if (ctx->holdKind == 2) {
+        if (ctx->holdBtn < 0 || ctx->holdBtn > 1) return false;
+        return (g_legionBtnAtomic & (1 << ctx->holdBtn)) != 0;
+    }
+    return false;
+}
+// One full pass. Anything left pressed is auto-released at the
+// end of the pass, so repeats never overlap or stick.
+static void MacroPlayPass(MacroPlayCtx* ctx, int pass) {
+    Log("macro %d play start steps=%d pass=%d", ctx->idx + 1,
+        (int)ctx->steps.size(), pass);
     std::vector<MacroStep> pressed;
     for (auto& st : ctx->steps) {
         if (st.delayMs > 0) Sleep(st.delayMs > 5000 ? 5000 : st.delayMs);
@@ -4192,6 +4407,10 @@ static DWORD WINAPI MacroPlayProc(LPVOID p) {
                 st.code == VK_LWIN || st.code == VK_RWIN)
                 in.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
             if (st.down) pressed.push_back(st);
+            else for (int i = (int)pressed.size() - 1; i >= 0; i--)
+                if (pressed[i].type == 0 && pressed[i].code == st.code) {
+                    pressed.erase(pressed.begin() + i); break;
+                }
         } else if (st.type == 1) {
             static const DWORD dn[5] = {MOUSEEVENTF_LEFTDOWN,
                 MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_MIDDLEDOWN,
@@ -4204,6 +4423,10 @@ static DWORD WINAPI MacroPlayProc(LPVOID p) {
             in.mi.dwFlags = st.down ? dn[b] : up[b];
             if (b >= 3) in.mi.mouseData = (DWORD)(b - 2); // XBUTTON1/2
             if (st.down) pressed.push_back(st);
+            else for (int i = (int)pressed.size() - 1; i >= 0; i--)
+                if (pressed[i].type == 1 && pressed[i].code == st.code) {
+                    pressed.erase(pressed.begin() + i); break;
+                }
         } else if (st.type == 2) {
             in.type = INPUT_MOUSE;
             in.mi.dwFlags = MOUSEEVENTF_WHEEL;
@@ -4228,11 +4451,6 @@ static DWORD WINAPI MacroPlayProc(LPVOID p) {
     // Release anything the macro left pressed (unbalanced macro).
     for (int i = (int)pressed.size() - 1; i >= 0; i--) {
         MacroStep st = pressed[i]; st.down = false; st.delayMs = 0;
-        bool still = false;
-        for (auto& s2 : ctx->steps)
-            if (s2.type == st.type && s2.code == st.code && !s2.down)
-                still = true;
-        if (still) continue;
         INPUT in{};
         if (st.type == 0) {
             in.type = INPUT_KEYBOARD;
@@ -4251,12 +4469,53 @@ static DWORD WINAPI MacroPlayProc(LPVOID p) {
         Log("macro %d auto-release type=%d code=%d", ctx->idx + 1,
             st.type, st.code);
     }
-    Log("macro %d play done", ctx->idx + 1);
+    Log("macro %d play done pass=%d", ctx->idx + 1, pass);
+}
+static DWORD WINAPI MacroPlayProc(LPVOID p) {
+    MacroPlayCtx* ctx = (MacroPlayCtx*)p;
+    int pass = 1;
+    if (ctx->repeat)
+        Log("macro %d hold-repeat start kind=%d btn=%d interval=%dms",
+            ctx->idx + 1, ctx->holdKind, ctx->holdBtn, ctx->repeatMs);
+    for (;;) {
+        MacroPlayPass(ctx, pass);
+        if (!ctx->repeat) break;
+        if (!MacroHoldStillDown(ctx)) {
+            Log("macro %d hold-repeat stop: released passes=%d",
+                ctx->idx + 1, pass);
+            break;
+        }
+        // Next pass starts after the interval counted from the
+        // end of this pass; the first repeat additionally waits
+        // out the initial hold delay from the press, so a plain
+        // tap never doubles. A long macro never overlaps itself.
+        DWORD now = GetTickCount();
+        DWORD earliest = now + (DWORD)ctx->repeatMs;
+        if (pass == 1) {
+            DWORD init = ctx->pressTick +
+                (MACRO_REPEAT_INITIAL_MS > (DWORD)ctx->repeatMs
+                     ? MACRO_REPEAT_INITIAL_MS : (DWORD)ctx->repeatMs);
+            if ((LONG)(init - earliest) > 0) earliest = init;
+        }
+        bool released = false;
+        while ((LONG)(earliest - GetTickCount()) > 0) {
+            if (!MacroHoldStillDown(ctx)) { released = true; break; }
+            Sleep(10);
+        }
+        if (released || !MacroHoldStillDown(ctx)) {
+            Log("macro %d hold-repeat stop: released while waiting passes=%d",
+                ctx->idx + 1, pass);
+            break;
+        }
+        pass++;
+        Log("macro %d hold-repeat pass=%d", ctx->idx + 1, pass);
+    }
     InterlockedExchange(&g_macroPlaying, 0);
     delete ctx;
     return 0;
 }
-static void MacroPlay(int idx, const char* src) {
+static void MacroPlay(int idx, const char* src,
+                      int holdKind = 0, int holdBtn = -1) {
     if (idx < 0 || idx >= MACRO_COUNT) return;
     if (g_macroRecording) { Log("macro play blocked: recording"); return; }
     if (g_macros[idx].empty()) {
@@ -4271,7 +4530,15 @@ static void MacroPlay(int idx, const char* src) {
     swprintf(b, 96, T(L"Играю макрос %d (%d шагов)"), idx + 1,
              (int)g_macros[idx].size());
     SetStatus(b);
-    MacroPlayCtx* ctx = new MacroPlayCtx{idx, g_macros[idx]};
+    MacroPlayCtx* ctx = new MacroPlayCtx();
+    ctx->idx = idx; ctx->steps = g_macros[idx];
+    ctx->repeat = g_macroRepeat[idx] && holdKind != 0;
+    ctx->repeatMs = g_macroRepeatMs[idx];
+    ctx->holdKind = holdKind; ctx->holdBtn = holdBtn;
+    ctx->pressTick = GetTickCount();
+    Log("macro %d play src=%s repeat=%d interval=%d holdKind=%d holdBtn=%d",
+        idx + 1, src, ctx->repeat ? 1 : 0, ctx->repeatMs,
+        holdKind, holdBtn);
     HANDLE th = CreateThread(nullptr, 0, MacroPlayProc, ctx, 0, nullptr);
     if (th) CloseHandle(th);
     else { InterlockedExchange(&g_macroPlaying, 0); delete ctx; }
@@ -5046,7 +5313,11 @@ static void LegionDoAction(int btn, bool isLong = false, DWORD holdMs = 0) {
             break;
         }
         case 8: case 9: case 10: case 11:
-            MacroPlay(a - 8, "legion button");
+            // Repeat only on long press: short fires on release,
+            // when there is nothing left to hold. Long fires
+            // while held and the listener state is reliable.
+            MacroPlay(a - 8, "legion button",
+                      isLong ? 2 : 0, isLong ? btn : -1);
             break;
         case 12: case 13: // v2.3.1 window cycle
             if (g_hwnd)
@@ -5086,7 +5357,6 @@ struct ExtraBtnState {
 static ExtraBtnState g_eb;
 // v2.6.3: latest extra-button byte for the stick cursor
 // thread (Y1..M3 activation); 0 when the HID stream is down.
-static volatile LONG g_extraBitsAtomic = 0;
 static void ExtraBtnReset() {
     g_eb = ExtraBtnState();
     InterlockedExchange(&g_extraBitsAtomic, 0);
@@ -7007,6 +7277,9 @@ struct OvCfg {
     int frameSource = 0; // v2.5.1: 0 own ETW, 1 RTSS, 2 auto
     int style = 0; // v2.6.5: 0 classic, 1 Steam Deck top bar
     int classicLayout = 0; // v2.6.6: classic top/left, kept while Deck/hidden
+    bool bgPlate = true; // v2.9.0: dark plate behind classic overlay text
+    int bgTransparency = 35; // v2.9.0: plate transparency percent 0..90 (0=opaque)
+    bool textOutline = false; // v2.9.0: dark outline around classic text
     bool blocks[OVB_COUNT];
     COLORREF colFps = RGB(120,255,140), colCpu = RGB(80,220,255),
              colGpu = RGB(255,160,80), colRam = RGB(255,220,90),
@@ -7028,7 +7301,7 @@ static volatile long g_ovCpuTemp = -1, g_ovGpuTemp = -1; // v2.5.0 firmware
 static volatile long g_ovLimMode = -1, g_ovLimSpl = -1,
                      g_ovLimSppt = -1, g_ovLimFppt = -1;
 static const UINT WM_OV_APPLY = WM_APP + 20;
-static HWND g_hOvEnable = nullptr, g_hOvLayout[3] = {};
+static HWND g_hOvLayout[3] = {}; // v2.9.0: one control top/left/off, no enable checkbox
 static HWND g_hOvBlock[OVB_COUNT] = {};
 static HWND g_hOvInfo = nullptr;
 static HWND g_hOvFsrc[3] = {}; // v2.5.1 frame source buttons
@@ -7090,6 +7363,17 @@ static void OvLoadConfig() {
     c.layout = (int)GetPrivateProfileIntW(L"overlay", L"layout", 0,
                                           ini.c_str());
     if (c.layout < 0 || c.layout > 2) c.layout = 0;
+    // v2.9.0 migration: old ini had enabled + layout(top/left/
+    // hidden) as two overlapping controls. Now one state:
+    // top / left / off. enabled=0 or layout=2 both migrate to
+    // off, preserving classicLayout for the way back; the
+    // visible state does not change.
+    if (c.layout == 2) {
+        Log("overlay migration: old hidden layout -> off (enabled was %d)",
+            c.enabled ? 1 : 0);
+        c.enabled = false;
+        c.layout = 0; // classicLayout below restores top/left
+    }
     c.fontSize = (int)GetPrivateProfileIntW(L"overlay", L"font_size",
                                             c.fontSize, src.c_str());
     c.topOffset = (int)GetPrivateProfileIntW(L"overlay", L"top_offset",
@@ -7121,6 +7405,35 @@ static void OvLoadConfig() {
     if (c.classicLayout < 0 || c.classicLayout > 1)
         c.classicLayout = c.layout == 1 ? 1 : 0;
     if (c.palette < 0 || c.palette > 4) c.palette = 0;
+    // v2.9.0: absent keys in an old ini get the new defaults
+    // (plate on at 35%% transparency = the old 65%% density,
+    // so light backgrounds are readable at once, outline
+    // off); the user can turn the plate off to get the old
+    // fully transparent look back. The slider is honest
+    // transparency now (0%% = opaque plate, higher = more
+    // see-through); the previous bg_density key migrates by
+    // transparency = 100 - density, visual state unchanged.
+    c.bgPlate = GetPrivateProfileIntW(L"overlay", L"bg_plate", 1,
+                                      ini.c_str()) != 0;
+    if (OvIniHasKey(ini, L"overlay", L"bg_transparency")) {
+        c.bgTransparency = (int)GetPrivateProfileIntW(
+            L"overlay", L"bg_transparency", 35, ini.c_str());
+    } else if (OvIniHasKey(ini, L"overlay", L"bg_density")) {
+        int density = (int)GetPrivateProfileIntW(
+            L"overlay", L"bg_density", 65, ini.c_str());
+        if (density < 10) density = 10;
+        if (density > 100) density = 100;
+        c.bgTransparency = 100 - density;
+        Log("overlay migration: bg_density=%d -> bg_transparency=%d",
+            density, c.bgTransparency);
+    } else {
+        c.bgTransparency = 35;
+    }
+    if (c.bgTransparency < 0) c.bgTransparency = 0;
+    if (c.bgTransparency > 90) c.bgTransparency = 90;
+    c.textOutline = GetPrivateProfileIntW(L"overlay",
+                                          L"text_outline", 0,
+                                          ini.c_str()) != 0;
     for (int i = 0; i < OVB_COUNT; i++) {
         wchar_t key[16];
         MultiByteToWideChar(CP_UTF8, 0, OV_BLOCK_KEYS[i], -1, key, 16);
@@ -7143,10 +7456,12 @@ static void OvLoadConfig() {
     AcquireSRWLockExclusive(&g_ovLock);
     g_ov = c;
     ReleaseSRWLockExclusive(&g_ovLock);
-    Log("overlay config enabled=%d layout=%d effLayout=%d classicLayout=%d style=%d font=%d offset=%d frame_source=%d",
+    Log("overlay config enabled=%d layout=%d effLayout=%d classicLayout=%d style=%d font=%d offset=%d frame_source=%d bg_plate=%d bg_transparency=%d text_outline=%d",
         c.enabled ? 1 : 0, c.layout, OvEffectiveLayout(c),
         c.classicLayout, c.style, c.fontSize,
-        c.topOffset, c.frameSource);
+        c.topOffset, c.frameSource,
+        c.bgPlate ? 1 : 0, c.bgTransparency,
+        c.textOutline ? 1 : 0);
 }
 static void OvSaveConfig() {
     OvCfg c = OvCfgCopy();
@@ -7167,6 +7482,9 @@ static void OvSaveConfig() {
     setInt(L"overlay", L"frame_source", c.frameSource);
     setInt(L"overlay", L"style", c.style); // v2.6.5
     setInt(L"overlay", L"classic_layout", c.classicLayout); // v2.6.6
+    setInt(L"overlay", L"bg_plate", c.bgPlate ? 1 : 0); // v2.9.0
+    setInt(L"overlay", L"bg_transparency", c.bgTransparency); // v2.9.0
+    setInt(L"overlay", L"text_outline", c.textOutline ? 1 : 0); // v2.9.0
     for (int i = 0; i < OVB_COUNT; i++) {
         wchar_t key[16];
         MultiByteToWideChar(CP_UTF8, 0, OV_BLOCK_KEYS[i], -1, key, 16);
@@ -7644,11 +7962,16 @@ typedef int64_t adlx_int64; typedef double adlx_double;
 typedef long adlx_long; typedef uint8_t adlx_bool;
 struct IADLXSystem; struct IADLXGPUList; struct IADLXGPU;
 struct IADLXPerf; struct IADLXMetrics;
+struct IADLX3DSettingsServices;
+struct IADLX3DRadeonSuperResolution;
+struct IADLX3DImageSharpening;
+struct ADLX_IntRange { adlx_int minValue; adlx_int maxValue; adlx_int step; };
 struct IADLXSystemVtbl {
     void* GetHybridGraphicsType;
     ADLX_RESULT (__stdcall* GetGPUs)(IADLXSystem*, IADLXGPUList**);
     void* QueryInterface; void* GetDisplaysServices; void* GetDesktopsServices;
-    void* GetGPUsChangedHandling; void* EnableLog; void* Get3DSettingsServices;
+    void* GetGPUsChangedHandling; void* EnableLog;
+    ADLX_RESULT (__stdcall* Get3DSettingsServices)(IADLXSystem*, IADLX3DSettingsServices**);
     void* GetGPUTuningServices;
     ADLX_RESULT (__stdcall* GetPerformanceMonitoringServices)(IADLXSystem*, IADLXPerf**);
     void* TotalSystemRAM; void* GetI2C;
@@ -7709,6 +8032,52 @@ struct IADLXMetricsVtbl {
     ADLX_RESULT (__stdcall* GPUVoltage)(IADLXMetrics*, adlx_int*);
 };
 struct IADLXMetrics { const IADLXMetricsVtbl* pVtbl; };
+// v2.9.0 RSR/RIS: vtable layouts verified against the official
+// ADLX SDK I3DSettings.h in the read-only diagnostic that ran
+// on the user's Legion Go 2026-12-31. GetRadeonSuperResolution
+// takes no GPU, GetImageSharpening takes the GPU; in the RSR
+// vtable SetEnabled sits between IsEnabled and
+// GetSharpnessRange.
+struct IADLX3DSettingsServicesVtbl {
+    void* Acquire;
+    adlx_long (__stdcall* Release)(IADLX3DSettingsServices*);
+    void* QueryInterface;
+    void* GetAntiLag; void* GetChill; void* GetBoost;
+    ADLX_RESULT (__stdcall* GetImageSharpening)(
+        IADLX3DSettingsServices*, IADLXGPU*, IADLX3DImageSharpening**);
+    void* GetEnhancedSync; void* GetWaitForVerticalRefresh;
+    void* GetFrameRateTargetControl; void* GetAntiAliasing;
+    void* GetMorphologicalAntiAliasing; void* GetAnisotropicFiltering;
+    void* GetTessellation;
+    ADLX_RESULT (__stdcall* GetRadeonSuperResolution)(
+        IADLX3DSettingsServices*, IADLX3DRadeonSuperResolution**);
+    void* GetResetShaderCache; void* Get3DSettingsChangedHandling;
+};
+struct IADLX3DSettingsServices { const IADLX3DSettingsServicesVtbl* pVtbl; };
+struct IADLX3DRadeonSuperResolutionVtbl {
+    void* Acquire;
+    adlx_long (__stdcall* Release)(IADLX3DRadeonSuperResolution*);
+    void* QueryInterface;
+    ADLX_RESULT (__stdcall* IsSupported)(IADLX3DRadeonSuperResolution*, adlx_bool*);
+    ADLX_RESULT (__stdcall* IsEnabled)(IADLX3DRadeonSuperResolution*, adlx_bool*);
+    ADLX_RESULT (__stdcall* SetEnabled)(IADLX3DRadeonSuperResolution*, adlx_bool);
+    ADLX_RESULT (__stdcall* GetSharpnessRange)(IADLX3DRadeonSuperResolution*, ADLX_IntRange*);
+    ADLX_RESULT (__stdcall* GetSharpness)(IADLX3DRadeonSuperResolution*, adlx_int*);
+    ADLX_RESULT (__stdcall* SetSharpness)(IADLX3DRadeonSuperResolution*, adlx_int);
+};
+struct IADLX3DRadeonSuperResolution { const IADLX3DRadeonSuperResolutionVtbl* pVtbl; };
+struct IADLX3DImageSharpeningVtbl {
+    void* Acquire;
+    adlx_long (__stdcall* Release)(IADLX3DImageSharpening*);
+    void* QueryInterface;
+    ADLX_RESULT (__stdcall* IsSupported)(IADLX3DImageSharpening*, adlx_bool*);
+    ADLX_RESULT (__stdcall* IsEnabled)(IADLX3DImageSharpening*, adlx_bool*);
+    ADLX_RESULT (__stdcall* GetSharpnessRange)(IADLX3DImageSharpening*, ADLX_IntRange*);
+    ADLX_RESULT (__stdcall* GetSharpness)(IADLX3DImageSharpening*, adlx_int*);
+    ADLX_RESULT (__stdcall* SetEnabled)(IADLX3DImageSharpening*, adlx_bool);
+    ADLX_RESULT (__stdcall* SetSharpness)(IADLX3DImageSharpening*, adlx_int);
+};
+struct IADLX3DImageSharpening { const IADLX3DImageSharpeningVtbl* pVtbl; };
 typedef ADLX_RESULT (*PFN_ADLXInit)(uint64_t, IADLXSystem**);
 typedef ADLX_RESULT (*PFN_ADLXVer)(const char**);
 
@@ -7716,6 +8085,7 @@ static bool g_adlxOk = false, g_adlxTried = false;
 static ULONGLONG g_adlxRetryAt = 0;
 static IADLXPerf* g_adlxPerf = nullptr;
 static IADLXGPU* g_adlxGpu = nullptr;
+static IADLXSystem* g_adlxSys = nullptr; // v2.9.0 RSR/RIS
 static double g_adlxVramTotalMb = -1;
 static bool AdlxInit() {
     if (g_adlxOk) return true;
@@ -7778,10 +8148,294 @@ static bool AdlxInit() {
         g_adlxVramTotalMb = (double)totalVram;
     g_adlxPerf = perf;
     g_adlxGpu = gpu;
+    g_adlxSys = sys; // v2.9.0 RSR/RIS
     g_adlxOk = true;
     Log("adlx: ready gpu=%s vramTotal=%.0f MB",
         name ? name : "?", g_adlxVramTotalMb);
     return true;
+}
+
+
+// ---- v2.9.0: RSR / RIS via ADLX 3D settings ----
+// Driver is the source of truth: state is read back after
+// every change and on panel open, never saved to ini and
+// never reapplied at startup. Proven on the user's Legion Go
+// by the read-only diagnostic 2026-12-31: without GPU Scaling
+// every RSR query returns ADLX_FAIL; with it RSR supported,
+// sharpness 0..100 step 1; RIS supported, 10..100 step 10.
+// Ranges below always come from GetSharpnessRange, not
+// hardcoded. RSR/RIS may be mutually exclusive in the
+// driver, so both states are re-read after any change.
+struct GfxFeature {
+    bool supported = false, enabled = false;
+    int sharpness = 0, rangeMin = 0, rangeMax = 100, rangeStep = 1;
+    ADLX_RESULT rSupported = -1, rEnabled = -1, rRange = -1, rSharp = -1;
+};
+static GfxFeature g_rsrState, g_risState;
+static int GfxSnapSharpness(const GfxFeature& f, int v) {
+    int step = f.rangeStep > 0 ? f.rangeStep : 1;
+    if (v < f.rangeMin) v = f.rangeMin;
+    if (v > f.rangeMax) v = f.rangeMax;
+    int snapped = f.rangeMin +
+        ((v - f.rangeMin + step / 2) / step) * step;
+    if (snapped > f.rangeMax) snapped = f.rangeMax;
+    return snapped;
+}
+// Acquire fresh interfaces each time: GPU Scaling can be
+// toggled in Adrenalin while LunaControl runs, and a cached
+// RSR interface from the unsupported state must not stick.
+static bool GfxReadBoth(const char* why) {
+    GfxFeature rsr, ris;
+    if (!AdlxInit() || !g_adlxSys || !g_adlxGpu) {
+        Log("gfx rsr/ris read (%s): ADLX unavailable", why);
+        g_rsrState = rsr; g_risState = ris;
+        return false;
+    }
+    IADLX3DSettingsServices* svc = nullptr;
+    ADLX_RESULT rSvc = g_adlxSys->pVtbl->Get3DSettingsServices(
+        g_adlxSys, &svc);
+    if (rSvc != 0 || !svc) {
+        Log("gfx rsr/ris read (%s): Get3DSettingsServices result=%d",
+            why, (int)rSvc);
+        g_rsrState = rsr; g_risState = ris;
+        return false;
+    }
+    IADLX3DRadeonSuperResolution* rsrIf = nullptr;
+    ADLX_RESULT rGetRsr = svc->pVtbl->GetRadeonSuperResolution(svc, &rsrIf);
+    if (rGetRsr == 0 && rsrIf) {
+        adlx_bool sup = 0, en = 0;
+        ADLX_IntRange range{}; adlx_int sharp = 0;
+        rsr.rSupported = rsrIf->pVtbl->IsSupported(rsrIf, &sup);
+        rsr.rEnabled = rsrIf->pVtbl->IsEnabled(rsrIf, &en);
+        rsr.rRange = rsrIf->pVtbl->GetSharpnessRange(rsrIf, &range);
+        rsr.rSharp = rsrIf->pVtbl->GetSharpness(rsrIf, &sharp);
+        rsr.supported = rsr.rSupported == 0 && sup != 0;
+        rsr.enabled = rsr.rEnabled == 0 && en != 0;
+        if (rsr.rRange == 0 && range.maxValue > range.minValue) {
+            rsr.rangeMin = range.minValue;
+            rsr.rangeMax = range.maxValue;
+            rsr.rangeStep = range.step > 0 ? range.step : 1;
+        }
+        if (rsr.rSharp == 0) rsr.sharpness = sharp;
+        rsrIf->pVtbl->Release(rsrIf);
+    }
+    IADLX3DImageSharpening* risIf = nullptr;
+    ADLX_RESULT rGetRis = svc->pVtbl->GetImageSharpening(
+        svc, g_adlxGpu, &risIf);
+    if (rGetRis == 0 && risIf) {
+        adlx_bool sup = 0, en = 0;
+        ADLX_IntRange range{}; adlx_int sharp = 0;
+        ris.rSupported = risIf->pVtbl->IsSupported(risIf, &sup);
+        ris.rEnabled = risIf->pVtbl->IsEnabled(risIf, &en);
+        ris.rRange = risIf->pVtbl->GetSharpnessRange(risIf, &range);
+        ris.rSharp = risIf->pVtbl->GetSharpness(risIf, &sharp);
+        ris.supported = ris.rSupported == 0 && sup != 0;
+        ris.enabled = ris.rEnabled == 0 && en != 0;
+        if (ris.rRange == 0 && range.maxValue > range.minValue) {
+            ris.rangeMin = range.minValue;
+            ris.rangeMax = range.maxValue;
+            ris.rangeStep = range.step > 0 ? range.step : 1;
+        }
+        if (ris.rSharp == 0) ris.sharpness = sharp;
+        risIf->pVtbl->Release(risIf);
+    }
+    svc->pVtbl->Release(svc);
+    g_rsrState = rsr; g_risState = ris;
+    Log("gfx readback (%s): rsr get=%d sup=%d/%d en=%d/%d range=%d %d..%d step %d sharp=%d/%d | ris get=%d sup=%d/%d en=%d/%d range=%d %d..%d step %d sharp=%d/%d",
+        why, (int)rGetRsr, (int)rsr.rSupported, rsr.supported ? 1 : 0,
+        (int)rsr.rEnabled, rsr.enabled ? 1 : 0, (int)rsr.rRange,
+        rsr.rangeMin, rsr.rangeMax, rsr.rangeStep,
+        (int)rsr.rSharp, rsr.sharpness,
+        (int)rGetRis, (int)ris.rSupported, ris.supported ? 1 : 0,
+        (int)ris.rEnabled, ris.enabled ? 1 : 0, (int)ris.rRange,
+        ris.rangeMin, ris.rangeMax, ris.rangeStep,
+        (int)ris.rSharp, ris.sharpness);
+    return true;
+}
+static void GfxSyncUi() {
+    auto sync = [](HWND chk, HWND slider, HWND val, HWND hint,
+                   const GfxFeature& f, const wchar_t* hintText) {
+        if (!chk) return;
+        SendMessageW(chk, BM_SETCHECK,
+                     f.enabled ? BST_CHECKED : BST_UNCHECKED, 0);
+        EnableWindow(chk, f.supported);
+        if (slider) {
+            SendMessageW(slider, TBM_SETRANGE, TRUE,
+                         MAKELPARAM(f.rangeMin, f.rangeMax));
+            SendMessageW(slider, TBM_SETLINESIZE, 0, f.rangeStep);
+            SendMessageW(slider, TBM_SETPAGESIZE, 0, f.rangeStep);
+            SendMessageW(slider, TBM_SETPOS, TRUE, f.sharpness);
+            EnableWindow(slider, f.supported);
+        }
+        if (val) {
+            wchar_t b[16];
+            if (f.supported) swprintf(b, 16, L"%d", f.sharpness);
+            else swprintf(b, 16, L"--");
+            SetWindowTextW(val, b);
+        }
+        if (hint) SetWindowTextW(hint, f.supported ? L"" : hintText);
+    };
+    sync(g_hRsrEnable, g_hRsrSharp, g_hRsrVal, g_hRsrHint, g_rsrState,
+         T(L"Включите GPU Scaling в AMD Adrenalin"));
+    sync(g_hRisEnable, g_hRisSharp, g_hRisVal, g_hRisHint, g_risState,
+         T(L"RIS недоступен в драйвере AMD"));
+    TilesRefresh(); // v2.9.0: RSR/RIS tiles show the same readback
+}
+static void GfxRefreshUi(const char* why) {
+    if (!g_hRsrEnable) return;
+    GfxReadBoth(why);
+    GfxSyncUi();
+}
+static void GfxSetEnabled(bool isRsr, bool on) {
+    const char* name = isRsr ? "rsr" : "ris";
+    ADLX_RESULT rSet = -1;
+    if (AdlxInit() && g_adlxSys && g_adlxGpu) {
+        IADLX3DSettingsServices* svc = nullptr;
+        if (g_adlxSys->pVtbl->Get3DSettingsServices(g_adlxSys, &svc) == 0 && svc) {
+            if (isRsr) {
+                IADLX3DRadeonSuperResolution* f = nullptr;
+                if (svc->pVtbl->GetRadeonSuperResolution(svc, &f) == 0 && f) {
+                    rSet = f->pVtbl->SetEnabled(f, on ? 1 : 0);
+                    f->pVtbl->Release(f);
+                }
+            } else {
+                IADLX3DImageSharpening* f = nullptr;
+                if (svc->pVtbl->GetImageSharpening(svc, g_adlxGpu, &f) == 0 && f) {
+                    rSet = f->pVtbl->SetEnabled(f, on ? 1 : 0);
+                    f->pVtbl->Release(f);
+                }
+            }
+            svc->pVtbl->Release(svc);
+        }
+    }
+    Log("gfx %s SetEnabled(%d) result=%d", name, on ? 1 : 0, (int)rSet);
+    GfxReadBoth(isRsr ? "rsr toggle" : "ris toggle");
+    GfxSyncUi();
+    const GfxFeature& f = isRsr ? g_rsrState : g_risState;
+    if (rSet != 0 || f.enabled != on)
+        SetStatus(isRsr ? T(L"Драйвер отклонил RSR — см. лог")
+                        : T(L"Драйвер отклонил RIS — см. лог"));
+    else
+        SetStatus(isRsr ? (on ? T(L"RSR включён") : T(L"RSR выключен"))
+                        : (on ? T(L"RIS включён") : T(L"RIS выключен")));
+}
+// v2.9.0: sharpness is set enable-first. Proven by the user log
+// 2026-12-31: with RIS disabled, SetSharpness(10) returns
+// ADLX_FAIL (3) and sharpness stays 100, so the tile enabled
+// at 100 and the next press turned it off — the 10..100 cycle
+// never happened for RIS. With RIS enabled SetSharpness works
+// (result=0). So whenever sharpness is set while the feature
+// is off (tile cycle start, slider moved while off), enable
+// first, then set sharpness, then read back. Same order for
+// RSR: its cycle already worked and readback confirms it.
+static void GfxSetSharpness(bool isRsr, int value) {
+    const char* name = isRsr ? "rsr" : "ris";
+    const bool wasEnabled = (isRsr ? g_rsrState : g_risState).enabled;
+    int snapped = GfxSnapSharpness(isRsr ? g_rsrState : g_risState, value);
+    ADLX_RESULT rSet = -1, rEnable = 0;
+    if (AdlxInit() && g_adlxSys && g_adlxGpu) {
+        IADLX3DSettingsServices* svc = nullptr;
+        if (g_adlxSys->pVtbl->Get3DSettingsServices(g_adlxSys, &svc) == 0 && svc) {
+            if (isRsr) {
+                IADLX3DRadeonSuperResolution* f = nullptr;
+                if (svc->pVtbl->GetRadeonSuperResolution(svc, &f) == 0 && f) {
+                    if (!wasEnabled)
+                        rEnable = f->pVtbl->SetEnabled(f, 1);
+                    rSet = f->pVtbl->SetSharpness(f, snapped);
+                    f->pVtbl->Release(f);
+                }
+            } else {
+                IADLX3DImageSharpening* f = nullptr;
+                if (svc->pVtbl->GetImageSharpening(svc, g_adlxGpu, &f) == 0 && f) {
+                    if (!wasEnabled)
+                        rEnable = f->pVtbl->SetEnabled(f, 1);
+                    rSet = f->pVtbl->SetSharpness(f, snapped);
+                    f->pVtbl->Release(f);
+                }
+            }
+            svc->pVtbl->Release(svc);
+        }
+    }
+    if (!wasEnabled)
+        Log("gfx %s SetEnabled(1) result=%d (enable-first before sharpness)",
+            name, (int)rEnable);
+    Log("gfx %s SetSharpness(%d) result=%d", name, snapped, (int)rSet);
+    GfxReadBoth(isRsr ? "rsr sharpness" : "ris sharpness");
+    GfxSyncUi();
+    const GfxFeature& f = isRsr ? g_rsrState : g_risState;
+    if (rSet != 0 || rEnable != 0)
+        SetStatus(isRsr ? T(L"Драйвер отклонил RSR — см. лог")
+                        : T(L"Драйвер отклонил RIS — см. лог"));
+    else {
+        wchar_t b[64];
+        // Slider/tile while off enables the feature: say so.
+        if (!wasEnabled)
+            swprintf(b, 64, isRsr ? T(L"RSR включён, резкость: %d")
+                                  : T(L"RIS включён, резкость: %d"),
+                     f.sharpness);
+        else
+            swprintf(b, 64, isRsr ? T(L"Резкость RSR: %d")
+                                  : T(L"Резкость RIS: %d"), f.sharpness);
+        SetStatus(b);
+    }
+}
+
+// v2.9.0: RSR/RIS tile cycle, deterministic as the user asked:
+// off -> press turns it on at sharpness 10 -> every press
+// raises sharpness to the next ten (85 -> 90 -> 100) -> at
+// 100 the next press turns it off. The driver's stored
+// sharpness is NOT kept on tile enable: with stored 100 the
+// old build enabled at 100 and the next press turned it off,
+// so the 10..100 cycle never happened (user log 2026-12-31).
+// Sliders in the section still set any value; the tile then
+// continues the cycle from the actual readback value. Both
+// states are re-read after every step (mutual exclusion in
+// the driver shows as fact on tiles and section controls).
+static void GfxTileCycle(bool isRsr) {
+    const char* name = isRsr ? "rsr" : "ris";
+    GfxReadBoth(isRsr ? "rsr tile" : "ris tile");
+    const GfxFeature& f = isRsr ? g_rsrState : g_risState;
+    const bool wasEnabled = f.enabled;
+    const int wasSharp = f.sharpness;
+    Log("tile %s press: supported=%d enabled=%d sharpness=%d",
+        name, f.supported ? 1 : 0, f.enabled ? 1 : 0, f.sharpness);
+    if (!f.supported) {
+        GfxSyncUi();
+        SetStatus(isRsr
+            ? T(L"Включите GPU Scaling в AMD Adrenalin")
+            : T(L"RIS недоступен в драйвере AMD"));
+        Log("tile %s: unavailable, nothing changed", name);
+        return;
+    }
+    const char* action;
+    if (!f.enabled) {
+        // GfxSetSharpness enables first, then sets 10: the
+        // driver rejects RIS sharpness while disabled.
+        action = "enable at 10";
+        GfxSetSharpness(isRsr, 10);
+    } else if (f.sharpness >= 100) {
+        action = "disable at 100";
+        GfxSetEnabled(isRsr, false);
+    } else {
+        int next = (f.sharpness / 10 + 1) * 10;
+        if (next > 100) next = 100;
+        if (next < 10) next = 10;
+        action = "raise sharpness";
+        GfxSetSharpness(isRsr, next);
+    }
+    const GfxFeature& now = isRsr ? g_rsrState : g_risState;
+    Log("tile %s cycle: was enabled=%d sharpness=%d -> %s -> "
+        "now enabled=%d sharpness=%d (other enabled=%d)",
+        name, wasEnabled ? 1 : 0, wasSharp, action,
+        now.enabled ? 1 : 0, now.sharpness,
+        (isRsr ? g_risState : g_rsrState).enabled ? 1 : 0);
+    if (now.enabled) {
+        wchar_t b[64];
+        swprintf(b, 64, isRsr ? T(L"Резкость RSR: %d")
+                              : T(L"Резкость RIS: %d"), now.sharpness);
+        SetStatus(b);
+    }
+    TilesRefresh();
 }
 
 // PDH via dynamic load (pdh.dll), English counter names so the
@@ -8496,56 +9150,124 @@ static void OvPaint(HWND hwnd) {
     HFONT old = (HFONT)SelectObject(dc, font);
     SetBkMode(dc, TRANSPARENT);
     const int gap = c.fontSize;
-    std::vector<int> widths; int total = 0;
+    std::vector<int> widths; int total = 0, maxW = 0;
     for (auto& seg : g_ovSegments) {
         SIZE sz;
         GetTextExtentPoint32W(dc, seg.text.c_str(),
                               (int)seg.text.size(), &sz);
         widths.push_back(sz.cx); total += sz.cx + gap;
+        maxW = std::max(maxW, (int)sz.cx);
     }
     if (total > 0) total -= gap;
     int graphY = c.fontSize + 8;
+    bool graphShown = c.blocks[OVB_GRAPH] &&
+        g_ovFtHistory.size() > 1 &&
+        GetTickCount64() - g_ovFtLastMs <= OV_FT_SHOW_MS;
+    // v2.9.0: text outline = the same string in near-black at
+    // 8 one-pixel offsets under the colored pass. Near-black
+    // (not pure 0) so the alpha pass below, which keys on
+    // non-zero RGB, marks outline pixels opaque.
+    auto drawSeg = [&](int x, int y, const OvSegment& seg) {
+        if (c.textOutline) {
+            SetTextColor(dc, RGB(2, 2, 2));
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++) {
+                    if (!dx && !dy) continue;
+                    TextOutW(dc, x + dx, y + dy, seg.text.c_str(),
+                             (int)seg.text.size());
+                }
+        }
+        SetTextColor(dc, seg.color);
+        TextOutW(dc, x, y, seg.text.c_str(), (int)seg.text.size());
+    };
+    // v2.9.0: background plate bounds (classic style only; the
+    // Steam Deck bar keeps its own background). The plate is
+    // composited into the bits after the text pass, under
+    // pixels the text/graph did not touch.
+    RECT plate{0, 0, 0, 0};
     if (c.layout == 1) {
         int y = 2;
         for (auto& seg : g_ovSegments) {
-            SetTextColor(dc, seg.color);
-            TextOutW(dc, 8, y, seg.text.c_str(), (int)seg.text.size());
+            drawSeg(8, y, seg);
             y += c.fontSize + 4;
         }
         graphY = y + 4;
+        plate = {0, 0, std::min(W, maxW + 16),
+                 std::min(H, graphShown ? graphY + 38 : y + 4)};
     } else {
         int x = std::max(8, (W - total) / 2);
+        int startX = x;
         for (size_t i = 0; i < g_ovSegments.size(); i++) {
-            SetTextColor(dc, g_ovSegments[i].color);
-            TextOutW(dc, x, 2, g_ovSegments[i].text.c_str(),
-                     (int)g_ovSegments[i].text.size());
+            drawSeg(x, 2, g_ovSegments[i]);
             x += widths[i] + gap;
         }
+        int gw0 = std::min(W - 16, 640);
+        int gx0 = (W - gw0) / 2;
+        plate.left = graphShown ? std::min(startX - 8, gx0 - 8)
+                                : startX - 8;
+        plate.right = graphShown
+            ? std::max(startX + total + 8, gx0 + gw0 + 8)
+            : startX + total + 8;
+        plate.top = 0;
+        plate.bottom = std::min(H, graphShown ? graphY + 38
+                                              : c.fontSize + 8);
+        if (plate.left < 0) plate.left = 0;
+        if (plate.right > W) plate.right = W;
     }
-    if (c.blocks[OVB_GRAPH] && g_ovFtHistory.size() > 1 &&
-        GetTickCount64() - g_ovFtLastMs <= OV_FT_SHOW_MS) {
+    if (graphShown) {
         int gw = std::min(W - 16, 640), gh = 34;
         int gx = c.layout == 1 ? 8 : (W - gw) / 2, gy = graphY;
         double mx = 33.3;
         for (double v : g_ovFtHistory) mx = std::max(mx, v);
         // v2.5.4: no faint guide line under the graph.
-        HPEN pen = CreatePen(PS_SOLID, 1, c.colFps);
-        HPEN oldPen = (HPEN)SelectObject(dc, pen);
-        for (size_t i = 0; i < g_ovFtHistory.size(); i++) {
-            // v2.5.5: the line always fills the graph width,
-            // oldest sample at the left edge, newest at the
-            // right edge, RTSS-style. Scaling by the current
-            // sample count (not the 160-sample capacity) keeps
-            // a young history from drawing as a short stub.
-            int px = gx + (int)((double)i /
-                     (g_ovFtHistory.size() - 1) * gw);
-            int py = gy + gh - (int)(g_ovFtHistory[i] / mx * gh);
-            if (i == 0) MoveToEx(dc, px, py, nullptr);
-            else LineTo(dc, px, py);
+        // v2.9.0: with the outline on, a 3px near-black line
+        // under the 1px colored line keeps the graph readable
+        // on light backgrounds without the plate.
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass == 0 && !c.textOutline) continue;
+            HPEN pen = CreatePen(PS_SOLID, pass == 0 ? 3 : 1,
+                                 pass == 0 ? RGB(2, 2, 2) : c.colFps);
+            HPEN oldPen = (HPEN)SelectObject(dc, pen);
+            for (size_t i = 0; i < g_ovFtHistory.size(); i++) {
+                // v2.5.5: the line always fills the graph width,
+                // oldest sample at the left edge, newest at the
+                // right edge, RTSS-style. Scaling by the current
+                // sample count (not the 160-sample capacity) keeps
+                // a young history from drawing as a short stub.
+                int px = gx + (int)((double)i /
+                         (g_ovFtHistory.size() - 1) * gw);
+                int py = gy + gh - (int)(g_ovFtHistory[i] / mx * gh);
+                if (i == 0) MoveToEx(dc, px, py, nullptr);
+                else LineTo(dc, px, py);
+            }
+            SelectObject(dc, oldPen); DeleteObject(pen);
         }
-        SelectObject(dc, oldPen); DeleteObject(pen);
     }
     SelectObject(dc, old); DeleteObject(font);
+    // v2.9.0: plate composite. Text/graph pixels get alpha 255
+    // in the shared pass below; here only untouched pixels
+    // inside the plate rect receive the premultiplied dark
+    // color at the chosen transparency, so the text itself stays
+    // fully opaque over the translucent plate.
+    if (c.bgPlate && !g_ovSegments.empty() &&
+        plate.right > plate.left && plate.bottom > plate.top) {
+        unsigned char* b = (unsigned char*)bits;
+        int a = (100 - c.bgTransparency) * 255 / 100;
+        if (a < 1) a = 1; if (a > 255) a = 255;
+        unsigned char pr = (unsigned char)(12 * a / 255);
+        unsigned char pg = (unsigned char)(16 * a / 255);
+        unsigned char pb = (unsigned char)(22 * a / 255);
+        for (int yy = plate.top; yy < plate.bottom; yy++) {
+            unsigned char* row = b + (size_t)yy * W * 4;
+            for (int xx = plate.left; xx < plate.right; xx++) {
+                unsigned char* q = row + (size_t)xx * 4;
+                if (!q[0] && !q[1] && !q[2] && !q[3]) {
+                    q[0] = pb; q[1] = pg; q[2] = pr;
+                    q[3] = (unsigned char)a;
+                }
+            }
+        }
+    }
     }
     unsigned char* px = (unsigned char*)bits;
     for (int i = 0; i < W * H; i++)
@@ -8700,9 +9422,6 @@ static DWORD WINAPI OvThreadProc(LPVOID param) {
 // Main-thread side: config changes, UI sync, hotkey ownership.
 static void OvRefreshUi() {
     OvCfg c = OvCfgCopy();
-    if (g_hOvEnable)
-        SendMessageW(g_hOvEnable, BM_SETCHECK,
-                     c.enabled ? BST_CHECKED : BST_UNCHECKED, 0);
     for (int i = 0; i < OVB_COUNT; i++)
         if (g_hOvBlock[i])
             SendMessageW(g_hOvBlock[i], BM_SETCHECK,
@@ -8726,10 +9445,21 @@ static void OvRefreshUi() {
     if (g_hOvBatTime)
         SendMessageW(g_hOvBatTime, BM_SETCHECK,
                      c.batTime ? BST_CHECKED : BST_UNCHECKED, 0);
+    if (g_hOvBg)
+        SendMessageW(g_hOvBg, BM_SETCHECK,
+                     c.bgPlate ? BST_CHECKED : BST_UNCHECKED, 0);
+    if (g_hOvBgTransp) {
+        SendMessageW(g_hOvBgTransp, TBM_SETPOS, TRUE, c.bgTransparency);
+        wchar_t db[16]; swprintf(db, 16, L"%d%%", c.bgTransparency);
+        if (g_hOvBgVal) SetWindowTextW(g_hOvBgVal, db);
+    }
+    if (g_hOvOutline)
+        SendMessageW(g_hOvOutline, BM_SETCHECK,
+                     c.textOutline ? BST_CHECKED : BST_UNCHECKED, 0);
     if (g_hOvInfo) {
         int effLayout = OvEffectiveLayout(c);
         const wchar_t* layoutName = effLayout == 0 ? T(L"сверху") :
-              effLayout == 1 ? T(L"слева") : T(L"скрыт");
+              effLayout == 1 ? T(L"слева") : T(L"выкл");
         const wchar_t* styleName = c.style == 1 ? L"Steam Deck"
                                                 : T(L"классический");
         wchar_t b[256];
@@ -8737,8 +9467,8 @@ static void OvRefreshUi() {
             swprintf(b, 256, T(L"Оверлей выключен"));
         else
             swprintf(b, 256, c.style == 1
-                ? T(L"Оверлей: %s · стиль %s · Ctrl+Alt+O — сверху ↔ скрыть")
-                : T(L"Оверлей: %s · стиль %s · Ctrl+Alt+O — сверху → слева → скрыть"),
+                ? T(L"Оверлей: %s · стиль %s · Ctrl+Alt+O — сверху ↔ выключен")
+                : T(L"Оверлей: %s · стиль %s · Ctrl+Alt+O — сверху → слева → выключен"),
                      layoutName, styleName);
         SetWindowTextW(g_hOvInfo, b);
     }
@@ -8747,12 +9477,14 @@ static bool g_ovHotkeyReg = false;
 static void OvApplyState(const char* why) {
     OvCfg c = OvCfgCopy();
     OvSaveConfig();
-    // Ctrl+Alt+O is registered only while the embedded overlay
-    // is enabled, and ONCE (v1.1 audit: unregister+register on
-    // every apply could drop the key and desync buttons vs
-    // hotkey). If registration fails another program holds the
-    // key: warn in status, buttons/Legion still work.
-    if (g_hwnd && c.enabled && !g_ovHotkeyReg) {
+    // Ctrl+Alt+O cycles top -> left -> off -> top, so it is
+    // registered once and kept even while off (v2.9.0: one
+    // control, no separate enable checkbox to turn it back
+    // on). Unregister+register on every apply could drop the
+    // key (v1.1 audit), so register only once. If registration
+    // fails another program holds the key: warn in status,
+    // buttons/Legion still work.
+    if (g_hwnd && !g_ovHotkeyReg) {
         if (RegisterHotKey(g_hwnd, 3, MOD_CONTROL | MOD_ALT, 'O')) {
             g_ovHotkeyReg = true;
             Log("overlay hotkey Ctrl+Alt+O registered");
@@ -8761,11 +9493,6 @@ static void OvApplyState(const char* why) {
                 "(another program may hold it)", GetLastError());
             SetStatus(T(T(L"Ctrl+Alt+O занята другой программой — кнопки раскладки работают")));
         }
-    }
-    if (g_hwnd && !c.enabled && g_ovHotkeyReg) {
-        UnregisterHotKey(g_hwnd, 3);
-        g_ovHotkeyReg = false;
-        Log("overlay hotkey Ctrl+Alt+O unregistered");
     }
     if (g_ovHwnd) PostMessageW(g_ovHwnd, WM_OV_APPLY, 0, 0);
     OvRefreshUi();
@@ -8798,22 +9525,23 @@ static void OvSetLayout(int layout) {
         // classic top/left choice must not be overwritten.
         if (g_ov.layout == 2) g_ov.layout = g_ov.classicLayout;
     } else if (layout == 2) {
-        // Hide keeps classicLayout for the way back.
-        g_ov.layout = 2;
+        // v2.9.0: third state is a real off, not hidden-but-
+        // enabled. classicLayout keeps top/left for return.
+        g_ov.enabled = false;
+        g_ov.layout = g_ov.classicLayout;
     } else {
         g_ov.layout = layout;
         g_ov.classicLayout = layout;
     }
     if (layout != 2) g_ov.enabled = true;
-    // "Скрыть" while disabled used to save layout=2, so the next
-    // enable showed nothing. Keep enabled state untouched here;
-    // OvSetEnabled(true) un-hides. Buttons/hotkey/Legion all go
-    // through OvApplyState, so highlight/ini/window stay in sync.
+    // Buttons/hotkey/Legion all go through OvApplyState, so
+    // highlight/ini/window stay in sync.
     int effLayout = OvEffectiveLayout(g_ov);
     ReleaseSRWLockExclusive(&g_ovLock);
     OvApplyState("layout button");
-    SetStatus(effLayout == 0 ? T(L"Оверлей сверху") :
-              effLayout == 1 ? T(L"Оверлей слева") : T(L"Оверлей скрыт"));
+    SetStatus(layout == 2 ? T(L"Оверлей выключен") :
+              effLayout == 0 ? T(L"Оверлей сверху") :
+                               T(L"Оверлей слева"));
 }
 static void OvSetStyle(int style) { // v2.6.5
     if (style < 0 || style > 1) return;
@@ -8830,33 +9558,29 @@ static void OvSetStyle(int style) { // v2.6.5
     Log("overlay style -> %d (0 classic, 1 steam deck)", style);
 }
 static bool OvCycleLayout(const char* src) {
+    // v2.9.0: one cycle top -> left -> off -> top (Deck bar:
+    // top -> off -> top, it has no left). Off is a real
+    // disable; classicLayout remembers top/left.
     OvCfg c = OvCfgCopy();
-    if (!c.enabled) return false;
-    // Deck bar: top <-> hidden; classic: top -> left -> hidden.
-    // v2.6.6: un-hiding restores the preserved classic
-    // layout (Deck still shows on top); classic cycling
-    // records top/left as the new preserved choice.
-    int next = c.style == 1
-        ? (c.layout == 2 ? c.classicLayout : 2)
-        : (c.layout + 1) % 3;
-    AcquireSRWLockExclusive(&g_ovLock);
-    g_ov.layout = next;
-    if (c.style == 0 && next != 2) g_ov.classicLayout = next;
-    ReleaseSRWLockExclusive(&g_ovLock);
-    OvApplyState(src);
-    Log("overlay cycle (%s) -> layout=%d effLayout=%d style=%d", src,
-        next, OvEffectiveLayout(OvCfgCopy()), c.style);
+    if (!c.enabled) {
+        OvSetLayout(0);
+        Log("overlay cycle (%s): off -> top", src);
+        return true;
+    }
+    int eff = OvEffectiveLayout(c);
+    if (eff == 0 && c.style == 0) {
+        OvSetLayout(1);
+        Log("overlay cycle (%s): top -> left", src);
+    } else {
+        OvSetLayout(2);
+        Log("overlay cycle (%s): -> off", src);
+    }
     return true;
 }
 // Legion overlay action / any toggle: embedded only; enabling
 // it when off, otherwise cycling top -> left -> hidden.
 static void OvToggleEmbedded(const char* src) {
-    if (!OvEmbeddedEnabled()) {
-        OvSetEnabled(true);
-        Log("overlay toggle (%s): was off, enabled", src);
-        return;
-    }
-    OvCycleLayout(src);
+    OvCycleLayout(src); // v2.9.0: off -> top -> left -> off
 }
 // v2.8.0 point 1: tile cycle enable(top) -> top -> left ->
 // disable. The last step really disables (enabled=0), it does
@@ -8888,6 +9612,41 @@ static void OvSetBatTime(bool on) {
     SetStatus(on ? T(L"Время батареи в оверлее включено")
                  : T(L"Время батареи в оверлее выключено"));
     Log("overlay battery time -> %d", on ? 1 : 0);
+}
+// v2.9.0: classic overlay readability on light backgrounds:
+// translucent dark plate and/or text outline, independent
+// toggles; the Steam Deck bar keeps its own background.
+static void OvSetBgPlate(bool on) {
+    AcquireSRWLockExclusive(&g_ovLock);
+    g_ov.bgPlate = on;
+    ReleaseSRWLockExclusive(&g_ovLock);
+    OvApplyState("bg plate toggle");
+    SetStatus(on ? T(L"Подложка оверлея включена")
+                 : T(L"Подложка оверлея выключена"));
+    Log("overlay bg_plate -> %d", on ? 1 : 0);
+}
+static void OvSetBgTransparency(int pct) {
+    // Honest transparency: 0% = opaque plate, 90% = barely
+    // there (the old density range 10..100 inverted).
+    if (pct < 0) pct = 0;
+    if (pct > 90) pct = 90;
+    AcquireSRWLockExclusive(&g_ovLock);
+    g_ov.bgTransparency = pct;
+    ReleaseSRWLockExclusive(&g_ovLock);
+    OvApplyState("bg transparency");
+    wchar_t b[64];
+    swprintf(b, 64, T(L"Прозрачность фона оверлея: %d%%"), pct);
+    SetStatus(b);
+    Log("overlay bg_transparency -> %d", pct);
+}
+static void OvSetTextOutline(bool on) {
+    AcquireSRWLockExclusive(&g_ovLock);
+    g_ov.textOutline = on;
+    ReleaseSRWLockExclusive(&g_ovLock);
+    OvApplyState("text outline toggle");
+    SetStatus(on ? T(L"Обводка текста оверлея включена")
+                 : T(L"Обводка текста оверлея выключена"));
+    Log("overlay text_outline -> %d", on ? 1 : 0);
 }
 static void OvSetBlock(int idx, bool on) {
     if (idx < 0 || idx >= OVB_COUNT) return;
@@ -9883,6 +10642,7 @@ static void RefreshDisplaySection() {
     if (ReadBluetooth(&bt))
         SendMessageW(g_hBt, BM_SETCHECK, bt ? BST_CHECKED : BST_UNCHECKED, 0);
     WarmSyncUi(); // v2.0.1 warm filter checkbox/slider
+    GfxRefreshUi("display refresh"); // v2.9.0 RSR/RIS readback
     Log("display section: %dx%d@%d bright=%d vol=%d mute=%d wifi=%d bt=%d",
         g_curResW, g_curResH, g_curHz, bright, vol, mute ? 1 : 0,
         wifi ? 1 : 0, bt ? 1 : 0);
@@ -10142,7 +10902,7 @@ struct Profile {
     int fps = -1;         // 0 = off
     int resW = -1, resH = -1, hz = -1;
     int bright = -1, vol = -1, mute = -1;
-    int gpVib = -1, gpVibMode = -1, gpLight = -1, gpBright = -1;
+    int gpVib = -1, gpLight = -1, gpBright = -1; // old gpvibmode key ignored
     int gpR = -1, gpG = -1, gpB = -1, gpLMode = -1, gpSpeed = -1;
     int gpTouch = -1, gpTpVib = -1;
     // v1.6 extras (saved-settings snapshot; also stored in
@@ -10224,7 +10984,7 @@ static Profile CaptureCurrentProfile(const char* what) {
         int vol = -1; bool mute = false;
         if (ReadVolume(&vol, &mute)) { pr.vol = vol; pr.mute = mute ? 1 : 0; }
     }
-    pr.gpVib = g_gp.vib; pr.gpVibMode = g_gp.vibMode;
+    pr.gpVib = g_gp.vib;
     pr.gpLight = g_gp.light ? 1 : 0; pr.gpBright = g_gp.bright;
     pr.gpR = g_gp.r; pr.gpG = g_gp.g; pr.gpB = g_gp.b;
     pr.gpLMode = g_gp.lmode; pr.gpSpeed = g_gp.speed;
@@ -10249,13 +11009,13 @@ static Profile CaptureCurrentProfile(const char* what) {
     pr.ovStyle = OvCfgCopy().style; // v2.6.5
     { bool m = false; if (ReadMicMute(&m)) pr.micMute = m ? 1 : 0; }
     Log("profile capture (%s): mode=%ld limits=%d/%d/%d epp=%d fan=%d %d %d %d %d %d %d %d %d %d "
-        "fullspeed=%d fps=%d res=%dx%d@%d bright=%d vol=%d mute=%d gp vib=%d mode=%d light=%d "
+        "fullspeed=%d fps=%d res=%dx%d@%d bright=%d vol=%d mute=%d gp vib=%d light=%d "
         "bright=%d rgb=%d,%d,%d lmode=%d touch=%d tpvib=%d",
         what, pr.mode, pr.spl, pr.sppt, pr.fppt, pr.epp,
         pr.fan[0], pr.fan[1], pr.fan[2], pr.fan[3], pr.fan[4],
         pr.fan[5], pr.fan[6], pr.fan[7], pr.fan[8], pr.fan[9],
         pr.fullSpeed, pr.fps, pr.resW, pr.resH, pr.hz, pr.bright,
-        pr.vol, pr.mute, pr.gpVib, pr.gpVibMode, pr.gpLight, pr.gpBright,
+        pr.vol, pr.mute, pr.gpVib, pr.gpLight, pr.gpBright,
         pr.gpR, pr.gpG, pr.gpB, pr.gpLMode, pr.gpTouch, pr.gpTpVib);
     return pr;
 }
@@ -10291,7 +11051,7 @@ static void WriteProfileIni(const std::wstring& path, const char* sec,
     set("fps", pr.fps);
     set("resw", pr.resW); set("resh", pr.resH); set("hz", pr.hz);
     set("bright", pr.bright); set("vol", pr.vol); set("mute", pr.mute);
-    set("gpvib", pr.gpVib); set("gpvibmode", pr.gpVibMode);
+    set("gpvib", pr.gpVib); // gpvibmode no longer written
     set("gplight", pr.gpLight); set("gpbright", pr.gpBright);
     set("gpr", pr.gpR); set("gpg", pr.gpG); set("gpb", pr.gpB);
     set("gplmode", pr.gpLMode); set("gpspeed", pr.gpSpeed);
@@ -10344,7 +11104,7 @@ static Profile ReadProfileIni(const std::wstring& path, const char* sec) {
     pr.fps = get("fps");
     pr.resW = get("resw"); pr.resH = get("resh"); pr.hz = get("hz");
     pr.bright = get("bright"); pr.vol = get("vol"); pr.mute = get("mute");
-    pr.gpVib = get("gpvib"); pr.gpVibMode = get("gpvibmode");
+    pr.gpVib = get("gpvib"); // old gpvibmode key read-ignored
     pr.gpLight = get("gplight"); pr.gpBright = get("gpbright");
     pr.gpR = get("gpr"); pr.gpG = get("gpg"); pr.gpB = get("gpb");
     pr.gpLMode = get("gplmode"); pr.gpSpeed = get("gpspeed");
@@ -10692,8 +11452,7 @@ static void ApplyProfileData(const Profile& pr, const wchar_t* label) {
         // Skipped (-1) fields do not fail the step; g_gp.present
         // only reflects the status query, which may not answer
         // even when writes go through (v0.6 false failure).
-        bool gpOk = GpApplyVib(ClampI(pr.gpVib, 0, 3));
-        if (pr.gpVibMode >= 0 && !g_suppressVibApply) gpOk = GpApplyVibMode(ClampI(pr.gpVibMode, 1, 5)) && gpOk;
+        bool gpOk = GpApplyVib(ClampI(pr.gpVib, 0, 3), false);
         if (pr.gpLight >= 0) gpOk = GpApplyLightOn(pr.gpLight != 0) && gpOk;
         if (pr.gpTouch >= 0) gpOk = GpApplyTouch(pr.gpTouch != 0) && gpOk;
         if (pr.gpTpVib >= 0) gpOk = GpApplyTpVib(ClampI(pr.gpTpVib, 1, 4)) && gpOk;
@@ -12133,11 +12892,21 @@ static void RefreshSessionsUi() {
     // v2.4.4: section height follows content; relayout only
     // when the fitted height actually changes.
     {
-        static int lastKey = -1;
-        int key = (int)g_sessList.size() * 100000 +
-                  (g_hSessSummary ? GetWindowTextLengthW(g_hSessSummary) : 0) * 10 +
-                  (g_hSessRec ? GetWindowTextLengthW(g_hSessRec) % 10 : 0);
-        if (key != lastKey) { lastKey = key; ApplyAppearanceLayout(); }
+        // v2.9.0 fix: relayout when the actual text changes,
+        // not only its length (same-length text can wrap
+        // differently), and when panel width/language change.
+        static unsigned lastHash = 0;
+        unsigned hash = 2166136261u;
+        auto mixText = [&](HWND h) {
+            if (!h) return;
+            int n = GetWindowTextLengthW(h);
+            std::wstring t(n + 1, L'\0');
+            if (n) GetWindowTextW(h, &t[0], n + 1);
+            for (wchar_t ch : t) { hash ^= (unsigned)ch; hash *= 16777619u; }
+        };
+        mixText(g_hSessList); mixText(g_hSessSummary); mixText(g_hSessRec);
+        hash ^= (unsigned)(g_panelWidth * 4 + g_lang);
+        if (hash != lastHash) { lastHash = hash; ApplyAppearanceLayout(); }
     }
 }
 static void SessRefreshListsUi() {
@@ -12316,8 +13085,15 @@ static void BackupSettings() {
 
 // ---------- v2.1.0: tray, export/import, update check ----------
 static void ApplyLanguage(int lang, bool save); // defined below
-static const char* LC_VERSION = "2.8.0";
+static const char* LC_VERSION = "2.9.0";
 static std::wstring g_updateTag, g_updateUrl;
+static std::wstring g_updateName, g_updateBody; // v2.9.0 what's new
+static std::wstring g_savedChangelogTag, g_savedChangelogName,
+                    g_savedChangelogBody; // v2.9.0 what's new
+static bool g_whatsNewPending = false; // v2.9.0 first launch after update
+static HWND g_hWhatsNew = nullptr, g_hWhatsNewText = nullptr,
+            g_hWhatsNewTitle = nullptr, g_hWhatsNewClose = nullptr;
+static bool g_whatsNewShowingSaved = false;
 static std::wstring g_updateAssetName, g_updateAssetUrl;
 static std::string g_updateAssetDigest; // lowercase sha256 hex
 static unsigned long long g_updateAssetSize = 0;
@@ -12459,15 +13235,79 @@ static bool VersionNewer(const std::string& tag) {
         if (a[i] != b[i]) return a[i] > b[i];
     return false;
 }
+static void AppendUtf8(std::string& out, unsigned cp) {
+    if (cp < 0x80) out += (char)cp;
+    else if (cp < 0x800) {
+        out += (char)(0xC0 | (cp >> 6));
+        out += (char)(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+        out += (char)(0xE0 | (cp >> 12));
+        out += (char)(0x80 | ((cp >> 6) & 0x3F));
+        out += (char)(0x80 | (cp & 0x3F));
+    } else {
+        out += (char)(0xF0 | (cp >> 18));
+        out += (char)(0x80 | ((cp >> 12) & 0x3F));
+        out += (char)(0x80 | ((cp >> 6) & 0x3F));
+        out += (char)(0x80 | (cp & 0x3F));
+    }
+}
+static bool JsonHex4(const std::string& js, size_t pos, unsigned& cp) {
+    if (pos + 4 > js.size()) return false;
+    cp = 0;
+    for (int i = 0; i < 4; i++) {
+        char c = js[pos + i]; cp <<= 4;
+        if (c >= '0' && c <= '9') cp |= (unsigned)(c - '0');
+        else if (c >= 'a' && c <= 'f') cp |= (unsigned)(c - 'a' + 10);
+        else if (c >= 'A' && c <= 'F') cp |= (unsigned)(c - 'A' + 10);
+        else return false;
+    }
+    return true;
+}
 static std::string JsonString(const std::string& js, const char* key) {
     std::string pat = std::string("\"") + key + "\"";
     size_t k = js.find(pat);
     if (k == std::string::npos) return "";
-    size_t q1 = js.find('"', js.find(':', k));
+    size_t colon = js.find(':', k + pat.size());
+    if (colon == std::string::npos) return "";
+    size_t q1 = js.find('"', colon);
     if (q1 == std::string::npos) return "";
-    size_t q2 = js.find('"', q1 + 1);
-    if (q2 == std::string::npos) return "";
-    return js.substr(q1 + 1, q2 - q1 - 1);
+    std::string out;
+    for (size_t i = q1 + 1; i < js.size(); i++) {
+        char c = js[i];
+        if (c == '"') return out;
+        if (c != '\\') { out += c; continue; }
+        if (++i >= js.size()) break;
+        switch (js[i]) {
+            case '"': out += '"'; break;
+            case '\\': out += '\\'; break;
+            case '/': out += '/'; break;
+            case 'b': out += '\b'; break;
+            case 'f': out += '\f'; break;
+            case 'n': out += '\n'; break;
+            case 'r': out += '\r'; break;
+            case 't': out += '\t'; break;
+            case 'u': {
+                unsigned cp = 0;
+                if (!JsonHex4(js, i + 1, cp)) return out;
+                i += 4;
+                if (cp >= 0xD800 && cp <= 0xDBFF &&
+                    i + 6 < js.size() && js[i + 1] == '\\' &&
+                    js[i + 2] == 'u') {
+                    unsigned lo = 0;
+                    if (JsonHex4(js, i + 3, lo) &&
+                        lo >= 0xDC00 && lo <= 0xDFFF) {
+                        cp = 0x10000 + ((cp - 0xD800) << 10) +
+                             (lo - 0xDC00);
+                        i += 6;
+                    }
+                }
+                AppendUtf8(out, cp);
+                break;
+            }
+            default: out += js[i]; break;
+        }
+    }
+    return "";
 }
 static std::wstring WideFromUtf8(const std::string& s) {
     if (s.empty()) return L"";
@@ -12928,6 +13768,449 @@ static int RunUpdateHelper(int argc, LPWSTR* argv) {
     DeleteFileW(UpdateMarkerPath().c_str());
     return relaunched ? 4 : 5;
 }
+
+// v2.9.0 what's new: changelog of the found release in the panel,
+// in the panel language, without going to GitHub. Release body
+// format: two sections headed "## English" and "## Русский"
+// (EN/RU variants accepted); no sections -> whole body as-is.
+static std::wstring ChangelogPath() {
+    return ExeDir() + L"\\lunacontrol-changelog.txt";
+}
+static std::wstring NormalizeVersionTag(std::wstring v) {
+    while (!v.empty() && (v.front() == L' ' || v.front() == L'\t' ||
+                          v.front() == L'\r' || v.front() == L'\n'))
+        v.erase(v.begin());
+    while (!v.empty() && (v.back() == L' ' || v.back() == L'\t' ||
+                          v.back() == L'\r' || v.back() == L'\n'))
+        v.pop_back();
+    if (!v.empty() && (v[0] == L'v' || v[0] == L'V')) v.erase(v.begin());
+    return v;
+}
+static void SaveChangelogForUpdate(const std::wstring& tag,
+                                   const std::wstring& name,
+                                   const std::wstring& body) {
+    if (tag.empty() || body.empty()) {
+        Log("whatsnew save skipped: tag/body empty");
+        return;
+    }
+    std::string data = "version=" + ToUtf8(tag.c_str()) +
+        "\nname=" + ToUtf8(name.c_str()) + "\n\n" +
+        ToUtf8(body.c_str());
+    bool ok = WriteFileBytes(ChangelogPath(), data);
+    Log("whatsnew changelog saved tag=%s bytes=%zu ok=%d",
+        ToUtf8(tag.c_str()).c_str(), data.size(), ok ? 1 : 0);
+    if (ok) {
+        g_savedChangelogTag = tag;
+        g_savedChangelogName = name;
+        g_savedChangelogBody = body;
+    }
+}
+static bool LoadSavedChangelog() {
+    std::string data;
+    if (!ReadFileBytes(ChangelogPath(), data) || data.empty())
+        return false;
+    size_t split = data.find("\n\n");
+    if (split == std::string::npos) return false;
+    std::string head = data.substr(0, split);
+    auto field = [&](const char* key) -> std::string {
+        std::string pat = std::string(key) + "=";
+        size_t pos = 0;
+        while (pos < head.size()) {
+            size_t eol = head.find('\n', pos);
+            std::string line = head.substr(
+                pos, eol == std::string::npos ? std::string::npos
+                                              : eol - pos);
+            if (line.rfind(pat, 0) == 0) return line.substr(pat.size());
+            if (eol == std::string::npos) break;
+            pos = eol + 1;
+        }
+        return "";
+    };
+    g_savedChangelogTag = WideFromUtf8(field("version"));
+    g_savedChangelogName = WideFromUtf8(field("name"));
+    g_savedChangelogBody = WideFromUtf8(data.substr(split + 2));
+    bool ok = !g_savedChangelogTag.empty() &&
+              !g_savedChangelogBody.empty();
+    Log("whatsnew saved changelog loaded ok=%d tag=%s bytes=%zu",
+        ok ? 1 : 0, ToUtf8(g_savedChangelogTag.c_str()).c_str(),
+        g_savedChangelogBody.size());
+    return ok;
+}
+static std::wstring TrimWide(std::wstring s) {
+    auto ws = [](wchar_t c) {
+        return c == L' ' || c == L'\t' || c == L'\r' || c == L'\n';
+    };
+    while (!s.empty() && ws(s.front())) s.erase(s.begin());
+    while (!s.empty() && ws(s.back())) s.pop_back();
+    return s;
+}
+static std::wstring LowerWide(std::wstring s) {
+    for (wchar_t& c : s) {
+        if (c >= L'A' && c <= L'Z') c = (wchar_t)(c - L'A' + L'a');
+        else if (c >= 0x0410 && c <= 0x042F)
+            c = (wchar_t)(c - 0x0410 + 0x0430); // Cyrillic А-Я
+        else if (c == 0x0401) c = 0x0451;       // Ё
+    }
+    return s;
+}
+// -1 not a language heading, 0 Russian, 1 English.
+static int ChangelogHeadingLang(const std::wstring& rawLine) {
+    std::wstring line = TrimWide(rawLine);
+    size_t hashes = 0;
+    while (hashes < line.size() && line[hashes] == L'#') hashes++;
+    if (hashes == 0 || hashes > 6) return -1;
+    std::wstring text = LowerWide(TrimWide(line.substr(hashes)));
+    while (!text.empty() && (text.back() == L':' || text.back() == L'#'))
+        text.pop_back();
+    text = TrimWide(text);
+    if (text == L"english" || text == L"en" ||
+        text.rfind(L"english ", 0) == 0 ||
+        text.rfind(L"en ", 0) == 0 ||
+        text.rfind(L"en/", 0) == 0)
+        return 1;
+    if (text == L"\u0440\u0443\u0441\u0441\u043a\u0438\u0439" ||
+        text == L"ru" || text == L"russian" ||
+        text.rfind(L"\u0440\u0443\u0441\u0441\u043a\u0438\u0439 ", 0) == 0 ||
+        text.rfind(L"ru ", 0) == 0 ||
+        text.rfind(L"ru/", 0) == 0 ||
+        text.rfind(L"russian ", 0) == 0)
+        return 0;
+    return -1;
+}
+static std::vector<std::wstring> SplitLines(const std::wstring& text) {
+    std::vector<std::wstring> lines;
+    size_t pos = 0;
+    while (pos <= text.size()) {
+        size_t eol = text.find(L'\n', pos);
+        std::wstring line = text.substr(
+            pos, eol == std::string::npos ? std::string::npos
+                                          : eol - pos);
+        if (!line.empty() && line.back() == L'\r') line.pop_back();
+        lines.push_back(line);
+        if (eol == std::string::npos) break;
+        pos = eol + 1;
+    }
+    return lines;
+}
+static std::wstring StripHtmlAndEntities(std::wstring s) {
+    std::wstring out;
+    bool inTag = false;
+    for (size_t i = 0; i < s.size(); i++) {
+        if (s[i] == L'<') { inTag = true; continue; }
+        if (s[i] == L'>' && inTag) { inTag = false; continue; }
+        if (!inTag) out += s[i];
+    }
+    auto repl = [&](const wchar_t* from, const wchar_t* to) {
+        std::wstring f = from, t = to;
+        size_t pos = 0;
+        while ((pos = out.find(f, pos)) != std::wstring::npos) {
+            out.replace(pos, f.size(), t);
+            pos += t.size();
+        }
+    };
+    repl(L"&amp;", L"&"); repl(L"&lt;", L"<"); repl(L"&gt;", L">");
+    repl(L"&quot;", L"\""); repl(L"&#39;", L"'");
+    repl(L"&apos;", L"'"); repl(L"&nbsp;", L" ");
+    return out;
+}
+static std::wstring MarkdownLineToText(std::wstring line) {
+    line = StripHtmlAndEntities(line);
+    // Images ![alt](url) -> alt; links [text](url) -> text (url).
+    for (int guard = 0; guard < 32; guard++) {
+        size_t open = line.find(L"](");
+        if (open == std::wstring::npos) break;
+        size_t close = line.find(L')', open + 2);
+        size_t bracket = line.rfind(L'[', open);
+        if (close == std::wstring::npos ||
+            bracket == std::wstring::npos) break;
+        std::wstring text = line.substr(bracket + 1, open - bracket - 1);
+        std::wstring url = line.substr(open + 2, close - open - 2);
+        size_t start = bracket;
+        bool image = bracket > 0 && line[bracket - 1] == L'!';
+        if (image) start = bracket - 1;
+        std::wstring shown = text;
+        if (!image && !url.empty() && url != text)
+            shown += L" (" + url + L")";
+        line.replace(start, close - start + 1, shown);
+    }
+    std::wstring trimmed = TrimWide(line);
+    // Horizontal rule.
+    if (trimmed.size() >= 3 &&
+        trimmed.find_first_not_of(L"-*_ ") == std::wstring::npos)
+        return L"";
+    // Heading -> plain text line.
+    if (!trimmed.empty() && trimmed[0] == L'#') {
+        size_t h = 0;
+        while (h < trimmed.size() && trimmed[h] == L'#') h++;
+        if (h < trimmed.size() && trimmed[h] == L' ')
+            return TrimWide(trimmed.substr(h));
+    }
+    // Blockquote.
+    if (!trimmed.empty() && trimmed[0] == L'>')
+        trimmed = TrimWide(trimmed.substr(1));
+    // Table separator row.
+    if (!trimmed.empty() && trimmed[0] == L'|' &&
+        trimmed.find_first_not_of(L"|-: ") == std::wstring::npos)
+        return L"";
+    if (trimmed.find(L'|') != std::wstring::npos) {
+        std::wstring t;
+        for (wchar_t c : trimmed) t += (c == L'|' ? L' ' : c);
+        trimmed = TrimWide(t);
+    }
+    // Bullet list.
+    if (trimmed.size() > 2 &&
+        (trimmed[0] == L'-' || trimmed[0] == L'*' ||
+         trimmed[0] == L'+') && trimmed[1] == L' ')
+        trimmed = L"\u2022 " + TrimWide(trimmed.substr(2));
+    // Emphasis/code markers.
+    std::wstring out;
+    for (size_t i = 0; i < trimmed.size(); i++) {
+        if (trimmed.compare(i, 2, L"**") == 0 ||
+            trimmed.compare(i, 2, L"__") == 0 ||
+            trimmed.compare(i, 2, L"~~") == 0) { i++; continue; }
+        if (trimmed[i] == L'`') continue;
+        out += trimmed[i];
+    }
+    return out;
+}
+static std::wstring FormatChangelog(const std::wstring& body,
+                                    int lang, int& sectionLang) {
+    auto lines = SplitLines(body);
+    int start = -1, end = (int)lines.size();
+    sectionLang = -1;
+    // Preferred language section first, other language as fallback.
+    for (int pass = 0; pass < 2 && start < 0; pass++) {
+        int want = pass == 0 ? lang : 1 - lang;
+        for (int i = 0; i < (int)lines.size(); i++) {
+            if (ChangelogHeadingLang(lines[i]) != want) continue;
+            start = i + 1; sectionLang = want;
+            end = (int)lines.size();
+            for (int j = start; j < (int)lines.size(); j++) {
+                int hl = ChangelogHeadingLang(lines[j]);
+                if (hl >= 0 && hl != want) { end = j; break; }
+            }
+            break;
+        }
+    }
+    if (start < 0) { start = 0; end = (int)lines.size(); }
+    std::wstring out;
+    int blankRun = 0;
+    for (int i = start; i < end; i++) {
+        std::wstring line = MarkdownLineToText(lines[i]);
+        if (TrimWide(line).empty()) {
+            if (++blankRun > 1 || out.empty()) continue;
+            out += L"\r\n";
+            continue;
+        }
+        blankRun = 0;
+        out += line + L"\r\n";
+    }
+    return TrimWide(out);
+}
+static void RefreshUpdateButtons(); // defined below
+static LRESULT CALLBACK WhatsNewProc(HWND hwnd, UINT msg,
+                                     WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_COMMAND:
+            if (LOWORD(wp) == IDC_WHATSNEW_CLOSE) {
+                ShowWindow(hwnd, SW_HIDE);
+                Log("whatsnew window closed by button");
+                if (g_hwnd) ForcePanelForeground("whatsnew close");
+                return 0;
+            }
+            break;
+        case WM_KEYDOWN:
+            if (wp == VK_ESCAPE) {
+                ShowWindow(hwnd, SW_HIDE);
+                Log("whatsnew window closed by Esc");
+                return 0;
+            }
+            break;
+        case WM_CLOSE:
+            ShowWindow(hwnd, SW_HIDE);
+            Log("whatsnew window closed by WM_CLOSE");
+            return 0;
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORSTATIC: {
+            HDC dc = (HDC)wp;
+            SetTextColor(dc, COL_TEXT);
+            SetBkMode(dc, OPAQUE);
+            SetBkColor(dc, COL_BG);
+            return (LRESULT)g_brBg;
+        }
+        case WM_ERASEBKGND: {
+            RECT rc; GetClientRect(hwnd, &rc);
+            FillRect((HDC)wp, &rc, g_brBg);
+            return 1;
+        }
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+static bool WhatsNewWindowVisible() {
+    return g_hWhatsNew && IsWindowVisible(g_hWhatsNew);
+}
+static void WhatsNewCloseWindow(const char* why) {
+    if (!WhatsNewWindowVisible()) return;
+    ShowWindow(g_hWhatsNew, SW_HIDE);
+    Log("whatsnew window closed (%s)", why);
+    if (g_hwnd && IsWindowVisible(g_hwnd))
+        ForcePanelForeground("whatsnew close");
+}
+static void WhatsNewNavScroll(int lines) {
+    if (!WhatsNewWindowVisible() || !g_hWhatsNewText) return;
+    SendMessageW(g_hWhatsNewText, EM_LINESCROLL, 0, lines);
+}
+static void MarkWhatsNewShown(const std::wstring& tag) {
+    std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+    WritePrivateProfileStringW(L"update", L"changelog_shown_version",
+                               tag.c_str(), ini.c_str());
+    g_whatsNewPending = false;
+    Log("whatsnew marked shown version=%s",
+        ToUtf8(tag.c_str()).c_str());
+}
+static void ShowWhatsNew(bool preferSaved) {
+    bool useSaved = preferSaved ||
+        (g_updateBody.empty() && !g_savedChangelogBody.empty());
+    std::wstring tag = useSaved ? g_savedChangelogTag : g_updateTag;
+    std::wstring name = useSaved ? g_savedChangelogName : g_updateName;
+    std::wstring body = useSaved ? g_savedChangelogBody : g_updateBody;
+    if (body.empty()) {
+        SetStatus(T(L"Список изменений недоступен — сначала проверь обновления"));
+        Log("whatsnew open failed: no changelog body saved=%d",
+            useSaved ? 1 : 0);
+        return;
+    }
+    int sectionLang = -1;
+    std::wstring text = FormatChangelog(body, g_lang, sectionLang);
+    if (text.empty()) {
+        wchar_t b[160];
+        swprintf(b, 160, T(L"Список изменений для %s пуст"),
+                 tag.c_str());
+        SetStatus(b);
+        Log("whatsnew open failed: empty after format tag=%s",
+            ToUtf8(tag.c_str()).c_str());
+        return;
+    }
+    if (!g_hWhatsNew) {
+        WNDCLASSW wc{}; wc.style = CS_HREDRAW | CS_VREDRAW;
+        wc.lpfnWndProc = WhatsNewProc;
+        wc.hInstance = GetModuleHandleW(nullptr);
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hbrBackground = g_brBg;
+        wc.lpszClassName = L"LunaControlWhatsNew";
+        RegisterClassW(&wc);
+        g_hWhatsNew = CreateWindowExW(
+            WS_EX_TOPMOST | WS_EX_TOOLWINDOW, L"LunaControlWhatsNew",
+            L"LunaControl", WS_POPUP | WS_BORDER, 0, 0, 520, 640,
+            g_hwnd, nullptr, GetModuleHandleW(nullptr), nullptr);
+        if (!g_hWhatsNew) {
+            Log("whatsnew window create failed err=%lu", GetLastError());
+            return;
+        }
+        g_hWhatsNewTitle = CreateWindowExW(
+            0, L"STATIC", L"", WS_CHILD | WS_VISIBLE,
+            16, 12, 488, 28, g_hWhatsNew, nullptr,
+            GetModuleHandleW(nullptr), nullptr);
+        SendMessageW(g_hWhatsNewTitle, WM_SETFONT,
+                     (WPARAM)g_fontBold, TRUE);
+        g_hWhatsNewText = CreateWindowExW(
+            WS_EX_CLIENTEDGE, L"EDIT", L"",
+            WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_MULTILINE |
+            ES_READONLY | ES_AUTOVSCROLL | ES_WANTRETURN,
+            16, 48, 488, 516, g_hWhatsNew, nullptr,
+            GetModuleHandleW(nullptr), nullptr);
+        SendMessageW(g_hWhatsNewText, WM_SETFONT, (WPARAM)g_font, TRUE);
+        g_hWhatsNewClose = CreateWindowExW(
+            0, L"BUTTON", T(L"Закрыть"),
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
+            16, 576, 488, 44, g_hWhatsNew,
+            (HMENU)(INT_PTR)IDC_WHATSNEW_CLOSE,
+            GetModuleHandleW(nullptr), nullptr);
+        SendMessageW(g_hWhatsNewClose, WM_SETFONT,
+                     (WPARAM)g_font, TRUE);
+        RegisterLabel(g_hWhatsNewClose, L"Закрыть");
+        Log("whatsnew window created");
+    }
+    wchar_t title[256];
+    swprintf(title, 256, T(L"Что нового: %s"), tag.c_str());
+    SetWindowTextW(g_hWhatsNew, title);
+    std::wstring head = title;
+    if (!name.empty() && name != tag) head += L" — " + name;
+    SetWindowTextW(g_hWhatsNewTitle, head.c_str());
+    SetWindowTextW(g_hWhatsNewText, text.c_str());
+    SendMessageW(g_hWhatsNewText, EM_SETSEL, 0, 0);
+    SendMessageW(g_hWhatsNewText, EM_LINESCROLL, 0, -100000);
+    RECT work = PanelWorkArea();
+    RECT pr{}; if (g_hwnd) GetWindowRect(g_hwnd, &pr);
+    int w = 520, h = 640;
+    if (w > work.right - work.left - 16)
+        w = (int)(work.right - work.left - 16);
+    if (h > work.bottom - work.top - 16)
+        h = (int)(work.bottom - work.top - 16);
+    int x = (int)pr.left - w - 8; // left of the panel, like palette
+    if (x < work.left) x = (int)work.left;
+    int y = (int)pr.top + 80;
+    if (y + h > work.bottom) y = (int)work.bottom - h;
+    if (y < work.top) y = (int)work.top;
+    // Children follow the real window size.
+    MoveWindow(g_hWhatsNewTitle, 16, 12, w - 32, 28, TRUE);
+    MoveWindow(g_hWhatsNewText, 16, 48, w - 32, h - 124, TRUE);
+    MoveWindow(g_hWhatsNewClose, 16, h - 64, w - 32, 44, TRUE);
+    SetWindowPos(g_hWhatsNew, HWND_TOPMOST, x, y, w, h,
+                 SWP_SHOWWINDOW);
+    SetForegroundWindow(g_hWhatsNew);
+    SetFocus(g_hWhatsNewText);
+    g_whatsNewShowingSaved = useSaved;
+    Log("whatsnew opened tag=%s saved=%d panelLang=%s sectionLang=%s chars=%zu",
+        ToUtf8(tag.c_str()).c_str(), useSaved ? 1 : 0,
+        g_lang ? "en" : "ru",
+        sectionLang == 1 ? "en" : sectionLang == 0 ? "ru" : "none",
+        text.size());
+    if (useSaved &&
+        NormalizeVersionTag(tag) ==
+            NormalizeVersionTag(WideFromUtf8(LC_VERSION)))
+        MarkWhatsNewShown(tag);
+}
+static void WhatsNewRefreshLanguage() {
+    if (!WhatsNewWindowVisible()) return;
+    ShowWhatsNew(g_whatsNewShowingSaved);
+}
+static void WhatsNewMaybeShowAfterUpdate(const char* why) {
+    if (g_savedChangelogBody.empty()) LoadSavedChangelog();
+    if (g_savedChangelogTag.empty() || g_savedChangelogBody.empty())
+        return;
+    if (NormalizeVersionTag(g_savedChangelogTag) !=
+        NormalizeVersionTag(WideFromUtf8(LC_VERSION)))
+        return;
+    wchar_t shown[64] = {};
+    std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+    GetPrivateProfileStringW(L"update", L"changelog_shown_version",
+                             L"", shown, 64, ini.c_str());
+    if (NormalizeVersionTag(shown) ==
+        NormalizeVersionTag(g_savedChangelogTag)) {
+        g_whatsNewPending = false;
+        return;
+    }
+    g_whatsNewPending = true;
+    wchar_t b[192];
+    swprintf(b, 192,
+             T(L"Обновление установлено: %s — нажми «Что нового»"),
+             g_savedChangelogTag.c_str());
+    SetStatus(b);
+    Log("whatsnew pending after update (%s) tag=%s panelVisible=%d",
+        why, ToUtf8(g_savedChangelogTag.c_str()).c_str(),
+        g_hwnd && IsWindowVisible(g_hwnd) ? 1 : 0);
+    if (g_hwnd && IsWindowVisible(g_hwnd)) {
+        ShowWhatsNew(true);
+    } else if (g_hwnd) {
+        NOTIFYICONDATAW nid{}; nid.cbSize = sizeof(nid);
+        nid.hWnd = g_hwnd; nid.uID = 1; nid.uFlags = NIF_INFO;
+        wcsncpy(nid.szInfoTitle, L"LunaControl", 63);
+        wcsncpy(nid.szInfo, b, 255);
+        Shell_NotifyIconW(NIM_MODIFY, &nid);
+    }
+    RefreshUpdateButtons();
+}
 static DWORD WINAPI UpdateThread(LPVOID) {
     // result: 0 latest, 1 newer, 2 no repo, 3 failed
     int result = 3;
@@ -12963,12 +14246,19 @@ static DWORD WINAPI UpdateThread(LPVOID) {
                 InternetCloseHandle(req);
                 std::string tag = JsonString(body, "tag_name");
                 std::string html = JsonString(body, "html_url");
+                std::string relName = JsonString(body, "name");
+                std::string relBody = JsonString(body, "body");
                 Log("update check repo=%s http=%lu tag=%s bytes=%zu",
                     ToUtf8(repo).c_str(), status, tag.c_str(),
                     body.size());
                 if (status == 200 && !tag.empty()) {
                     g_updateTag.assign(tag.begin(), tag.end());
                     g_updateUrl.assign(html.begin(), html.end());
+                    g_updateName = WideFromUtf8(relName);
+                    g_updateBody = WideFromUtf8(relBody);
+                    Log("whatsnew release body tag=%s nameChars=%zu bodyChars=%zu",
+                        tag.c_str(), g_updateName.size(),
+                        g_updateBody.size());
                     ParseReleaseAsset(body, tag); // v2.6.9
                     result = VersionNewer(tag) ? 1 : 0;
                 }
@@ -12986,16 +14276,23 @@ static void RefreshUpdateButtons() {
     bool busy = g_updateBusy || g_updateDownloadBusy;
     if (g_hUpdateCheck) EnableWindow(g_hUpdateCheck, !busy);
     if (g_hUpdateDownload) EnableWindow(g_hUpdateDownload, !busy);
+    if (g_hUpdateWhatsNew)
+        EnableWindow(g_hUpdateWhatsNew,
+                     !busy && (!g_updateBody.empty() ||
+                               !g_savedChangelogBody.empty()));
+    if (g_hUpdateAuto) EnableWindow(g_hUpdateAuto, !busy);
     if (g_hUpdateOpen)
         EnableWindow(g_hUpdateOpen, !g_updateDownloadBusy);
 }
 static void StartUpdateDownload(); // defined below
 static void CheckUpdates(bool manual) {
+    Log("update check start manual=%d", manual ? 1 : 0);
     if (g_updateDownloadBusy) return;
     if (InterlockedCompareExchange(&g_updateBusy, 1, 0) != 0) return;
     // A fresh check invalidates the previously parsed asset.
     g_updateAssetName.clear(); g_updateAssetUrl.clear();
     g_updateAssetDigest.clear(); g_updateAssetSize = 0;
+    g_updateName.clear(); g_updateBody.clear();
     RefreshUpdateButtons();
     if (manual) SetStatus(T(L"Проверяю обновления…"));
     HANDLE th = CreateThread(nullptr, 0, UpdateThread, nullptr, 0, nullptr);
@@ -13010,8 +14307,12 @@ static void OnUpdateResult(int result) {
     RefreshUpdateButtons();
     if (result == 2)
         SetStatus(T(L"Репозиторий обновлений не задан (lunacontrol.ini [update] repo=owner/name)"));
-    else if (result == 0)
+    else if (result == 0) {
         SetStatus(T(L"Установлена последняя версия"));
+        if (!g_updateBody.empty())
+            Log("whatsnew available for latest release tag=%s",
+                ToUtf8(g_updateTag.c_str()).c_str());
+    }
     else if (result == 1) {
         wchar_t b[160];
         swprintf(b, 160, T(L"Доступна новая версия: %s"), g_updateTag.c_str());
@@ -13283,6 +14584,7 @@ static void OnUpdateDownloadResult(int result) {
         return;
     }
     SetStatus(T(L"Проверяю обновление и готовлю перезапуск…"));
+    SaveChangelogForUpdate(g_updateTag, g_updateName, g_updateBody);
     if (!ApplyDownloadedUpdate())
         SetStatus(T(L"Обновление не удалось — текущая версия не тронута, см. лог"));
 }
@@ -13327,7 +14629,7 @@ static void TrayAdd() {
         MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_DEFAULTCOLOR);
     bool iconFromResource = nid.hIcon != nullptr;
     if (!nid.hIcon) nid.hIcon = MakeTrayIcon(); // fallback drawn moon
-    wcsncpy(nid.szTip, L"LunaControl v2.8.0", 127);
+    wcsncpy(nid.szTip, L"LunaControl v2.9.0", 127);
     BOOL ok = Shell_NotifyIconW(NIM_ADD, &nid);
     Log("tray icon add ok=%d err=%lu", ok ? 1 : 0, GetLastError());
     if (nid.hIcon && !iconFromResource) DestroyIcon(nid.hIcon);
@@ -13383,6 +14685,7 @@ static const TileFuncDef TILE_FUNCS[TILE_FUNC_COUNT] = {
     {"stickcursor", L"Стик-курсор"}, // v2.6.3
     {"profile5", nullptr}, {"profile6", nullptr},
     {"profile7", nullptr}, {"profile8", nullptr}, // v2.8.0
+    {"rsr", L"RSR"}, {"ris", L"RIS"}, // v2.9.0: sharpness cycle tiles
 };
 static const int TILE_DEFAULTS[6] = {0, 2, 1, 3, 7, 8};
 static std::wstring TileFuncName(int fn) {
@@ -13434,6 +14737,8 @@ static bool TileFuncActive(int fn) {
         case 25: return TileCheckOn(g_hGpLight);
         case 26: return TileCheckOn(g_hAutoEnable);
         case 30: return g_sc.enabled != 0; // v2.6.3
+        case 35: return g_rsrState.supported && g_rsrState.enabled;
+        case 36: return g_risState.supported && g_risState.enabled;
         default: return false; // momentary actions
     }
 }
@@ -13459,7 +14764,7 @@ static std::wstring TileFuncState(int fn) {
             OvCfg oc = OvCfgCopy();
             if (!oc.enabled) return T(L"выкл");
             int el = OvEffectiveLayout(oc);
-            return el == 0 ? T(L"сверху") : el == 1 ? T(L"слева") : T(L"скрыт");
+            return el == 0 ? T(L"сверху") : el == 1 ? T(L"слева") : T(L"выкл");
         }
         case 7:
             if (!g_warmEnabled) return T(L"выкл");
@@ -13495,6 +14800,16 @@ static std::wstring TileFuncState(int fn) {
         case 25: return TileCheckOn(g_hGpLight) ? T(L"вкл") : T(L"выкл");
         case 26: return TileCheckOn(g_hAutoEnable) ? T(L"вкл") : T(L"выкл");
         case 30: return g_sc.enabled ? T(L"вкл") : T(L"выкл"); // v2.6.3
+        case 35: { // v2.9.0 RSR tile: sharpness / off / no GPU Scaling
+            if (!g_rsrState.supported) return L"GPU Scaling";
+            if (!g_rsrState.enabled) return T(L"выкл");
+            swprintf(b, 64, L"%d", g_rsrState.sharpness); return b;
+        }
+        case 36: { // v2.9.0 RIS tile
+            if (!g_risState.supported) return L"--";
+            if (!g_risState.enabled) return T(L"выкл");
+            swprintf(b, 64, L"%d", g_risState.sharpness); return b;
+        }
         default: return T(L"тап");
     }
 }
@@ -13783,6 +15098,8 @@ static void TileDoAction(int idx) {
         case 28: SystemAction(1); break; // task manager
         case 29: SystemAction(5); break; // end task, two-tap confirm
         case 30: TileToggleCheck(g_hScEnable); break; // v2.6.3
+        case 35: GfxTileCycle(true); break;  // v2.9.0 RSR cycle
+        case 36: GfxTileCycle(false); break; // v2.9.0 RIS cycle
     }
     TilesRefresh();
 }
@@ -13899,11 +15216,10 @@ static void AutoSetupLunaControl() {
         OvApplyState("autosetup defaults");
     }
     step("overlay", true);
-    // 4. Gamepad: vibration weak, mode FPS, stick light off
+    // 4. Gamepad: vibration weak, stick light off
     //    (brightness 100, white, static), touchpad on,
     //    touchpad vibration weak.
-    bool gpOk = GpApplyVib(1);
-    gpOk = GpApplyVibMode(1) && gpOk;
+    bool gpOk = GpApplyVib(1, false);
     g_gp.bright = 100; g_gp.r = g_gp.g = g_gp.b = 255; g_gp.lmode = 1;
     gpOk = GpApplyLightOn(false) && gpOk;
     gpOk = GpApplyTouch(true) && gpOk;
@@ -14397,7 +15713,12 @@ static void ApplyAppearanceLayout() {
         int baseW = 0;
         for (auto& b : g_baseRects)
             if (b.h == h) baseW = b.r.right - b.r.left;
-        int widthPx = (int)(baseW * kx * fs + 0.5);
+        // v2.9.0 fix: the control is baseW*kx wide on screen;
+        // multiplying by fs again measured text in a wider
+        // box than it renders in, undercounted wrapped lines
+        // and the selector overlapped the list (screenshot
+        // 2026-12-31, long PoE session line).
+        int widthPx = (int)(baseW * kx + 0.5);
         if (widthPx < 80) widthPx = 80;
         HDC dc = GetDC(h);
         HFONT font = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
@@ -14410,7 +15731,7 @@ static void ApplyAppearanceLayout() {
         int hh = (int)((rc.bottom - rc.top) / fs + 0.5) + 6;
         return hh < 24 ? 24 : (hh > cap ? cap : hh);
     };
-    int sessListH = sessTextH(g_hSessList, 110);
+    int sessListH = sessTextH(g_hSessList, 340); // v2.9.0: 5 sessions, each may wrap to 2-3 lines
     int sessSumH = sessTextH(g_hSessSummary, 600);
     int sessRecH = sessTextH(g_hSessRec, 900);
     // v2.7.5: self-check summary + per-error description fit
@@ -15027,6 +16348,7 @@ static void ApplyLanguage(int lang, bool save) {
     TilesRefresh(); // v2.4.8
     AppearanceSyncLabels();
     SelfCheckRefreshUi(); // v2.7.2 dynamic summary
+    WhatsNewRefreshLanguage(); // v2.9.0 changelog follows panel language
     RefreshStats();
     if (g_hHint) SetWindowTextW(g_hHint, g_navConnectedFwd()
         ? T(L"Стик — навигация · A — выбрать · B — назад · LB/RB — разделы")
@@ -15043,7 +16365,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     const int CW = W - 2 * M;         // content width
     // Fixed header: title, mode, live stats.
     int y = 12;
-    MkStatic(hwnd, L"LunaControl v2.8.0", M, y, 280, 30, g_fontTitle);
+    MkStatic(hwnd, L"LunaControl v2.9.0", M, y, 280, 30, g_fontTitle);
     // v2.7.4 self-check error signal in the header, hidden
     // while everything needed works.
     g_hSelfWarn = MkStatic(hwnd, L"", M + 228, y + 4, CW - 228 - 48,
@@ -15267,10 +16589,32 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     MkStatic(c, L"Гамма-фильтр для вечера: обратим, скриншоты не затрагивает. 0% — обычный цвет",
              M, y, CW, 40, g_font);
     y += 44;
+    // v2.9.0: RSR/RIS driver features (ADLX). State comes from
+    // the driver on panel open; ranges from the driver too.
+    g_hRsrEnable = MkCheck(c, L"RSR (Radeon Super Resolution)", IDC_RSR_ENABLE, M, y, CW);
+    y += 40;
+    MkStatic(c, L"Резкость RSR", M, y + 6, 110, 24, g_font);
+    g_hRsrSharp = MkSlider(c, IDC_RSR_SHARP, M + 114, y, CW - 114 - 52, 0, 100, 0);
+    g_hRsrVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
+    UnregisterLabel(g_hRsrVal);
+    y += 42;
+    g_hRsrHint = MkStatic(c, L"", M, y, CW, 24, g_font);
+    UnregisterLabel(g_hRsrHint); // dynamic: GfxSyncUi owns it
+    y += 28;
+    g_hRisEnable = MkCheck(c, L"RIS (Radeon Image Sharpening)", IDC_RIS_ENABLE, M, y, CW);
+    y += 40;
+    MkStatic(c, L"Резкость RIS", M, y + 6, 110, 24, g_font);
+    g_hRisSharp = MkSlider(c, IDC_RIS_SHARP, M + 114, y, CW - 114 - 52, 0, 100, 0);
+    g_hRisVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
+    UnregisterLabel(g_hRisVal);
+    y += 42;
+    g_hRisHint = MkStatic(c, L"", M, y, CW, 24, g_font);
+    UnregisterLabel(g_hRisHint); // dynamic: GfxSyncUi owns it
+    y += 28;
     y += 8; // v1.9: Wi-Fi/Bluetooth moved to Advanced
     Section(L"Оверлей");
-    g_hOvEnable = MkCheck(c, L"Оверлей", IDC_OV_ENABLE, M, y, CW);
-    y += 40;
+    // v2.9.0: no enable checkbox; Сверху/Слева/Выключен below is
+    // the single overlay control (kraskpk feedback).
     g_hOvAlerts = MkCheck(c, L"Подсветка предупреждений (жёлтый/красный)",
                           IDC_OV_ALERTS, M, y, CW);
     y += 40;
@@ -15298,7 +16642,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     g_hOvInfo = MkStatic(c, L"Встроенный оверлей: --", M, y, CW, 40, g_font);
     y += 44;
     {
-        const wchar_t* names[3] = {L"Сверху", L"Слева", L"Скрыть"};
+        const wchar_t* names[3] = {L"Сверху", L"Слева", L"Выключен"};
         int bw = (CW - 2 * 8) / 3;
         for (int i = 0; i < 3; i++)
             g_hOvLayout[i] = MkButton(c, names[i], IDC_OV_LAYOUT0 + i,
@@ -15311,6 +16655,22 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     g_hOvFontVal = MkStatic(c, L"14", M + CW - 48, y + 6, 48, 24,
                             g_fontBold);
     y += 42;
+    // v2.9.0: plate + outline for the classic style (the Steam
+    // Deck bar has its own dark background). Both independent:
+    // either, both or neither.
+    g_hOvBg = MkCheck(c, L"Подложка оверлея (классический стиль)",
+                      IDC_OV_BG, M, y, CW);
+    y += 40;
+    MkStatic(c, L"Прозрачность фона", M, y + 6, 110, 24, g_font);
+    g_hOvBgTransp = MkSlider(c, IDC_OV_BG_TRANSP, M + 114, y,
+                              CW - 114 - 52, 0, 90, 35);
+    g_hOvBgVal = MkStatic(c, L"35%", M + CW - 48, y + 6, 48, 24,
+                          g_fontBold);
+    UnregisterLabel(g_hOvBgVal); // dynamic value, OvRefreshUi owns it
+    y += 42;
+    g_hOvOutline = MkCheck(c, L"Обводка текста (классический стиль)",
+                           IDC_OV_OUTLINE, M, y, CW);
+    y += 40;
     MkStatic(c, L"Палитра", M, y, CW, 24, g_font); y += 26;
     {
         const wchar_t* names[5] = {L"Классика", L"Неон", L"Пастель",
@@ -15352,15 +16712,6 @@ static void BuildLayout(HWND hwnd, int W, int H) {
         for (int i = 0; i < 4; i++)
             g_hGpVib[i] = MkButton(c, names[i], IDC_GP_VIB0 + i,
                                    M + 80 + i * (bw + 6), y, bw, 40);
-    }
-    y += 48;
-    MkStatic(c, L"Режим вибрации", M, y, CW, 24, g_font); y += 26;
-    {
-        const wchar_t* names[5] = {L"FPS", L"Гонки", L"AVG", L"SPG", L"RPG"};
-        int bw = (CW - 4 * 6) / 5;
-        for (int i = 0; i < 5; i++)
-            g_hGpVibMode[i] = MkButton(c, names[i], IDC_GP_VIBMODE0 + i,
-                                       M + i * (bw + 6), y, bw, 40);
     }
     y += 48;
     g_hGpLight = MkCheck(c, L"Подсветка стиков", IDC_GP_LIGHT, M, y, CW); y += 40;
@@ -15459,6 +16810,19 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     g_hMacroSteps = MkStatic(c, L"пустой", M, y, CW, 66, g_font);
     UnregisterLabel(g_hMacroSteps); // dynamic steps text, MacroSyncUi owns it
     y += 70;
+    // v2.9.0 hold-repeat for the selected macro slot.
+    g_hMacroRepeat = MkCheck(c, L"Повтор при удержании",
+                             IDC_MACRO_REPEAT, M, y, CW);
+    y += 40;
+    MkStatic(c, L"Интервал повтора", M, y + 6, 150, 24, g_font);
+    g_hMacroRepeatMs = MkSlider(c, IDC_MACRO_REPEAT_MS, M + 154, y,
+                                CW - 154 - 64, 50, 1000, 200);
+    SendMessageW(g_hMacroRepeatMs, TBM_SETLINESIZE, 0, 50);
+    SendMessageW(g_hMacroRepeatMs, TBM_SETPAGESIZE, 0, 50);
+    g_hMacroRepeatVal = MkStatic(c, L"200 мс", M + CW - 60, y + 6,
+                                 60, 24, g_font);
+    UnregisterLabel(g_hMacroRepeatVal); // dynamic, MacroSyncUi owns it
+    y += 42;
     {
         const wchar_t* names[5] = {L"Ctrl+C", L"Ctrl+V", L"Alt+Tab",
                                    L"Win+D", L"Win+Shift+S"};
@@ -15744,8 +17108,10 @@ static void BuildLayout(HWND hwnd, int W, int H) {
                                      IDC_UPDATE_DOWNLOAD,
                                      M + bw + 8, y, bw, 44);
         y += 52;
+        g_hUpdateWhatsNew = MkButton(c, L"Что нового",
+                                     IDC_UPDATE_WHATSNEW, M, y, bw, 44);
         g_hUpdateOpen = MkButton(c, L"Открыть страницу релиза",
-                                 IDC_UPDATE_OPEN, M, y, CW, 44);
+                                 IDC_UPDATE_OPEN, M + bw + 8, y, bw, 44);
         y += 52;
         g_hUpdateAuto = MkCheck(c, L"Проверять обновления при запуске",
                                 IDC_UPDATE_AUTO, M, y, CW); y += 44;
@@ -15754,6 +17120,8 @@ static void BuildLayout(HWND hwnd, int W, int H) {
             L"update", L"check_on_startup", 0, ini2.c_str());
         SendMessageW(g_hUpdateAuto, BM_SETCHECK,
                      autoUpd ? BST_CHECKED : BST_UNCHECKED, 0);
+        LoadSavedChangelog();
+        RefreshUpdateButtons();
     }
     {   // v2.7.2 self-check: startup + manual re-run
         y += 8;
@@ -15811,7 +17179,6 @@ static void DrawButton(const DRAWITEMSTRUCT* di) {
         if (id == IDC_RES0 + i && g_curResW == RES_LIST[i][0] && g_curResH == RES_LIST[i][1])
             highlight = true;
     if (id >= IDC_GP_VIB0 && id < IDC_GP_VIB0 + 4 && id - IDC_GP_VIB0 == g_gp.vib) highlight = true;
-    if (id >= IDC_GP_VIBMODE0 && id < IDC_GP_VIBMODE0 + 5 && id - IDC_GP_VIBMODE0 + 1 == g_gp.vibMode) highlight = true;
     if (id >= IDC_GP_COLOR0 && id < IDC_GP_COLOR0 + 6) {
         const int* col = GP_COLORS[id - IDC_GP_COLOR0];
         if (col[0] == g_gp.r && col[1] == g_gp.g && col[2] == g_gp.b) highlight = true;
@@ -15820,9 +17187,11 @@ static void DrawButton(const DRAWITEMSTRUCT* di) {
     if (id >= IDC_GP_TPVIB0 && id < IDC_GP_TPVIB0 + 4 && id - IDC_GP_TPVIB0 + 1 == g_gp.tpVib) highlight = true;
     if (id >= IDC_FPS0 && id < IDC_FPS0 + 8 &&
         FPS_VALUES[id - IDC_FPS0] == g_fpsLimit) highlight = true;
-    if (id >= IDC_OV_LAYOUT0 && id < IDC_OV_LAYOUT0 + 3 &&
-        id - IDC_OV_LAYOUT0 == OvEffectiveLayout(OvCfgCopy()) &&
-        OvEmbeddedEnabled()) highlight = true; // v2.6.6 real on-screen layout
+    if (id >= IDC_OV_LAYOUT0 && id < IDC_OV_LAYOUT0 + 3) {
+        OvCfg oc = OvCfgCopy();
+        int want = !oc.enabled ? 2 : OvEffectiveLayout(oc);
+        if (id - IDC_OV_LAYOUT0 == want) highlight = true; // v2.9.0 top/left/off
+    }
     if (id >= IDC_OV_PALETTE0 && id < IDC_OV_PALETTE0 + 5 &&
         id - IDC_OV_PALETTE0 == OvCfgCopy().palette) highlight = true;
     if (id >= IDC_OV_FSRC0 && id < IDC_OV_FSRC0 + 3 &&
@@ -16000,6 +17369,10 @@ static void NavMove(int dx, int dy) {
             int lo = (int)SendMessageW(cur->h, TBM_GETRANGEMIN, 0, 0);
             int hi = (int)SendMessageW(cur->h, TBM_GETRANGEMAX, 0, 0);
             int step = (hi - lo) / 20; if (step < 1) step = 1;
+            // v2.9.0 RSR/RIS: driver step can exceed the nav
+            // step (RIS 10); moving less would snap back.
+            int lineStep = (int)SendMessageW(cur->h, TBM_GETLINESIZE, 0, 0);
+            if (lineStep > step) step = lineStep;
             int val = SliderVal(cur->h) + dx * step;
             if (val < lo) val = lo; if (val > hi) val = hi;
             SendMessageW(cur->h, TBM_SETPOS, TRUE, val);
@@ -16144,6 +17517,28 @@ static void NavPoll() {
         return;
     }
     g_navPrevButtons = btn;
+    if (WhatsNewWindowVisible()) { // v2.9.0 what's new window
+        if (edge & XI_B) {
+            Log("nav B close whatsnew");
+            WhatsNewCloseWindow("gamepad B");
+            return;
+        }
+        const int WNDZ = 11468;
+        static DWORD lastWhatsNewScroll = 0;
+        DWORD nowScroll = GetTickCount();
+        if (nowScroll - lastWhatsNewScroll >= 90) {
+            if (st.g.sLY > WNDZ || (btn & XI_DPAD_UP)) {
+                WhatsNewNavScroll(-3); lastWhatsNewScroll = nowScroll;
+            } else if (st.g.sLY < -WNDZ || (btn & XI_DPAD_DOWN)) {
+                WhatsNewNavScroll(3); lastWhatsNewScroll = nowScroll;
+            } else if (st.g.sRY > WNDZ) {
+                WhatsNewNavScroll(-3); lastWhatsNewScroll = nowScroll;
+            } else if (st.g.sRY < -WNDZ) {
+                WhatsNewNavScroll(3); lastWhatsNewScroll = nowScroll;
+            }
+        }
+        return; // panel navigation paused while reading
+    }
     if (g_calPhase == CAL_RUNNING) { // v1.9.8
         if (edge & XI_A) {
             if (g_navFocus && IsWindow(g_navFocus) &&
@@ -16230,6 +17625,7 @@ static void ForcePanelForeground(const char* why) {
 static void TogglePanel() {
     if (IsWindowVisible(g_hwnd)) {
         g_profNameEditing = false;
+        if (WhatsNewWindowVisible()) WhatsNewCloseWindow("panel hide");
         ShowWindow(g_hwnd, SW_HIDE);
     } else {
         HWND fg = GetForegroundWindow();
@@ -16257,6 +17653,8 @@ static void TogglePanel() {
         RefreshSessionsUi();
             OvRefreshUi();
         TilesRefresh(); // v2.4.8 state on panel open
+        if (g_whatsNewPending)
+            WhatsNewMaybeShowAfterUpdate("panel show");
     }
 }
 
@@ -16278,6 +17676,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_TIMER:
+            if (wp == 16) { VibPreviewTick(); return 0; } // v2.9.0
             if (wp == 9) { NavPoll(); return 0; }
             if (wp == 11) { // v1.9.2 macro recording 10 s cap
                 if (g_macroRecording &&
@@ -16425,7 +17824,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 char src[32];
                 snprintf(src, sizeof(src), "HID %s",
                          (btn >= 0 && btn < 5) ? names[btn] : "?");
-                MacroPlay(macroIdx, src);
+                MacroPlay(macroIdx, src, 1, btn);
             }
             return 0;
         }
@@ -16538,6 +17937,16 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     }
                     break;
                 }
+                case IDC_RSR_ENABLE: {
+                    bool on = SendMessageW(g_hRsrEnable, BM_GETCHECK, 0, 0) == BST_CHECKED;
+                    GfxSetEnabled(true, on);
+                    break;
+                }
+                case IDC_RIS_ENABLE: {
+                    bool on = SendMessageW(g_hRisEnable, BM_GETCHECK, 0, 0) == BST_CHECKED;
+                    GfxSetEnabled(false, on);
+                    break;
+                }
                 case IDC_WIFI: {
                     bool on = SendMessageW(g_hWifi, BM_GETCHECK, 0, 0) == BST_CHECKED;
                     SetStatus(on ? T(L"Включаю Wi-Fi…") : T(L"Выключаю Wi-Fi…"));
@@ -16590,11 +17999,6 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                         : T(L"Windows не даёт переключить Bluetooth из программы"));
                     break;
                 }
-                case IDC_OV_ENABLE: {
-                    bool on = SendMessageW(g_hOvEnable, BM_GETCHECK, 0, 0) == BST_CHECKED;
-                    OvSetEnabled(on);
-                    break;
-                }
                 case IDC_OV_ALERTS: {
                     bool on = SendMessageW(g_hOvAlerts, BM_GETCHECK, 0, 0) == BST_CHECKED;
                     OvSetAlerts(on);
@@ -16603,6 +18007,16 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_OV_BATTIME: {
                     bool on = SendMessageW(g_hOvBatTime, BM_GETCHECK, 0, 0) == BST_CHECKED;
                     OvSetBatTime(on);
+                    break;
+                }
+                case IDC_OV_BG: {
+                    bool on = SendMessageW(g_hOvBg, BM_GETCHECK, 0, 0) == BST_CHECKED;
+                    OvSetBgPlate(on);
+                    break;
+                }
+                case IDC_OV_OUTLINE: {
+                    bool on = SendMessageW(g_hOvOutline, BM_GETCHECK, 0, 0) == BST_CHECKED;
+                    OvSetTextOutline(on);
                     break;
                 }
                 case IDC_OV_LAYOUT0: case IDC_OV_LAYOUT0 + 1:
@@ -16675,6 +18089,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 }
                 case IDC_UPDATE_DOWNLOAD: StartUpdateDownload(); break;
+                case IDC_UPDATE_WHATSNEW: ShowWhatsNew(false); break;
                 case IDC_UPDATE_AUTO: {
                     bool on = SendMessageW(g_hUpdateAuto, BM_GETCHECK,
                                            0, 0) == BST_CHECKED;
@@ -16750,10 +18165,6 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_GP_VIB0: case IDC_GP_VIB0 + 1:
                 case IDC_GP_VIB0 + 2: case IDC_GP_VIB0 + 3:
                     GpApplyVib(id - IDC_GP_VIB0); break;
-                case IDC_GP_VIBMODE0: case IDC_GP_VIBMODE0 + 1:
-                case IDC_GP_VIBMODE0 + 2: case IDC_GP_VIBMODE0 + 3:
-                case IDC_GP_VIBMODE0 + 4:
-                    GpApplyVibMode(id - IDC_GP_VIBMODE0 + 1); break;
                 case IDC_GP_LIGHT: {
                     bool on = SendMessageW(g_hGpLight, BM_GETCHECK, 0, 0) == BST_CHECKED;
                     GpApplyLightOn(on);
@@ -16843,6 +18254,27 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     swprintf(b, 96, T(L"Макрос %d очищен"), g_macroSel + 1);
                     SetStatus(b);
                     Log("macro %d cleared", g_macroSel + 1);
+                    MacroSyncUi();
+                    break;
+                }
+                case IDC_MACRO_REPEAT: {
+                    bool on = SendMessageW(g_hMacroRepeat, BM_GETCHECK,
+                                           0, 0) == BST_CHECKED;
+                    g_macroRepeat[g_macroSel] = on;
+                    MacroSaveIni();
+                    Log("macro %d repeat -> %d interval=%d",
+                        g_macroSel + 1, on ? 1 : 0,
+                        g_macroRepeatMs[g_macroSel]);
+                    wchar_t b[128];
+                    if (on)
+                        swprintf(b, 128,
+                            T(L"Макрос %d: повтор при удержании включён, интервал %d мс"),
+                            g_macroSel + 1, g_macroRepeatMs[g_macroSel]);
+                    else
+                        swprintf(b, 128,
+                            T(L"Макрос %d: повтор при удержании выключен"),
+                            g_macroSel + 1);
+                    SetStatus(b);
                     MacroSyncUi();
                     break;
                 }
@@ -17146,6 +18578,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 SetTimer(hwnd, 8, 300, nullptr);
             } else if (ctrl == g_hOvFont) {
                 OvSetFontSize(SliderVal(g_hOvFont));
+            } else if (ctrl == g_hOvBgTransp) {
+                OvSetBgTransparency(SliderVal(g_hOvBgTransp));
             } else if (ctrl == g_hAppWidth) {
                 g_panelWidth = SliderVal(g_hAppWidth);
                 AppearanceSyncLabels();
@@ -17182,6 +18616,37 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     Log("stick cursor sens=%ld/%ld dz=%ld actdelay=%ld",
                         g_sc.sensX, g_sc.sensY, g_sc.deadzone,
                         g_sc.actDelay);
+                }
+            } else if (ctrl == g_hRsrSharp || ctrl == g_hRisSharp) {
+                bool isRsr = ctrl == g_hRsrSharp;
+                const GfxFeature& f = isRsr ? g_rsrState : g_risState;
+                int snapped = GfxSnapSharpness(f, SliderVal(ctrl));
+                HWND val = isRsr ? g_hRsrVal : g_hRisVal;
+                if (val) {
+                    wchar_t b[16]; swprintf(b, 16, L"%d", snapped);
+                    SetWindowTextW(val, b);
+                }
+                if (LOWORD(wp) != TB_THUMBTRACK)
+                    GfxSetSharpness(isRsr, snapped);
+            } else if (ctrl == g_hMacroRepeatMs) {
+                int ms = ((SliderVal(g_hMacroRepeatMs) + 25) / 50) * 50;
+                if (ms < MACRO_REPEAT_MIN_MS) ms = MACRO_REPEAT_MIN_MS;
+                if (ms > MACRO_REPEAT_MAX_MS) ms = MACRO_REPEAT_MAX_MS;
+                g_macroRepeatMs[g_macroSel] = ms;
+                if (g_hMacroRepeatVal) {
+                    wchar_t b[24]; swprintf(b, 24, T(L"%d мс"), ms);
+                    SetWindowTextW(g_hMacroRepeatVal, b);
+                }
+                if (LOWORD(wp) != TB_THUMBTRACK) {
+                    SendMessageW(g_hMacroRepeatMs, TBM_SETPOS, TRUE, ms);
+                    MacroSaveIni();
+                    Log("macro %d repeat interval -> %d",
+                        g_macroSel + 1, ms);
+                    wchar_t b[128];
+                    swprintf(b, 128,
+                        T(L"Макрос %d: интервал повтора %d мс"),
+                        g_macroSel + 1, ms);
+                    SetStatus(b);
                 }
             } else if (ctrl == g_hVol) {
                 UpdateVolLabel();
@@ -17279,11 +18744,15 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             EndPaint(hwnd, &ps);
             return 0;
         }
+        case WM_SHOWWINDOW: // v2.9.0: no preview buzz behind a hidden panel
+            if (!wp) VibPreviewStop("panel hidden");
+            return DefWindowProcW(hwnd, msg, wp, lp);
         case WM_CLOSE:
             if (!g_quitting) { ShowWindow(hwnd, SW_HIDE); return 0; }
             DestroyWindow(hwnd);
             return 0;
         case WM_DESTROY:
+            VibPreviewStop("quit"); // v2.9.0
             TrayRemove(); // v2.1.0
             WarmShutdown(); // v2.0.1: restore original gamma ramp
             CalShutdown(); // v1.9.8: stop calibration on quit
@@ -17356,7 +18825,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     // Log (append, beside exe).
     std::wstring logPath = ExeDir() + L"\\lunacontrol.log";
     g_log = _wfopen(logPath.c_str(), L"ab");
-    Log("=== LunaControl v2.8.0 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
+    Log("=== LunaControl v2.9.0 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
     if (restartAdmin)
         Log("restart as admin: took over from the unelevated copy");
     if (elevationDeclined)
@@ -17545,6 +19014,8 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     if (!wmiOk) SetStatus(T(L"Ошибка подключения к WMI Lenovo — см. lunacontrol.log"));
 
     TrayAdd(); // v2.1.0
+    LoadSavedChangelog(); // v2.9.0 what's new after update
+    RefreshUpdateButtons();
     if ((int)GetPrivateProfileIntW(L"update", L"check_on_startup", 0,
                                    iniPath.c_str()))
         CheckUpdates(false);
@@ -17556,9 +19027,15 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     // v2.6.9: tell the update helper this version really started.
     if (!g_updateVerifyToken.empty())
         MarkUpdateStarted(g_updateVerifyToken);
+    WhatsNewMaybeShowAfterUpdate("startup"); // v2.9.0
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE &&
+            WhatsNewWindowVisible()) {
+            WhatsNewCloseWindow("Esc");
+            continue;
+        }
         if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE &&
             (msg.hwnd == g_hwnd || IsChild(g_hwnd, msg.hwnd))) {
             if (g_profNameEditing) { // v2.1.3 Esc exits editing only
