@@ -24,6 +24,64 @@ Other Windows editions and custom builds may behave differently.
   </tr>
 </table>
 
+## What's new in v2.10.0 (from v2.9.0):
+- Macro "Hold key" mode for push-to-talk:
+  each macro now has three modes --
+  Normal / Repeat / Hold key -- and the
+  existing modes stay, the user chooses.
+  In Hold key mode the extra button keeps
+  the macro's key or combination pressed
+  with no repeats for exactly as long as
+  the button is held; letting go releases
+  it. The key is also released when the
+  panel opens, the mode changes, the macro
+  is cleared, recorded or replaced by a
+  preset, and on exit -- nothing sticks.
+  The mode lives in `macroN_mode` in the
+  ini; an old ini migrates from the repeat
+  flag without changing behaviour, and the
+  repeat flag stays in sync for rollback.
+- RSR GPU Scaling hint: Display & Sound
+  now always says under RSR that RSR needs
+  GPU Scaling enabled in AMD Adrenalin.
+  When RSR is unavailable, or the driver
+  rejects it from the RSR tile, the panel
+  says to open AMD Adrenalin and enable
+  GPU Scaling instead of only pointing at
+  the log; the log entry is kept. There is
+  no such hint under RIS: RIS works
+  without GPU Scaling.
+- Panel header temperatures with honest
+  labels: CPU/GPU is the one APU die
+  temperature from ADLX (the same value
+  as the overlay and Task Manager; if the
+  driver exposes no ADLX temperature, the
+  firmware CPU sensor is the fallback),
+  PWR is the firmware power-zone sensor
+  that used to be labelled GPU in the
+  header, and VR is unchanged. No more
+  two different "GPU" numbers between the
+  header and the overlay at idle.
+- PWR temperature in the overlay: a new
+  PWR °C block right before the PWR watts
+  block, so power-zone temperature and
+  power read together. It has its own
+  "PWR °C" checkbox in the overlay
+  parameters (`[blocks] pwrt`, on by
+  default, including with an old ini),
+  the Full and Temperatures presets turn
+  it on, Minimum and FPS only do not.
+  The Steam Deck style shows it as its
+  own column before the watts column.
+- The non-game filter now also covers AMD
+  Adrenalin and driver service windows:
+  they present frames but are not games,
+  so no session starts on them and no FPS
+  is shown in the overlay on the desktop.
+- When updating, replace only
+  LunaControl.exe; your lunacontrol.ini is
+  never touched.
+
 ## What's new in v2.9.0 (from v2.8.0):
 - RSR and RIS right from the panel: Radeon
   Super Resolution and Radeon Image
@@ -1105,11 +1163,13 @@ Other Windows editions and custom builds may behave differently.
 - Optional FPS limiter via RTSS (status line and Install/Start RTSS
   button in its section), display resolution/refresh/brightness, volume,
   microphone mute, warm evening screen filter
-- Built-in overlay: FPS/frame time graph, power, limits, CPU/GPU/RAM/VRAM,
-  temperatures, fan, battery with time estimate, ping; palettes, alert
+- Built-in overlay: FPS/frame time graph, power-zone temperature and
+  power, limits, CPU/GPU/RAM/VRAM, temperatures, fan, battery with
+  time estimate, ping; palettes, alert
   highlighting, Classic or Steam Deck style top bar
 - Gamepad: vibration, stick lighting, touchpad, button remapping, macros
-  (record keyboard/mouse combos, triggered directly from Y1/Y2/Y3/M2/M3
+  (record keyboard/mouse combos; Normal / Repeat / Hold key modes,
+  triggered directly from Y1/Y2/Y3/M2/M3
   HID button bits), stick cursor (one stick drives the cursor,
   LT/RT mouse clicks), dead zones, calibration (sticks/triggers),
   button/stick test,

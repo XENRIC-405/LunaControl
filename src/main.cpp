@@ -1,4 +1,4 @@
-// LunaControl v2.9.0 - side panel utility for Lenovo Legion Go (first gen).
+// LunaControl v2.10.0 - side panel utility for Lenovo Legion Go (first gen).
 // Native Win32, single exe. Dark panel docked to the right edge.
 // Ctrl+Alt+C show/hide, Esc hide, Ctrl+Alt+Q quit.
 //
@@ -157,12 +157,12 @@ static const StrPair STR_TABLE[] = {
     {L"Оверлей: %s · стиль %s · Ctrl+Alt+O — сверху ↔ выключен", L"Overlay: %s · style %s · Ctrl+Alt+O — top ↔ off"},
     {L"RSR (Radeon Super Resolution)", L"RSR (Radeon Super Resolution)"},
     {L"Резкость RSR", L"RSR sharpness"},
-    {L"Включите GPU Scaling в AMD Adrenalin", L"Enable GPU Scaling in AMD Adrenalin"},
+    {L"Откройте AMD Adrenalin и включите GPU Scaling", L"Open AMD Adrenalin and enable GPU Scaling"},
+    {L"Для RSR нужен включённый GPU Scaling в AMD Adrenalin", L"RSR needs GPU Scaling enabled in AMD Adrenalin"},
     {L"RSR включён", L"RSR on"},
     {L"RSR выключен", L"RSR off"},
     {L"Резкость RSR: %d", L"RSR sharpness: %d"},
     {L"RSR включён, резкость: %d", L"RSR on, sharpness: %d"},
-    {L"Драйвер отклонил RSR — см. лог", L"The driver rejected RSR — see log"},
     {L"RIS (Radeon Image Sharpening)", L"RIS (Radeon Image Sharpening)"},
     {L"Резкость RIS", L"RIS sharpness"},
     {L"RIS недоступен в драйвере AMD", L"RIS is unavailable in the AMD driver"},
@@ -622,6 +622,13 @@ static const StrPair STR_TABLE[] = {
     {L"Макрос %d пустой — сначала запиши его", L"Macro %d is empty — record it first"},
     {L"Играю макрос %d (%d шагов)", L"Playing macro %d (%d steps)"},
     {L"Повтор при удержании", L"Repeat while held"},
+    {L"Режим макроса", L"Macro mode"},
+    {L"Обычный", L"Normal"},
+    {L"Повтор", L"Repeat"},
+    {L"Удержание клавиши", L"Hold key"},
+    {L"Макрос %d: режим — обычный", L"Macro %d: mode — normal"},
+    {L"Макрос %d: режим — повтор при удержании, интервал %d мс", L"Macro %d: mode — repeat while held, interval %d ms"},
+    {L"Макрос %d: режим — удержание клавиши (push-to-talk)", L"Macro %d: mode — hold key (push-to-talk)"},
     {L"Интервал повтора", L"Repeat interval"},
     {L"%d мс", L"%d ms"},
     {L"Макрос %d: повтор при удержании включён, интервал %d мс",
@@ -2881,7 +2888,7 @@ enum {
     IDC_OV_ENABLE = 480,
     IDC_OV_LAYOUT0 = 481, // .. +2 top/left/hidden
     IDC_OV_PRESET0 = 484, // .. +3 presets
-    IDC_OV_BLOCK0 = 490,  // .. +12 block checkboxes
+    IDC_OV_BLOCK0 = 490,  // .. +13 block checkboxes
     IDC_OV_FONT = 510,    // overlay font size slider
     IDC_OV_PALETTE0 = 520, // .. +4 overlay palettes
     IDC_APP_WIDTH = 530,
@@ -2931,7 +2938,8 @@ enum {
     IDC_RSR_ENABLE = 830, IDC_RSR_SHARP, IDC_RIS_ENABLE, IDC_RIS_SHARP, // v2.9.0 RSR/RIS
     IDC_OV_BG = 834, IDC_OV_BG_TRANSP, IDC_OV_OUTLINE, // v2.9.0 overlay plate/outline
     IDC_MACRO_REPEAT = 837, IDC_MACRO_REPEAT_MS, // v2.9.0 macro hold-repeat
-    IDC_UPDATE_WHATSNEW = 839, IDC_WHATSNEW_CLOSE = 840 // v2.9.0 what's new
+    IDC_UPDATE_WHATSNEW = 839, IDC_WHATSNEW_CLOSE = 840, // v2.9.0 what's new
+    IDC_MACRO_MODE0 = 841 // .. +2 macro mode normal/repeat/hold (v2.10.0)
 };
 static const UINT WM_APP_SHOW = WM_APP + 1;
 static const UINT WM_APP_LEGION = WM_APP + 10;
@@ -3005,7 +3013,8 @@ static DWORD g_calStartTick = 0, g_calAwaitDeadline = 0;
 static int g_calTimeoutSec = 30, g_calLastShownSec = -1;
 static const char* g_calStopReason = "";
 static HWND g_hMacroName, g_hMacroSteps, g_hMacroRecord; // v1.9.2
-static HWND g_hMacroRepeat = nullptr, g_hMacroRepeatMs = nullptr,
+static HWND g_hMacroMode[3] = {}; // v2.10.0: normal/repeat/hold
+static HWND g_hMacroRepeatMs = nullptr,
             g_hMacroRepeatVal = nullptr; // v2.9.0 hold-repeat
 static HWND g_hFpsInfo, g_hFpsBtn[8];
 static HWND g_hRtssInfo = nullptr, g_hRtssBtn = nullptr; // v2.5.7
@@ -4214,6 +4223,16 @@ static bool g_macroRecMouseDown[5] = {};
 // loads repeat off (behaviour exactly as before).
 static bool g_macroRepeat[MACRO_COUNT] = {};
 static int g_macroRepeatMs[MACRO_COUNT] = {200, 200, 200, 200};
+// v2.10.0: macro mode per slot. 0 normal press-release,
+// 1 repeat while held, 2 hold key while held (push-to-talk).
+static int g_macroMode[MACRO_COUNT] = {};
+static volatile LONG g_macroHoldReleaseGen = 0;
+static volatile LONG g_macroHoldReleaseReason = 0; // 1 panel 2 mode 3 quit 4 clear/record
+static void MacroHoldReleaseAll(int reason, const char* why) {
+    InterlockedExchange(&g_macroHoldReleaseReason, reason);
+    InterlockedIncrement(&g_macroHoldReleaseGen);
+    Log("macro hold release requested reason=%d (%s)", reason, why);
+}
 static const int MACRO_REPEAT_MIN_MS = 50, MACRO_REPEAT_MAX_MS = 1000;
 static const DWORD MACRO_REPEAT_INITIAL_MS = 300;
 // Latest Y1..M3 bits from the HID listener (defined here so
@@ -4244,8 +4263,10 @@ static void MacroSaveIni() {
         char rk[24], ik[24];
         snprintf(rk, sizeof(rk), "macro%d_repeat", i + 1);
         snprintf(ik, sizeof(ik), "macro%d_repeat_ms", i + 1);
-        IniSetInt("macros", rk, g_macroRepeat[i] ? 1 : 0);
+        IniSetInt("macros", rk, g_macroMode[i] == 1 ? 1 : 0);
         IniSetInt("macros", ik, g_macroRepeatMs[i]);
+        char mk[24]; snprintf(mk, sizeof(mk), "macro%d_mode", i + 1);
+        IniSetInt("macros", mk, g_macroMode[i]);
     }
 }
 static void MacroLoadIni() {
@@ -4275,13 +4296,23 @@ static void MacroLoadIni() {
         snprintf(rk, sizeof(rk), "macro%d_repeat", i + 1);
         snprintf(ik, sizeof(ik), "macro%d_repeat_ms", i + 1);
         g_macroRepeat[i] = IniGetInt("macros", rk, 0) != 0;
+        {
+            char mk[24]; snprintf(mk, sizeof(mk), "macro%d_mode", i + 1);
+            // Old ini has no mode key: migrate from repeat flag,
+            // behaviour unchanged. -1 sentinel = key absent.
+            int mode = IniGetInt("macros", mk, -1);
+            if (mode < 0 || mode > 2)
+                mode = g_macroRepeat[i] ? 1 : 0;
+            g_macroMode[i] = mode;
+            g_macroRepeat[i] = mode == 1;
+        }
         int ms = IniGetInt("macros", ik, 200);
         ms = ((ms + 25) / 50) * 50; // snap to slider step
         if (ms < MACRO_REPEAT_MIN_MS) ms = MACRO_REPEAT_MIN_MS;
         if (ms > MACRO_REPEAT_MAX_MS) ms = MACRO_REPEAT_MAX_MS;
         g_macroRepeatMs[i] = ms;
-        Log("macro %d loaded: %d steps repeat=%d repeat_ms=%d",
-            i + 1, (int)g_macros[i].size(),
+        Log("macro %d loaded: %d steps mode=%d repeat=%d repeat_ms=%d",
+            i + 1, (int)g_macros[i].size(), g_macroMode[i],
             g_macroRepeat[i] ? 1 : 0, g_macroRepeatMs[i]);
     }
 }
@@ -4345,9 +4376,8 @@ static void MacroSyncUi() {
     if (g_hMacroRecord)
         SetWindowTextW(g_hMacroRecord,
                        T(g_macroRecording ? L"Стоп" : L"Записать"));
-    if (g_hMacroRepeat)
-        SendMessageW(g_hMacroRepeat, BM_SETCHECK,
-                     g_macroRepeat[g_macroSel] ? BST_CHECKED : BST_UNCHECKED, 0);
+    for (int i = 0; i < 3; i++)
+        if (g_hMacroMode[i]) InvalidateRect(g_hMacroMode[i], nullptr, TRUE);
     if (g_hMacroRepeatMs)
         SendMessageW(g_hMacroRepeatMs, TBM_SETPOS, TRUE,
                      g_macroRepeatMs[g_macroSel]);
@@ -4359,7 +4389,7 @@ static void MacroSyncUi() {
     // Interval only matters with repeat on; keep it visible but
     // disabled otherwise so the state reads honestly.
     if (g_hMacroRepeatMs)
-        EnableWindow(g_hMacroRepeatMs, g_macroRepeat[g_macroSel]);
+        EnableWindow(g_hMacroRepeatMs, g_macroMode[g_macroSel] == 1);
 }
 // holdKind: 0 = no physical hold source (test button, presets,
 // Legion short press on release) -> always a single pass.
@@ -4367,6 +4397,7 @@ static void MacroSyncUi() {
 // 2 = Legion L/R long press (holdBtn 0/1, listener state).
 struct MacroPlayCtx {
     int idx; std::vector<MacroStep> steps;
+    int mode = 0; // 0 normal, 1 repeat, 2 hold key
     bool repeat = false; int repeatMs = 200;
     int holdKind = 0; int holdBtn = -1;
     DWORD pressTick = 0;
@@ -4471,8 +4502,95 @@ static void MacroPlayPass(MacroPlayCtx* ctx, int pass) {
     }
     Log("macro %d play done pass=%d", ctx->idx + 1, pass);
 }
+// Send one key/mouse step (hold mode). Wheel/window steps are
+// not holdable and are skipped by the caller.
+static void MacroSendStep(const MacroStep& st, int idx) {
+    INPUT in{};
+    if (st.type == 0) {
+        in.type = INPUT_KEYBOARD;
+        in.ki.wVk = (WORD)st.code;
+        in.ki.wScan = (WORD)st.scan;
+        in.ki.dwFlags = (st.scan ? KEYEVENTF_SCANCODE : 0) |
+                        (st.down ? 0 : KEYEVENTF_KEYUP);
+        if (st.code == VK_LEFT || st.code == VK_RIGHT ||
+            st.code == VK_UP || st.code == VK_DOWN ||
+            st.code == VK_HOME || st.code == VK_END ||
+            st.code == VK_PRIOR || st.code == VK_NEXT ||
+            st.code == VK_INSERT || st.code == VK_DELETE ||
+            st.code == VK_RMENU || st.code == VK_RCONTROL ||
+            st.code == VK_LWIN || st.code == VK_RWIN)
+            in.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+    } else if (st.type == 1) {
+        static const DWORD dn[5] = {MOUSEEVENTF_LEFTDOWN,
+            MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_MIDDLEDOWN,
+            MOUSEEVENTF_XDOWN, MOUSEEVENTF_XDOWN};
+        static const DWORD up[5] = {MOUSEEVENTF_LEFTUP,
+            MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_MIDDLEUP,
+            MOUSEEVENTF_XUP, MOUSEEVENTF_XUP};
+        int b = st.code < 0 || st.code > 4 ? 0 : st.code;
+        in.type = INPUT_MOUSE;
+        in.mi.dwFlags = st.down ? dn[b] : up[b];
+        if (b >= 3) in.mi.mouseData = (DWORD)(b - 2);
+    } else return;
+    UINT sent = SendInput(1, &in, sizeof(INPUT));
+    Log("macro %d hold step type=%d code=%d down=%d sent=%u",
+        idx + 1, st.type, st.code, st.down ? 1 : 0, sent);
+}
+// Hold-key mode (push-to-talk): press every down-step of the
+// macro once (the combination), keep it down while the extra
+// button is held, release in reverse order on button release
+// or any forced release (panel open, mode change, quit,
+// clear/record). No repeats are synthesized.
+static void MacroHoldPlay(MacroPlayCtx* ctx) {
+    LONG gen = g_macroHoldReleaseGen;
+    std::vector<MacroStep> pressed;
+    Log("macro %d hold-key start kind=%d btn=%d steps=%d",
+        ctx->idx + 1, ctx->holdKind, ctx->holdBtn,
+        (int)ctx->steps.size());
+    for (auto& st : ctx->steps) {
+        if (!st.down || (st.type != 0 && st.type != 1)) continue;
+        bool dup = false;
+        for (auto& q : pressed)
+            if (q.type == st.type && q.code == st.code) dup = true;
+        if (dup) continue;
+        if (st.delayMs > 0 && !pressed.empty())
+            Sleep(st.delayMs > 1000 ? 1000 : st.delayMs);
+        MacroSendStep(st, ctx->idx);
+        pressed.push_back(st);
+    }
+    if (pressed.empty()) {
+        Log("macro %d hold-key: no holdable steps, single pass",
+            ctx->idx + 1);
+        MacroPlayPass(ctx, 1);
+        return;
+    }
+    const char* reason = "button released";
+    while (MacroHoldStillDown(ctx)) {
+        if (g_macroHoldReleaseGen != gen) {
+            long r = g_macroHoldReleaseReason;
+            reason = r == 1 ? "panel opened" :
+                     r == 2 ? "mode changed" :
+                     r == 3 ? "quit" : "clear/record";
+            break;
+        }
+        Sleep(10);
+    }
+    for (int i = (int)pressed.size() - 1; i >= 0; i--) {
+        MacroStep st = pressed[i]; st.down = false; st.delayMs = 0;
+        MacroSendStep(st, ctx->idx);
+    }
+    Log("macro %d hold-key released reason=%s held_ms=%lu",
+        ctx->idx + 1, reason,
+        (unsigned long)(GetTickCount() - ctx->pressTick));
+}
 static DWORD WINAPI MacroPlayProc(LPVOID p) {
     MacroPlayCtx* ctx = (MacroPlayCtx*)p;
+    if (ctx->mode == 2 && ctx->holdKind != 0) {
+        MacroHoldPlay(ctx);
+        InterlockedExchange(&g_macroPlaying, 0);
+        delete ctx;
+        return 0;
+    }
     int pass = 1;
     if (ctx->repeat)
         Log("macro %d hold-repeat start kind=%d btn=%d interval=%dms",
@@ -4532,12 +4650,13 @@ static void MacroPlay(int idx, const char* src,
     SetStatus(b);
     MacroPlayCtx* ctx = new MacroPlayCtx();
     ctx->idx = idx; ctx->steps = g_macros[idx];
-    ctx->repeat = g_macroRepeat[idx] && holdKind != 0;
+    ctx->mode = g_macroMode[idx];
+    ctx->repeat = ctx->mode == 1 && holdKind != 0;
     ctx->repeatMs = g_macroRepeatMs[idx];
     ctx->holdKind = holdKind; ctx->holdBtn = holdBtn;
     ctx->pressTick = GetTickCount();
-    Log("macro %d play src=%s repeat=%d interval=%d holdKind=%d holdBtn=%d",
-        idx + 1, src, ctx->repeat ? 1 : 0, ctx->repeatMs,
+    Log("macro %d play src=%s mode=%d repeat=%d interval=%d holdKind=%d holdBtn=%d",
+        idx + 1, src, ctx->mode, ctx->repeat ? 1 : 0, ctx->repeatMs,
         holdKind, holdBtn);
     HANDLE th = CreateThread(nullptr, 0, MacroPlayProc, ctx, 0, nullptr);
     if (th) CloseHandle(th);
@@ -4662,6 +4781,7 @@ static void MacroHooksRemove() {
 }
 static void MacroRecordStart() {
     if (g_macroRecording) return;
+    MacroHoldReleaseAll(4, "macro record");
     g_macroRecBackup = g_macros[g_macroSel];
     g_macros[g_macroSel].clear();
     memset(g_macroRecKeyDown, 0, sizeof(g_macroRecKeyDown));
@@ -4702,6 +4822,7 @@ static void MacroRecordStop() {
     MacroHookUpdate();
 }
 static void MacroPreset(int preset) {
+    MacroHoldReleaseAll(4, "macro preset");
     // Quick combos: Ctrl+C, Ctrl+V, Alt+Tab, Win+D, Win+Shift+S.
     // v2.3.1: 5/6 = next/previous window by Z-order cycle (one
     // type-3 step), because plain Alt+Tab only bounces between
@@ -6970,6 +7091,7 @@ static void RtssEvent(int code) {
 
 static void OvCacheStats(long cpu, long gpu, long vr, long rpm, long mode);
 static void OvUpdateWmiCache();
+static double AdlxReadGpuTemp(); // defined with ADLX below
 static std::wstring FmtVal(long v, const wchar_t* unit) {
     if (v < 0) return L"--";
     wchar_t b[32]; swprintf(b, 32, L"%ld%s", v, unit);
@@ -6977,10 +7099,26 @@ static std::wstring FmtVal(long v, const wchar_t* unit) {
 }
 static void RefreshStats() {
     long cpu = GetFeature(ID_CPU_TEMP);
-    long gpu = GetFeature(ID_GPU_TEMP);
+    long gpu = GetFeature(ID_GPU_TEMP); // power-zone sensor, shown as PWR
     long vr  = GetFeature(ID_VR_TEMP);
     long rpm = GetFeature(ID_FAN_RPM);
-    std::wstring s1 = L"CPU " + FmtVal(cpu, L"°C") + L"    GPU " + FmtVal(gpu, L"°C") +
+    // Header: CPU/GPU is the one APU die temperature (ADLX,
+    // same value as overlay/Task Manager); PWR is the
+    // firmware power-zone sensor that used to be labelled
+    // GPU here and disagreed with the overlay at idle.
+    // If ADLX gives no temperature (Aul: -1), fall back to
+    // the firmware CPU sensor so the value never vanishes.
+    double dieT = AdlxReadGpuTemp();
+    long die = dieT > 0 ? (long)(dieT + 0.5) : cpu;
+    static int dieSrc = -1;
+    int src = dieT > 0 ? 1 : 0;
+    if (src != dieSrc) {
+        dieSrc = src;
+        Log("header CPU/GPU temp source=%s die=%ld pwr=%ld vr=%ld",
+            src ? "ADLX" : "firmware CPU fallback", die, gpu, vr);
+    }
+    std::wstring s1 = L"CPU/GPU " + FmtVal(die, L"°C") +
+                      L"    PWR " + FmtVal(gpu, L"°C") +
                       L"    VR " + FmtVal(vr, L"°C");
     { wchar_t cur[128]{}; GetWindowTextW(g_hStats1, cur, 128);
       if (s1 != cur) { SetWindowTextW(g_hStats1, s1.c_str());
@@ -7254,17 +7392,19 @@ static bool FileExistsW(const std::wstring& path) {
 // Alert highlighting (v1.2): block values turn yellow/red live
 // when thresholds cross (see OvBuildSegments), checkbox in UI.
 enum OvBlock {
-    OVB_FPS = 0, OVB_PWR, OVB_LIM, OVB_CPU, OVB_GPU, OVB_RAM,
-    OVB_VRAM, OVB_VR, OVB_FAN, OVB_BAT, OVB_PING, OVB_FT,
-    OVB_GRAPH, OVB_COUNT
+    // OVB_PWRT (power-zone temperature) sits right before
+    // OVB_PWR (watts) so temperature and power read together.
+    OVB_FPS = 0, OVB_PWRT, OVB_PWR, OVB_LIM, OVB_CPU, OVB_GPU,
+    OVB_RAM, OVB_VRAM, OVB_VR, OVB_FAN, OVB_BAT, OVB_PING,
+    OVB_FT, OVB_GRAPH, OVB_COUNT
 };
 static const char* OV_BLOCK_KEYS[OVB_COUNT] = {
-    "fps", "pwr", "lim", "cpu", "gpu", "ram", "vram", "vr",
-    "fan", "bat", "ping", "ft", "graph"
+    "fps", "pwrt", "pwr", "lim", "cpu", "gpu", "ram", "vram",
+    "vr", "fan", "bat", "ping", "ft", "graph"
 };
 static const wchar_t* OV_BLOCK_LABELS[OVB_COUNT] = {
-    L"FPS", L"PWR", L"LIM", L"CPU", L"GPU", L"RAM", L"VRAM",
-    L"VR", L"FAN", L"BAT", L"PING", L"FT", T(L"График")
+    L"FPS", L"PWR °C", L"PWR", L"LIM", L"CPU", L"GPU", L"RAM",
+    L"VRAM", L"VR", L"FAN", L"BAT", L"PING", L"FT", T(L"График")
 };
 struct OvCfg {
     bool enabled = false;
@@ -8156,6 +8296,20 @@ static bool AdlxInit() {
 }
 
 
+// Die temperature from ADLX for the panel header; -1 when
+// the driver does not expose it (Aul's system returns -1).
+static double AdlxReadGpuTemp() {
+    if (!AdlxInit() || !g_adlxPerf || !g_adlxGpu) return -1;
+    IADLXMetrics* met = nullptr;
+    if (g_adlxPerf->pVtbl->GetCurrentGPUMetrics(
+            g_adlxPerf, g_adlxGpu, &met) != 0 || !met)
+        return -1;
+    adlx_double d = -1;
+    ADLX_RESULT r = met->pVtbl->GPUTemperature(met, &d);
+    met->pVtbl->Release(met);
+    return (r == 0 && d > 0) ? d : -1;
+}
+
 // ---- v2.9.0: RSR / RIS via ADLX 3D settings ----
 // Driver is the source of truth: state is read back after
 // every change and on panel open, never saved to ini and
@@ -8273,12 +8427,19 @@ static void GfxSyncUi() {
             else swprintf(b, 16, L"--");
             SetWindowTextW(val, b);
         }
-        if (hint) SetWindowTextW(hint, f.supported ? L"" : hintText);
+        if (hint) SetWindowTextW(hint, hintText);
     };
+    // Permanent hint under RSR only (kraskpk feedback): RSR
+    // needs GPU Scaling, RIS works without it, so no such
+    // hint under RIS. Unsupported RSR still shows the
+    // stronger "enable" wording and disabled controls.
     sync(g_hRsrEnable, g_hRsrSharp, g_hRsrVal, g_hRsrHint, g_rsrState,
-         T(L"Включите GPU Scaling в AMD Adrenalin"));
+         g_rsrState.supported
+             ? T(L"Для RSR нужен включённый GPU Scaling в AMD Adrenalin")
+             : T(L"Откройте AMD Adrenalin и включите GPU Scaling"));
     sync(g_hRisEnable, g_hRisSharp, g_hRisVal, g_hRisHint, g_risState,
-         T(L"RIS недоступен в драйвере AMD"));
+         g_risState.supported ? L""
+                              : T(L"RIS недоступен в драйвере AMD"));
     TilesRefresh(); // v2.9.0: RSR/RIS tiles show the same readback
 }
 static void GfxRefreshUi(const char* why) {
@@ -8313,7 +8474,7 @@ static void GfxSetEnabled(bool isRsr, bool on) {
     GfxSyncUi();
     const GfxFeature& f = isRsr ? g_rsrState : g_risState;
     if (rSet != 0 || f.enabled != on)
-        SetStatus(isRsr ? T(L"Драйвер отклонил RSR — см. лог")
+        SetStatus(isRsr ? T(L"Откройте AMD Adrenalin и включите GPU Scaling")
                         : T(L"Драйвер отклонил RIS — см. лог"));
     else
         SetStatus(isRsr ? (on ? T(L"RSR включён") : T(L"RSR выключен"))
@@ -8364,7 +8525,7 @@ static void GfxSetSharpness(bool isRsr, int value) {
     GfxSyncUi();
     const GfxFeature& f = isRsr ? g_rsrState : g_risState;
     if (rSet != 0 || rEnable != 0)
-        SetStatus(isRsr ? T(L"Драйвер отклонил RSR — см. лог")
+        SetStatus(isRsr ? T(L"Откройте AMD Adrenalin и включите GPU Scaling")
                         : T(L"Драйвер отклонил RIS — см. лог"));
     else {
         wchar_t b[64];
@@ -8402,7 +8563,7 @@ static void GfxTileCycle(bool isRsr) {
     if (!f.supported) {
         GfxSyncUi();
         SetStatus(isRsr
-            ? T(L"Включите GPU Scaling в AMD Adrenalin")
+            ? T(L"Откройте AMD Adrenalin и включите GPU Scaling")
             : T(L"RIS недоступен в драйвере AMD"));
         Log("tile %s: unavailable, nothing changed", name);
         return;
@@ -8546,7 +8707,7 @@ struct OvMetrics {
     double fps = -1, frametime = -1, ping = -1;
     DWORD framePid = 0; // v2.5.6: game owning fps/frametime
     double cpuLoad = -1, cpuClock = -1, cpuPower = -1, cpuTemp = -1,
-           vrTemp = -1;
+           vrTemp = -1, pwrTemp = -1; // firmware power-zone temp
     double gpuLoad = -1, gpuClock = -1, gpuTemp = -1;
     double ramUsed = -1, ramTotal = -1, ramClock = -1;
     double vramUsed = -1, vramTotal = -1, vramClock = -1;
@@ -8620,6 +8781,7 @@ static void OvFillNative(OvMetrics& m) {
         m.ramTotal = ms.ullTotalPhys / 1073741824.0;
         m.ramUsed = (ms.ullTotalPhys - ms.ullAvailPhys) / 1073741824.0;
     }
+    if (m.pwrTemp < 0 && g_ovGpuTemp > 0) m.pwrTemp = (double)g_ovGpuTemp;
     if (m.cpuTemp < 0 && g_ovCpuTemp > 0) m.cpuTemp = (double)g_ovCpuTemp;
     if (m.gpuTemp < 0 && g_ovGpuTemp > 0) m.gpuTemp = (double)g_ovGpuTemp;
     if (m.vrTemp < 0) m.vrTemp = (double)g_ovVr;
@@ -8717,7 +8879,8 @@ static OvMetrics OvCollect(const OvCfg& c) {
     m.battAc = g_ovBattAc; m.battCharging = g_ovBattCharging;
     m.battEstMode = g_ovBattEstMode; m.battEstMin = g_ovBattEstMin;
     if (g_ovBattPct >= 0) m.battery = (double)g_ovBattPct;
-    bool needHw = c.blocks[OVB_PWR] || c.blocks[OVB_CPU] ||
+    bool needHw = c.blocks[OVB_PWRT] || c.blocks[OVB_PWR] ||
+                  c.blocks[OVB_CPU] ||
                   c.blocks[OVB_GPU] || c.blocks[OVB_RAM] ||
                   c.blocks[OVB_VRAM] || c.blocks[OVB_VR] ||
                   c.blocks[OVB_FAN] || c.blocks[OVB_BAT];
@@ -8753,6 +8916,9 @@ static std::vector<OvSegment> OvBuildSegments(const OvCfg& c,
         return t >= 85 ? 2 : t >= 75 ? 1 : 0;
     };
     if (c.blocks[OVB_FPS]) add("FPS", num(m.fps, "%.0f"), c.colFps);
+    if (c.blocks[OVB_PWRT])
+        add("PWR", num(m.pwrTemp, "%.0f") + "\xC2\xB0""C",
+            alert(c.colPwr, tempLvl(m.pwrTemp)));
     if (c.blocks[OVB_PWR]) {
         int lvl = 0; // near/over the SPL limit
         if (m.cpuPower >= 0 && m.limSpl > 0)
@@ -8841,7 +9007,8 @@ static std::vector<OvSegment> OvBuildSegments(const OvCfg& c,
         add("PING", num(m.ping, "%.0f") + "ms",
             alert(c.colBat, m.ping >= 100 ? 2 : m.ping >= 60 ? 1 : 0));
     if (c.blocks[OVB_FT]) add("FT", num(m.frametime, "%.1f") + "ms", c.colFps);
-    bool needHw = c.blocks[OVB_PWR] || c.blocks[OVB_CPU] ||
+    bool needHw = c.blocks[OVB_PWRT] || c.blocks[OVB_PWR] ||
+                  c.blocks[OVB_CPU] ||
                   c.blocks[OVB_GPU] || c.blocks[OVB_RAM] ||
                   c.blocks[OVB_VRAM] || c.blocks[OVB_BAT];
 
@@ -8989,6 +9156,9 @@ static void OvPaintDeck(HDC dc, int W, int H, const OvCfg& c,
                              : m.battery <= 20 ? 2
                              : m.battery <= 35 ? 1 : 0));
     }
+    if (c.blocks[OVB_PWRT])
+        add(L"PWR", num(m.pwrTemp, "%.0f") + "\xC2\xB0""C",
+            alert(kWhite, tempLvl(m.pwrTemp)));
     if (c.blocks[OVB_PWR]) {
         int lvl = 0;
         if (m.cpuPower >= 0 && m.limSpl > 0)
@@ -9672,8 +9842,8 @@ static void OvPreset(int idx) {
             want[OVB_FPS] = want[OVB_PWR] = want[OVB_FAN] = true;
             name = T(L"Минимум"); break;
         case 2:
-            want[OVB_CPU] = want[OVB_GPU] = want[OVB_VR] =
-                want[OVB_FAN] = true;
+            want[OVB_PWRT] = want[OVB_CPU] = want[OVB_GPU] =
+                want[OVB_VR] = want[OVB_FAN] = true;
             name = T(L"Температуры"); break;
         default:
             want[OVB_FPS] = true;
@@ -11890,6 +12060,7 @@ static void AutoNoteManualApply(int slot) {
     if (g_autoActivePid) {
         exe = g_autoActiveExe; pid = g_autoActivePid;
     } else {
+        MacroHoldReleaseAll(1, "panel open");
         HWND fg = GetForegroundWindow();
         if (fg && fg != g_hwnd && !IsChild(g_hwnd, fg))
             exe = WindowExeName(fg, &pid);
@@ -12446,7 +12617,12 @@ static bool SessExeExcluded(const std::wstring& exe) {
         L"ctfmon.exe", L"conhost.exe", L"cmd.exe", L"powershell.exe",
         L"windowsterminal.exe", L"notepad.exe", L"code.exe",
         L"hwinfo64.exe", L"librehardwaremonitor.exe", L"rtss.exe",
-        L"legionspace.exe", L"steam.exe", L"steamwebhelper.exe"};
+        L"legionspace.exe", L"steam.exe", L"steamwebhelper.exe",
+        // AMD Adrenalin and driver service windows: they present
+        // frames but are not games (RadeonSoftware.exe started a
+        // session and held overlay FPS on the desktop, 2027-01-01)
+        L"radeonsoftware.exe", L"cnext.exe", L"amdow.exe",
+        L"amdrssserv.exe", L"atieclxx.exe", L"atiesrxx.exe"};
     for (auto e : skip) if (exe == e) return true;
     if (exe == ExeBaseName(ExePath())) return true; // LunaControl itself
     if (SessInList(g_sessExcludes, exe)) return true; // user exclusion wins
@@ -13085,7 +13261,7 @@ static void BackupSettings() {
 
 // ---------- v2.1.0: tray, export/import, update check ----------
 static void ApplyLanguage(int lang, bool save); // defined below
-static const char* LC_VERSION = "2.9.0";
+static const char* LC_VERSION = "2.10.0";
 static std::wstring g_updateTag, g_updateUrl;
 static std::wstring g_updateName, g_updateBody; // v2.9.0 what's new
 static std::wstring g_savedChangelogTag, g_savedChangelogName,
@@ -14629,7 +14805,7 @@ static void TrayAdd() {
         MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_DEFAULTCOLOR);
     bool iconFromResource = nid.hIcon != nullptr;
     if (!nid.hIcon) nid.hIcon = MakeTrayIcon(); // fallback drawn moon
-    wcsncpy(nid.szTip, L"LunaControl v2.9.0", 127);
+    wcsncpy(nid.szTip, L"LunaControl v2.10.0", 127);
     BOOL ok = Shell_NotifyIconW(NIM_ADD, &nid);
     Log("tray icon add ok=%d err=%lu", ok ? 1 : 0, GetLastError());
     if (nid.hIcon && !iconFromResource) DestroyIcon(nid.hIcon);
@@ -16365,7 +16541,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     const int CW = W - 2 * M;         // content width
     // Fixed header: title, mode, live stats.
     int y = 12;
-    MkStatic(hwnd, L"LunaControl v2.9.0", M, y, 280, 30, g_fontTitle);
+    MkStatic(hwnd, L"LunaControl v2.10.0", M, y, 280, 30, g_fontTitle);
     // v2.7.4 self-check error signal in the header, hidden
     // while everything needed works.
     g_hSelfWarn = MkStatic(hwnd, L"", M + 228, y + 4, CW - 228 - 48,
@@ -16810,10 +16986,19 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     g_hMacroSteps = MkStatic(c, L"пустой", M, y, CW, 66, g_font);
     UnregisterLabel(g_hMacroSteps); // dynamic steps text, MacroSyncUi owns it
     y += 70;
-    // v2.9.0 hold-repeat for the selected macro slot.
-    g_hMacroRepeat = MkCheck(c, L"Повтор при удержании",
-                             IDC_MACRO_REPEAT, M, y, CW);
-    y += 40;
+    // Macro mode for the selected slot: normal / repeat
+    // while held / hold key (push-to-talk). All three stay
+    // available, the user chooses.
+    MkStatic(c, L"Режим макроса", M, y + 6, 130, 24, g_font);
+    {
+        const wchar_t* names[3] = {L"Обычный", L"Повтор",
+                                   L"Удержание клавиши"};
+        int bw = (CW - 134 - 2 * 6) / 3;
+        for (int i = 0; i < 3; i++)
+            g_hMacroMode[i] = MkButton(c, names[i],
+                IDC_MACRO_MODE0 + i, M + 134 + i * (bw + 6), y, bw, 40);
+    }
+    y += 48;
     MkStatic(c, L"Интервал повтора", M, y + 6, 150, 24, g_font);
     g_hMacroRepeatMs = MkSlider(c, IDC_MACRO_REPEAT_MS, M + 154, y,
                                 CW - 154 - 64, 50, 1000, 200);
@@ -17203,6 +17388,8 @@ static void DrawButton(const DRAWITEMSTRUCT* di) {
     if (id == IDC_LANG_RU && g_lang == 0) highlight = true;
     if (id == IDC_LANG_EN && g_lang == 1) highlight = true;
     if (TileIdActive(id)) highlight = true; // v2.4.8 blue = on
+    if (id >= IDC_MACRO_MODE0 && id < IDC_MACRO_MODE0 + 3 &&
+        id - IDC_MACRO_MODE0 == g_macroMode[g_macroSel]) highlight = true;
     if (id == IDC_HZ60 && g_curHz == 60) highlight = true;
     if (id == IDC_HZ144 && g_curHz == 144) highlight = true;
     if (g_calPhase == CAL_RUNNING && id == IDC_GP_CAL0 + g_calActive)
@@ -18156,7 +18343,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_OV_BLOCK0 + 6: case IDC_OV_BLOCK0 + 7:
                 case IDC_OV_BLOCK0 + 8: case IDC_OV_BLOCK0 + 9:
                 case IDC_OV_BLOCK0 + 10: case IDC_OV_BLOCK0 + 11:
-                case IDC_OV_BLOCK0 + 12: {
+                case IDC_OV_BLOCK0 + 12: case IDC_OV_BLOCK0 + 13: {
                     int idx = id - IDC_OV_BLOCK0;
                     bool on = SendMessageW(g_hOvBlock[idx], BM_GETCHECK, 0, 0) == BST_CHECKED;
                     OvSetBlock(idx, on);
@@ -18247,6 +18434,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     else MacroRecordStart();
                     break;
                 case IDC_MACRO_CLEAR: {
+                    MacroHoldReleaseAll(4, "macro clear");
                     if (g_macroRecording) MacroRecordStop();
                     g_macros[g_macroSel].clear();
                     MacroSaveIni();
@@ -18257,22 +18445,28 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     MacroSyncUi();
                     break;
                 }
-                case IDC_MACRO_REPEAT: {
-                    bool on = SendMessageW(g_hMacroRepeat, BM_GETCHECK,
-                                           0, 0) == BST_CHECKED;
-                    g_macroRepeat[g_macroSel] = on;
+                case IDC_MACRO_MODE0: case IDC_MACRO_MODE0 + 1:
+                case IDC_MACRO_MODE0 + 2: {
+                    int mode = id - IDC_MACRO_MODE0;
+                    MacroHoldReleaseAll(2, "mode change");
+                    g_macroMode[g_macroSel] = mode;
+                    g_macroRepeat[g_macroSel] = mode == 1;
                     MacroSaveIni();
-                    Log("macro %d repeat -> %d interval=%d",
-                        g_macroSel + 1, on ? 1 : 0,
+                    Log("macro %d mode -> %d interval=%d",
+                        g_macroSel + 1, mode,
                         g_macroRepeatMs[g_macroSel]);
-                    wchar_t b[128];
-                    if (on)
-                        swprintf(b, 128,
-                            T(L"Макрос %d: повтор при удержании включён, интервал %d мс"),
+                    wchar_t b[160];
+                    if (mode == 1)
+                        swprintf(b, 160,
+                            T(L"Макрос %d: режим — повтор при удержании, интервал %d мс"),
                             g_macroSel + 1, g_macroRepeatMs[g_macroSel]);
+                    else if (mode == 2)
+                        swprintf(b, 160,
+                            T(L"Макрос %d: режим — удержание клавиши (push-to-talk)"),
+                            g_macroSel + 1);
                     else
-                        swprintf(b, 128,
-                            T(L"Макрос %d: повтор при удержании выключен"),
+                        swprintf(b, 160,
+                            T(L"Макрос %d: режим — обычный"),
                             g_macroSel + 1);
                     SetStatus(b);
                     MacroSyncUi();
@@ -18749,9 +18943,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return DefWindowProcW(hwnd, msg, wp, lp);
         case WM_CLOSE:
             if (!g_quitting) { ShowWindow(hwnd, SW_HIDE); return 0; }
+            MacroHoldReleaseAll(3, "quit");
             DestroyWindow(hwnd);
             return 0;
         case WM_DESTROY:
+            MacroHoldReleaseAll(3, "quit");
             VibPreviewStop("quit"); // v2.9.0
             TrayRemove(); // v2.1.0
             WarmShutdown(); // v2.0.1: restore original gamma ramp
@@ -18825,7 +19021,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     // Log (append, beside exe).
     std::wstring logPath = ExeDir() + L"\\lunacontrol.log";
     g_log = _wfopen(logPath.c_str(), L"ab");
-    Log("=== LunaControl v2.9.0 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
+    Log("=== LunaControl v2.10.0 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
     if (restartAdmin)
         Log("restart as admin: took over from the unelevated copy");
     if (elevationDeclined)
