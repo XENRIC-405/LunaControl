@@ -1,4 +1,4 @@
-// LunaControl v2.10.0 - side panel utility for Lenovo Legion Go (first gen).
+// LunaControl v2.11.0 - side panel utility for Lenovo Legion Go (first gen).
 // Native Win32, single exe. Dark panel docked to the right edge.
 // Ctrl+Alt+C show/hide, Esc hide, Ctrl+Alt+Q quit.
 //
@@ -132,6 +132,8 @@ static const StrPair STR_TABLE[] = {
     {L"Установлена последняя версия", L"You have the latest version"},
     {L"Доступна новая версия: %s", L"New version available: %s"},
     {L"Проверка обновлений не удалась — см. лог", L"Update check failed — see log"},
+    {L"GitHub временно ограничил проверки обновлений (лимит запросов), попробуйте позже", L"GitHub temporarily rate-limited update checks, try again later"},
+    {L"GitHub ограничил проверки обновлений; доступна новая версия: %s — скачивание позже или со страницы релиза", L"GitHub rate-limited update checks; new version available: %s — download later or from the release page"},
     {L"Сначала проверь обновления", L"Check for updates first"},
     {L"Открыть панель", L"Open panel"},
     {L"Оверлей вкл/выкл", L"Overlay on/off"},
@@ -159,6 +161,9 @@ static const StrPair STR_TABLE[] = {
     {L"Резкость RSR", L"RSR sharpness"},
     {L"Откройте AMD Adrenalin и включите GPU Scaling", L"Open AMD Adrenalin and enable GPU Scaling"},
     {L"Для RSR нужен включённый GPU Scaling в AMD Adrenalin", L"RSR needs GPU Scaling enabled in AMD Adrenalin"},
+    {L"Для RSR нужен GPU Scaling в AMD Adrenalin. RSR из панели глобальный: профиль игры («Компьютерные игры») перекрывает его. В exclusive fullscreen игра сворачивается при открытии панели.", L"RSR needs GPU Scaling in AMD Adrenalin. Panel RSR is global: a per-game Adrenalin profile (Gaming) overrides it. In exclusive fullscreen the game minimises when the panel opens."},
+    {L"Откройте AMD Adrenalin и включите GPU Scaling. RSR из панели глобальный: профиль игры («Компьютерные игры») перекрывает его. В exclusive fullscreen игра сворачивается при открытии панели.", L"Open AMD Adrenalin and enable GPU Scaling. Panel RSR is global: a per-game Adrenalin profile (Gaming) overrides it. In exclusive fullscreen the game minimises when the panel opens."},
+    {L"Exclusive fullscreen: игра свёрнута. Безрамочный режим — панель поверх игры, но RSR профиля может мигать; без мигания надёжнее FSR игры.", L"Exclusive fullscreen: the game is minimised. Borderless mode puts the panel over the game, but profile RSR may flicker; the game's FSR is more reliable without flicker."},
     {L"RSR включён", L"RSR on"},
     {L"RSR выключен", L"RSR off"},
     {L"Резкость RSR: %d", L"RSR sharpness: %d"},
@@ -395,6 +400,19 @@ static const StrPair STR_TABLE[] = {
     {L"Время батареи в оверлее выключено", L"Overlay battery time off"},
     {L"Подложка оверлея (классический стиль)", L"Overlay background plate (classic style)"},
     {L"Прозрачность фона", L"Background transparency"},
+    {L"Прозрачность панели", L"Panel transparency"},
+    {L"Прозрачность панели: %d%%", L"Panel transparency: %d%%"},
+    {L"Стартовый экран", L"Start screen"},
+    {L"Разделы", L"Sections"},
+    {L"Стартовый экран: плитки (при открытии панели)", L"Start screen: tiles (when the panel opens)"},
+    {L"Стартовый экран: разделы (как раньше)", L"Start screen: sections (as before)"},
+    {L"Шапка", L"Header"},
+    {L"Плашки", L"Cards"},
+    {L"Обычная", L"Plain"},
+    {L"Шапка: плашки", L"Header: cards"},
+    {L"Шапка: обычная (как раньше)", L"Header: plain (as before)"},
+    {L"Кулер", L"Fan"},
+    {L"Батарея", L"Battery"},
     {L"Обводка текста (классический стиль)", L"Text outline (classic style)"},
     {L"Подложка оверлея включена", L"Overlay background plate on"},
     {L"Подложка оверлея выключена", L"Overlay background plate off"},
@@ -482,6 +500,10 @@ static const StrPair STR_TABLE[] = {
     {L"не исправлено", L"not fixed"},
     {L"исправлено само", L"auto-fixed"},
     {L"опционально", L"optional"},
+    {L"контроллеры спят/простой — нажмите кнопку на паде", L"controllers asleep/idle — press a button on the pad"},
+    {L"Самопроверка: работает %d/%d, контроллеры спят/простой — нажмите кнопку на паде. Детали — в lunacontrol.log", L"Self-check: %d/%d working, controllers asleep/idle — press a button on the pad. Details in lunacontrol.log"},
+    {L"Самопроверка: всё работает", L"Self-check: everything works"},
+    {L"Самопроверка: контроллеры спят/простой — нажмите кнопку на паде", L"Self-check: controllers asleep/idle — press a button on the pad"},
     {L"и ещё %d — детали в lunacontrol.log", L"and %d more — details in lunacontrol.log"},
     {L"Прошивка Lenovo", L"Lenovo firmware"},
     {L"Права администратора", L"Administrator rights"},
@@ -536,6 +558,14 @@ static const StrPair STR_TABLE[] = {
     {L"Тачпад включён", L"Touchpad on"},
     {L"Тачпад выключен", L"Touchpad off"},
     {L"Тачпад", L"Touchpad"},
+    {L"Сон контроллеров", L"Controller sleep"},
+    {L"Через какое время бездействия контроллеры уходят в сон. «Никогда» — не уходить в сон. Текущее значение из контроллера не читается — подсвечено сохранённое в программе.", L"How long controllers idle before sleeping. Never = do not sleep. The current value is not read from the controller — the value saved in the program is highlighted."},
+    {L"5 мин", L"5 min"}, {L"10 мин", L"10 min"},
+    {L"15 мин", L"15 min"}, {L"30 мин", L"30 min"},
+    {L"60 мин", L"60 min"}, {L"Никогда", L"Never"},
+    {L"Сон контроллеров: %d мин бездействия", L"Controller sleep: %d min idle"},
+    {L"Сон контроллеров отключён (не уходить в сон)", L"Controller sleep off (never sleep)"},
+    {L"Геймпад не найден — сон контроллеров не изменён", L"Gamepad not found — controller sleep not changed"},
     {L"Текущие назначения из контроллера не читаются — ", L"Current assignments cannot be read from the controller — "},
     {L"Текущий лимит: %d FPS (глобальный профиль RTSS)", L"Current limit: %d FPS (RTSS global profile)"},
     {L"Текущий лимит: --", L"Current limit: --"},
@@ -2939,7 +2969,11 @@ enum {
     IDC_OV_BG = 834, IDC_OV_BG_TRANSP, IDC_OV_OUTLINE, // v2.9.0 overlay plate/outline
     IDC_MACRO_REPEAT = 837, IDC_MACRO_REPEAT_MS, // v2.9.0 macro hold-repeat
     IDC_UPDATE_WHATSNEW = 839, IDC_WHATSNEW_CLOSE = 840, // v2.9.0 what's new
-    IDC_MACRO_MODE0 = 841 // .. +2 macro mode normal/repeat/hold (v2.10.0)
+    IDC_MACRO_MODE0 = 841, // .. +2 macro mode normal/repeat/hold
+    IDC_START_SCREEN0 = 844, // .. +1 start screen tiles/sections (test)
+    IDC_PANEL_TRANSP = 846, // panel transparency slider (test)
+    IDC_HEADER_STYLE0 = 847, // .. +1 header cards/plain (test)
+    IDC_GP_SLEEP0 = 849 // .. +5 controller sleep minutes (test)
 };
 static const UINT WM_APP_SHOW = WM_APP + 1;
 static const UINT WM_APP_LEGION = WM_APP + 10;
@@ -2952,6 +2986,7 @@ static const UINT WM_APP_WINDOW_CYCLE = WM_APP + 16; // v2.3.1 wp: dir +1/-1 as 
 static const UINT WM_APP_UPDATE_PROGRESS = WM_APP + 17; // v2.6.9 wp: percent
 static const UINT WM_APP_UPDATE_DOWNLOAD = WM_APP + 18; // v2.6.9 wp: 0 ready, 1 failed
 static const UINT WM_APP_SELFCHECK = WM_APP + 19; // v2.7.2 wp: 1 = re-dock panel
+static const UINT WM_APP_SLEEP_REAPPLY = WM_APP + 21; // wp: 1 = HID reopen, 2 = reports resumed after idle (wake)
 
 static HWND g_hContent = nullptr;      // viewport: clipped middle area
 static HWND g_hCanvas = nullptr;       // full-height canvas inside viewport
@@ -2961,6 +2996,9 @@ static bool NavXInputConnected(); // defined with nav below (v1.8.5)
 static HWND g_navFocus = nullptr; // gamepad nav focus (v1.3)
 static int g_scrollPos = 0, g_contentH = 0, g_viewTop = 0, g_viewH = 0;
 static HWND g_hModeLabel, g_hStats1, g_hStats2, g_hStatus;
+// Test (kossmonavt feedback): header info cards, owner-drawn
+// statics "label\nvalue": CPU/GPU, PWR, VR / mode, fan, battery.
+static HWND g_hHeaderCard[6] = {};
 static HWND g_hModeBtn[4];
 static HWND g_hSpl, g_hSppt, g_hFppt, g_hSplVal, g_hSpptVal, g_hFpptVal;
 static HWND g_hEpp, g_hEppVal, g_hBoost, g_hAutostart;
@@ -2982,8 +3020,12 @@ static void WhatsNewNavScroll(int lines); // v2.9.0
 static void WhatsNewCloseWindow(const char* why); // v2.9.0
 static void WhatsNewRefreshLanguage(); // v2.9.0
 static void ForcePanelForeground(const char* why); // defined with nav
+static void OvReassertTopmost(const char* why); // test: fullscreen overlay
+static void SyncPanelPlate(const char* why, int panelVisible = -1);
+static void ApplyPanelTransparency(const char* why); // layered state, below
 static HWND g_hGpInfo, g_hGpVib[4], g_hGpLight, g_hGpBright, g_hGpBrightVal;
 static HWND g_hGpColor[6], g_hGpLMode[4], g_hGpTouch, g_hGpTpVib[4];
+static HWND g_hGpSleep[6]; // test: controller sleep timer
 static HWND g_hGpRemapVal[5], g_hGpDzL, g_hGpDzR, g_hGpDzLVal, g_hGpDzRVal;
 static HWND g_hLegionVal[2];
 static HWND g_hLegionLongVal[2]; // v1.9.1 long-press action labels
@@ -2997,6 +3039,17 @@ static HWND g_hGpTestInfo = nullptr; // v2.0.0 gamepad test readout
 static volatile LONG g_legionBtnAtomic = 0; // bit0 L, bit1 R (listener)
 static volatile LONG g_legionHidOpen = 0; // v2.7.2 self-check
 static volatile LONG g_legionReports = 0; // v2.7.2 self-check
+static volatile LONG g_legionLastReportTick = 0; // listener: last report tick
+// Saved controller sleep (ini sleep_min), mirrored for the
+// listener/self-check threads: -1 = not set, 0 = never sleep.
+// The firmware does not keep "never" across a long idle /
+// reconnect (2027-01-01 log: written ok 18:58, pads asleep
+// 22:16, reports back after a button press 22:17), so the
+// saved value is re-applied at startup, on wake/reconnect,
+// in the self-check and periodically while reports flow.
+static volatile LONG g_gpSleepMinAtomic = -1;
+static volatile LONG g_gpSleepLastOkTick = 0; // 0 = not applied this run
+static volatile LONG g_gpSleepReapplyPending = 0; // listener -> UI post dedup
 static HWND g_hCalInfo = nullptr, g_hCalCancel = nullptr;
 enum { CAL_IDLE = 0, CAL_RUNNING, CAL_AWAITING, CAL_DONE };
 static int g_calPhase = CAL_IDLE;
@@ -3013,7 +3066,7 @@ static DWORD g_calStartTick = 0, g_calAwaitDeadline = 0;
 static int g_calTimeoutSec = 30, g_calLastShownSec = -1;
 static const char* g_calStopReason = "";
 static HWND g_hMacroName, g_hMacroSteps, g_hMacroRecord; // v1.9.2
-static HWND g_hMacroMode[3] = {}; // v2.10.0: normal/repeat/hold
+static HWND g_hMacroMode[3] = {}; // test: normal/repeat/hold
 static HWND g_hMacroRepeatMs = nullptr,
             g_hMacroRepeatVal = nullptr; // v2.9.0 hold-repeat
 static HWND g_hFpsInfo, g_hFpsBtn[8];
@@ -3024,6 +3077,9 @@ static HWND g_hOvFont, g_hOvFontVal, g_hOvPalette[5], g_hOvAlerts, g_hOvBatTime;
 static HWND g_hOvBg, g_hOvBgTransp, g_hOvBgVal, g_hOvOutline; // v2.9.0 plate/outline
 static HWND g_hOvStyle[2] = {}; // v2.6.5 classic / Steam Deck
 static HWND g_hAppWidth, g_hAppWidthVal;
+static HWND g_hStartScreenBtn[2] = {}; // test: tiles / sections
+static HWND g_hHeaderStyleBtn[2] = {}; // test: cards / plain
+static HWND g_hPanelTransp = nullptr, g_hPanelTranspVal = nullptr;
 static HWND g_hAppTheme[10];
 static HWND g_hLangBtn[2] = {};
 static HWND g_hProfInfo[8]; // v2.8.0 PROFILE_COUNT
@@ -3036,6 +3092,9 @@ static HWND g_hProfNameEdit = nullptr; // v1.9.4 rename field
 static bool g_profNameTouchFocus = false; // tap -> touch keyboard
 static bool g_profNameEditing = false; // v2.1.3 stick A opened keyboard
 static HWND g_lastFg = nullptr; // foreground window before panel opened
+// A crashed/removed RTSS text-panel test could leave our
+// slot behind; clear only that stale slot once at startup.
+static void RtssStaleOsdClear(const char* why);
 static const int FPS_VALUES[8] = {0, 30, 40, 50, 60, 90, 120, 144};
 static int g_fpsLimit = -1; // -1 = unknown/unreadable
 static int g_fanInitial[10] = {44, 48, 55, 60, 71, 79, 87, 87, 100, 100};
@@ -3046,6 +3105,21 @@ static HBRUSH PanelBgBrush(); // opaque theme bg, defined below
 static long g_curMode = -1;
 static bool g_quitting = false;
 static int g_panelWidth = 440;
+// Test (kossmonavt feedback 2027-01-01): start screen choice.
+// 0 = tiles first when the panel opens (default, quick actions
+// are the daily path), 1 = sections as before. Choice persists
+// in ini once made; absent key = tiles.
+static int g_startScreen = 0;
+// Test: panel background transparency percent, 0 = opaque as
+// before, capped at 60. Only the background goes translucent;
+// text and controls stay fully opaque (see ApplyPanelTransparency).
+static int g_panelTransparency = 0;
+// Test (kossmonavt feedback): header style. 0 = info cards
+// (default being evaluated), 1 = plain lines as before.
+// Choice persists in ini once made; absent key = cards.
+static int g_headerStyle = 0;
+static void SetHeaderCard(int idx, const std::wstring& label,
+                          const std::wstring& value); // below
 static const int g_panelScale = 105; // fixed panel scale % (v1.8, setting removed)
 static double PanelScaleF() { return g_panelScale / 100.0; }
 static int PanelFontPx() { int px = (int)(16 * PanelScaleF() + 0.5);
@@ -3129,6 +3203,7 @@ static void RefreshModeButtons() {
     wchar_t buf[64];
     swprintf(buf, 64, T(L"Режим: %s"), ModeName(g_curMode));
     SetWindowTextW(g_hModeLabel, buf);
+    SetHeaderCard(3, T(L"Режим"), ModeName(g_curMode)); // test card
     (void)modes;
 }
 static int SliderVal(HWND h) { return (int)SendMessageW(h, TBM_GETPOS, 0, 0); }
@@ -3231,6 +3306,9 @@ static void SyncThreadsUi(const char* why) {
 //   saved in lunacontrol.ini [remap], written only on success.
 //   stick deadzone: 05 06 3F 06 [ctrl] [0..50, default 4] 01
 static HANDLE g_hid = INVALID_HANDLE_VALUE;
+// Serializes g_hid use: the self-check thread now also writes
+// (saved sleep re-apply), UI thread writes/closes as before.
+static SRWLOCK g_hidLock = SRWLOCK_INIT;
 static std::wstring g_hidPath;
 struct GpState {
     bool present = false;   // vendor HID interface enumerated (v1.8.5)
@@ -3247,6 +3325,7 @@ struct GpState {
     int tpVib = 2;      // 1..4 (1=off,2=weak), v2.4.7 fresh default weak
     int remap[5] = {0, 0, 0, 0, 0}; // index into REMAP_ACTIONS, ini
     int dzL = 4, dzR = 4; // stick deadzone percent 0..50
+    int sleepMin = -1; // test: controller sleep minutes, -1 = not set in LunaControl, 0 = never
     int legion[2] = {1, 5}; // Legion L=panel, R=keyboard (v0.9.1 defaults)
     int legionLong[2] = {2, 0}; // v1.9.1: L long=overlay, R long=nothing
     int batL = -1, batR = -1;
@@ -3413,6 +3492,8 @@ static void GpSaveIni() {
     IniSetInt("gamepad", "tpvib", g_gp.tpVib);
     IniSetInt("gamepad", "dzl", g_gp.dzL);
     IniSetInt("gamepad", "dzr", g_gp.dzR);
+    if (g_gp.sleepMin >= 0)
+        IniSetInt("gamepad", "sleep_min", g_gp.sleepMin);
 }
 static void GpLoadIni() {
     g_gp.vib = IniGetInt("gamepad", "vib", 1); // v2.4.7
@@ -3428,6 +3509,9 @@ static void GpLoadIni() {
     g_gp.tpVib = IniGetInt("gamepad", "tpvib", 2); // v2.4.7
     g_gp.dzL = IniGetInt("gamepad", "dzl", 4);
     g_gp.dzR = IniGetInt("gamepad", "dzr", 4);
+    g_gp.sleepMin = IniGetInt("gamepad", "sleep_min", -1);
+    if (g_gp.sleepMin < -1 || g_gp.sleepMin > 60) g_gp.sleepMin = -1;
+    InterlockedExchange(&g_gpSleepMinAtomic, g_gp.sleepMin);
     static const char* rk[5] = {"y1", "y2", "y3", "m2", "m3"};
     for (int i = 0; i < 5; i++) g_gp.remap[i] = IniGetInt("remap", rk[i], 0);
     g_gp.legion[0] = IniGetInt("legion", "l", 1);
@@ -3578,9 +3662,14 @@ static const HidFns* HidLoad() {
     }
     return (f.guid && f.attr && f.prep && f.caps && f.free) ? &f : nullptr;
 }
-static void HidClose() {
+static void HidCloseLocked() { // caller holds g_hidLock
     if (g_hid != INVALID_HANDLE_VALUE) { CloseHandle(g_hid); g_hid = INVALID_HANDLE_VALUE; }
     g_hidPath.clear();
+}
+static void HidClose() {
+    AcquireSRWLockExclusive(&g_hidLock);
+    HidCloseLocked();
+    ReleaseSRWLockExclusive(&g_hidLock);
 }
 struct HidIface {
     std::wstring path;
@@ -3700,13 +3789,19 @@ static bool HidWriteRaw(HANDLE h, const BYTE* rep, const char* what) {
     return ok != FALSE;
 }
 static bool HidWrite(const BYTE* data, int len, const char* what) {
-    if (!HidOpen()) { Log("gamepad %s: no HID device", what); return false; }
+    AcquireSRWLockExclusive(&g_hidLock);
+    if (!HidOpen()) {
+        ReleaseSRWLockExclusive(&g_hidLock);
+        Log("gamepad %s: no HID device", what);
+        return false;
+    }
     BYTE rep[64] = {};
     rep[0] = 0x05;
     int n = len > 63 ? 63 : len;
     memcpy(rep + 1, data, n);
     bool ok = HidWriteRaw(g_hid, rep, what);
-    if (!ok) HidClose(); // reopen next time (controllers detach)
+    if (!ok) HidCloseLocked(); // reopen next time (controllers detach)
+    ReleaseSRWLockExclusive(&g_hidLock);
     return ok;
 }
 // One pending overlapped read, armed BEFORE the status query is
@@ -3866,13 +3961,17 @@ static void GpSyncBatteryFromListener() {
     if (r >= 1 && r <= 100) g_gp.batR = (int)r;
 }
 static bool GpQueryStatus() {
+    // Holds g_hidLock: g_hid is used directly here, and the
+    // self-check thread may write the saved sleep meanwhile.
+    AcquireSRWLockExclusive(&g_hidLock);
     auto ifaces = HidEnumerate(true);
     g_gp.hidPresent = !ifaces.empty();
     g_gp.present = g_gp.hidPresent;
     GpSyncBatteryFromListener();
     if (!g_gp.hidPresent) {
-        HidClose();
+        HidCloseLocked();
         Log("gamepad status: vendor HID interface not enumerated (detached or keyboard/mouse mode without vendor interface)");
+        ReleaseSRWLockExclusive(&g_hidLock);
         return false;
     }
     if (g_hid == INVALID_HANDLE_VALUE) HidOpen();
@@ -3886,6 +3985,7 @@ static bool GpQueryStatus() {
         Log("gamepad status: HID present batL=%d batR=%d",
             g_gp.batL, g_gp.batR);
     }
+    ReleaseSRWLockExclusive(&g_hidLock);
     return true;
 }
 static void RemapSyncLabels();
@@ -3928,6 +4028,7 @@ static void GpSyncUi() {
     for (auto h : g_hGpColor) if (h) InvalidateRect(h, nullptr, TRUE);
     for (auto h : g_hGpLMode) if (h) InvalidateRect(h, nullptr, TRUE);
     for (auto h : g_hGpTpVib) if (h) InvalidateRect(h, nullptr, TRUE);
+    for (auto h : g_hGpSleep) if (h) InvalidateRect(h, nullptr, TRUE);
     RemapSyncLabels();
     LegionSyncLabels();
     if (g_hGpDzL) SendMessageW(g_hGpDzL, TBM_SETPOS, TRUE, g_gp.dzL);
@@ -3941,6 +4042,7 @@ static void GpSyncUi() {
 }
 static void GpPresencePoll(const char* why);
 static void GpReapplyVibration(const char* why); // v2.4.6
+static bool GpApplySavedSleep(const char* why, bool force = false);
 static void RefreshGamepadSection() {
     GpQueryStatus();
     GpPresencePoll("refresh");
@@ -3976,7 +4078,12 @@ static void GpPresencePoll(const char* why) {
     // detach/sleep cycle and there is no reliable readback, so
     // re-write the saved level/touchpad vibration once per
     // reconnect event (never on a timer).
-    if (reconnected) GpReapplyVibration(why);
+    if (reconnected) {
+        GpReapplyVibration(why);
+        // Firmware drops the sleep setting across detach/sleep:
+        // re-write the saved value once per reconnect event.
+        GpApplySavedSleep("reconnect", true);
+    }
 }
 static bool GpBoth(const BYTE* tmpl, int len, int ctrlPos, const char* what) {
     BYTE cmd[16]; memcpy(cmd, tmpl, len);
@@ -4176,6 +4283,130 @@ static bool GpApplyTouch(bool on) {
                  : T(L"Геймпад не найден — тачпад не изменён"));
     return ok;
 }
+// Test: controller sleep timer. Command proven by two open
+// projects for this device family (GoTweaks SetSleepTimer and
+// LLG_Dev_scripts legion_configurator create_sleep_time_command):
+// 05 06 33 01 [ctrl 03/04] [minutes] 01, range 0..60,
+// 0 = never sleep. HidWrite adds the 0x05 report id, so the
+// data here starts at the length byte, like vibration/light.
+// No readback of the current value exists in either project
+// or in the B0 status report this program parses, so the UI
+// highlights the value saved in ini and only after a
+// successful write to both controllers; the console test
+// (idle past the chosen time / never) is the proof.
+static const int GP_SLEEP_VALUES[6] = {5, 10, 15, 30, 60, 0};
+// Write one sleep value to both controllers + confirm pass.
+// No status, no ini: callers decide. Safe from the UI and
+// self-check threads (HidWrite serializes g_hid).
+static bool GpWriteSleep(int minutes, const char* why) {
+    if (minutes < 0 || minutes > 60) {
+        Log("controller sleep apply %s minutes=%d ok=0 invalid, not written",
+            why, minutes);
+        return false;
+    }
+    BYTE cmd[] = {0x06, 0x33, 0x01, 0x03, (BYTE)minutes, 0x01};
+    bool ok = GpBoth(cmd, 6, 3, "controller-sleep");
+    if (ok) { // confirm pass, no readback (like vibration)
+        Sleep(100);
+        ok = GpBoth(cmd, 6, 3, "controller-sleep-confirm") && ok;
+    }
+    Log("controller sleep apply %s minutes=%d ok=%d cmd=05 06 33 01 [03/04] %02X 01 readback=none",
+        why, minutes, ok ? 1 : 0, minutes);
+    if (ok)
+        InterlockedExchange(&g_gpSleepLastOkTick, (LONG)GetTickCount());
+    return ok;
+}
+// Re-apply the value saved in ini (sleep_min). The firmware
+// does not keep it across a long idle / sleep / reconnect
+// (proven 2027-01-01: "never" written ok, pads asleep hours
+// later), so this runs at startup, on wake/reconnect, in
+// the self-check and periodically while reports flow --
+// never on a per-second timer, never touching ini or the
+// status line. A sleeping pad cannot be woken by this
+// command; the first button press wakes it, the listener
+// then posts the wake re-apply. force=false dedups a burst
+// (startup + first HID open + self-check) within 15 s of a
+// successful write; wake/reconnect/periodic pass force=true
+// because the setting may have been reset by that very
+// sleep, however recent the previous write was.
+static bool GpApplySavedSleep(const char* why, bool force) {
+    int minutes = (int)g_gpSleepMinAtomic;
+    if (minutes < 0) {
+        Log("controller sleep apply %s skipped: no saved sleep_min",
+            why);
+        return false;
+    }
+    if (!force) {
+        DWORD last = (DWORD)g_gpSleepLastOkTick;
+        DWORD now = GetTickCount();
+        if (last && now - last < 15000) {
+            Log("controller sleep apply %s minutes=%d ok=1 skipped=recent-success ageMs=%lu",
+                why, minutes, now - last);
+            return true;
+        }
+    }
+    return GpWriteSleep(minutes, why);
+}
+// Listener thread -> UI thread wake/reconnect re-apply.
+// Deduped by the pending flag: one post per transition,
+// however many reports arrive while it is queued.
+static void GpSleepPostReapply(int reason) { // 1 reopen, 2 wake
+    if (g_gpSleepMinAtomic < 0) return; // nothing saved to apply
+    if (InterlockedCompareExchange(&g_gpSleepReapplyPending, 1, 0) != 0)
+        return;
+    if (!g_hwnd ||
+        !PostMessageW(g_hwnd, WM_APP_SLEEP_REAPPLY, (WPARAM)reason, 0)) {
+        InterlockedExchange(&g_gpSleepReapplyPending, 0);
+        Log("controller sleep reapply post failed reason=%d", reason);
+    }
+}
+// Periodic refresh, UI 1 s timer: only "never" (0), only
+// while reports are actually flowing, at most once per
+// 5 min, log only on the write itself. A finite saved
+// timer is NOT refreshed: rewriting it while the pads
+// idle-but-report could keep resetting its countdown and
+// the pads would never sleep. If the startup write failed
+// (pads asleep), this also retries once reports flow,
+// at most once a minute.
+static void GpSleepPeriodicTick() {
+    if (g_gpSleepMinAtomic != 0 || !g_legionHidOpen || g_quitting)
+        return;
+    DWORD now = GetTickCount();
+    DWORD lastRep = (DWORD)g_legionLastReportTick;
+    if (!lastRep || now - lastRep > 10000) return; // not flowing
+    DWORD lastOk = (DWORD)g_gpSleepLastOkTick;
+    if (lastOk && now - lastOk < 5 * 60 * 1000) return;
+    static DWORD lastAttempt = 0;
+    if (lastAttempt && now - lastAttempt < 60000) return;
+    lastAttempt = now;
+    GpApplySavedSleep("periodic", true);
+}
+static bool GpApplySleep(int minutes) { // manual button
+    bool valid = false;
+    for (int v : GP_SLEEP_VALUES) if (v == minutes) valid = true;
+    if (!valid) {
+        Log("controller sleep: invalid minutes=%d, not written",
+            minutes);
+        return false;
+    }
+    bool ok = GpWriteSleep(minutes, "manual");
+    if (!ok) {
+        SetStatus(T(L"Геймпад не найден — сон контроллеров не изменён"));
+        return false;
+    }
+    g_gp.sleepMin = minutes;
+    InterlockedExchange(&g_gpSleepMinAtomic, minutes);
+    GpSaveIni(); GpSyncUi();
+    if (minutes == 0)
+        SetStatus(T(L"Сон контроллеров отключён (не уходить в сон)"));
+    else {
+        wchar_t b[160];
+        swprintf(b, 160, T(L"Сон контроллеров: %d мин бездействия"),
+                 minutes);
+        SetStatus(b);
+    }
+    return true;
+}
 static bool GpApplyTpVib(int level) {
     g_gp.tpVib = level;
     bool ok = GpWriteTpVib(level, "touchpad-vibration");
@@ -4223,7 +4454,7 @@ static bool g_macroRecMouseDown[5] = {};
 // loads repeat off (behaviour exactly as before).
 static bool g_macroRepeat[MACRO_COUNT] = {};
 static int g_macroRepeatMs[MACRO_COUNT] = {200, 200, 200, 200};
-// v2.10.0: macro mode per slot. 0 normal press-release,
+// Test: macro mode per slot. 0 normal press-release,
 // 1 repeat while held, 2 hold key while held (push-to-talk).
 static int g_macroMode[MACRO_COUNT] = {};
 static volatile LONG g_macroHoldReleaseGen = 0;
@@ -5797,6 +6028,9 @@ static DWORD WINAPI LegionListenerProc(LPVOID) {
         return steps[i];
     };
     LegionBtnState btn[2];
+    DWORD lastReportTick = 0; // wake detection: reports gap
+    bool idleFlagged = false; // no reports >= 5 s (pads asleep)
+    bool firstReport = true;  // first report after (re)open
     while (WaitForSingleObject(g_legionStop, 0) != WAIT_OBJECT_0) {
         // (Re)open vendor interface on our own handle.
         HANDLE h = INVALID_HANDLE_VALUE;
@@ -5821,6 +6055,13 @@ static DWORD WINAPI LegionListenerProc(LPVOID) {
         }
         btn[0] = LegionBtnState(); btn[1] = LegionBtnState();
         InterlockedExchange(&g_legionHidOpen, 1); // v2.7.2
+        lastReportTick = GetTickCount();
+        idleFlagged = false;
+        firstReport = true;
+        // (Re)connected: saved sleep may have been reset.
+        // At the very first open sleep_min is not loaded yet
+        // and the post is skipped; startup apply covers it.
+        GpSleepPostReapply(1);
         ExtraBtnReset();
         while (WaitForSingleObject(g_legionStop, 0) != WAIT_OBJECT_0) {
             BYTE buf[64] = {};
@@ -5852,6 +6093,11 @@ static DWORD WINAPI LegionListenerProc(LPVOID) {
                     if (w == WAIT_OBJECT_0 + 1) { CloseHandle(h); return 0; }
                     // timeout: fire due long presses, then re-arm
                     DWORD now1 = GetTickCount();
+                    if (!idleFlagged &&
+                        now1 - lastReportTick >= 5000) {
+                        idleFlagged = true;
+                        Log("legion listener reports idle >=5s (controllers asleep/idle)");
+                    }
                     for (int i = 0; i < 2; i++)
                         if (btn[i].down && !btn[i].longFired &&
                             now1 - btn[i].downTick >= LEGION_LONG_MS) {
@@ -5880,6 +6126,24 @@ static DWORD WINAPI LegionListenerProc(LPVOID) {
                 break;
             }
             InterlockedIncrement(&g_legionReports); // v2.7.2
+            {
+                DWORD nowRep = GetTickCount();
+                InterlockedExchange(&g_legionLastReportTick,
+                                    (LONG)nowRep);
+                if (idleFlagged) {
+                    // Reports resumed after sleep/idle: a button
+                    // press woke the pads. The firmware may have
+                    // reset the sleep setting while asleep, so
+                    // re-apply the saved value now (UI thread).
+                    Log("legion listener reports resumed after idle (wake)");
+                    GpSleepPostReapply(2);
+                } else if (firstReport) {
+                    GpSleepPostReapply(1); // reopen, reports flowing
+                }
+                idleFlagged = false;
+                firstReport = false;
+                lastReportTick = nowRep;
+            }
             if (failStreak > 0) {
                 Log("legion listener recovered after %d failures", failStreak);
                 failStreak = 0;
@@ -5977,11 +6241,252 @@ static bool FgValid() {
     return g_lastFg && IsWindow(g_lastFg) && g_lastFg != g_hwnd &&
            !IsChild(g_hwnd, g_lastFg);
 }
-static void HidePanelRestoreFg() {
-    ShowWindow(g_hwnd, SW_HIDE);
-    if (FgValid()) {
-        SetForegroundWindow(g_lastFg);
+
+// Test (fullscreen/RSR, 2027-01-01): one focus path for opening
+// the panel over a game and for returning focus to that game.
+// Exclusive fullscreen can change the display mode and reclaim
+// foreground after the first call, so a failed first attempt is
+// retried briefly (timer 17) instead of being silently lost.
+// Retries stop if the user deliberately switches to a third app.
+static HWND g_focusRetryTarget = nullptr;
+static HWND g_focusRetryFrom = nullptr;
+static int g_focusRetryAttempt = 0;
+static ULONGLONG g_focusRetryDeadline = 0;
+static std::wstring WindowExeForLog(HWND h, DWORD* pidOut = nullptr) {
+    DWORD pid = 0;
+    if (h) GetWindowThreadProcessId(h, &pid);
+    if (pidOut) *pidOut = pid;
+    if (!pid) return L"-";
+    HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,
+                              FALSE, pid);
+    if (!proc) return L"?";
+    wchar_t img[MAX_PATH] = {};
+    DWORD n = MAX_PATH;
+    std::wstring out = L"?";
+    if (QueryFullProcessImageNameW(proc, 0, img, &n) && img[0]) {
+        out = img;
+        size_t pos = out.find_last_of(L"\\/");
+        if (pos != std::wstring::npos) out = out.substr(pos + 1);
+        for (auto& ch : out) ch = towlower(ch);
+    }
+    CloseHandle(proc);
+    return out;
+}
+static const char* WindowModeForLog(HWND h) {
+    if (!h || !IsWindow(h)) return "none";
+    if (IsIconic(h)) return "minimized";
+    RECT rc{}; GetWindowRect(h, &rc);
+    HMONITOR mon = MonitorFromWindow(h, MONITOR_DEFAULTTOPRIMARY);
+    MONITORINFO mi{}; mi.cbSize = sizeof(mi);
+    bool covers = false;
+    if (mon && GetMonitorInfoW(mon, &mi)) {
+        covers = rc.left <= mi.rcMonitor.left + 2 &&
+                 rc.top <= mi.rcMonitor.top + 2 &&
+                 rc.right >= mi.rcMonitor.right - 2 &&
+                 rc.bottom >= mi.rcMonitor.bottom - 2;
+    }
+    LONG style = GetWindowLongW(h, GWL_STYLE);
+    bool framed = (style & WS_CAPTION) == WS_CAPTION ||
+                  (style & WS_THICKFRAME) != 0;
+    // SHQueryUserNotificationState can name a running D3D
+    // fullscreen app, but it is system-wide, not per-window:
+    // only use it when this window is the foreground one.
+    if (covers && GetForegroundWindow() == h) {
+        QUERY_USER_NOTIFICATION_STATE quns{};
+        if (SUCCEEDED(SHQueryUserNotificationState(&quns)) &&
+            quns == QUNS_RUNNING_D3D_FULL_SCREEN)
+            return "d3d-fullscreen";
+    }
+    if (covers && !framed)
+        return "fullscreen-like(borderless-or-exclusive)";
+    if (covers) return "fullscreen-windowed";
+    if (IsZoomed(h)) return "maximized";
+    return "windowed";
+}
+static void LogWindowSnapshot(const char* event, const char* why,
+                              HWND h) {
+    DWORD pid = 0;
+    std::wstring exe = WindowExeForLog(h, &pid);
+    wchar_t title[128] = {};
+    if (h && IsWindow(h)) GetWindowTextW(h, title, 128);
+    RECT rc{};
+    if (h && IsWindow(h)) GetWindowRect(h, &rc);
+    LONG ex = (h && IsWindow(h)) ? GetWindowLongW(h, GWL_EXSTYLE) : 0;
+    Log("%s (%s): hwnd=%p exe=%s pid=%lu mode=%s visible=%d iconic=%d topmost=%d rect=%ld,%ld-%ld,%ld title=%s",
+        event, why, (void*)h, ToUtf8(exe.c_str()).c_str(), pid,
+        WindowModeForLog(h),
+        (h && IsWindowVisible(h)) ? 1 : 0,
+        (h && IsIconic(h)) ? 1 : 0,
+        (ex & WS_EX_TOPMOST) ? 1 : 0,
+        rc.left, rc.top, rc.right, rc.bottom,
+        ToUtf8(title).c_str());
+}
+static bool FocusWindowReliable(HWND target, const char* why,
+                                bool makeTopmost,
+                                bool restoreIconic) {
+    if (!target || !IsWindow(target)) {
+        Log("focus window (%s): target invalid hwnd=%p", why,
+            (void*)target);
+        return false;
+    }
+    HWND fgBefore = GetForegroundWindow();
+    DWORD myTid = GetCurrentThreadId();
+    DWORD fgTid = fgBefore
+        ? GetWindowThreadProcessId(fgBefore, nullptr) : 0;
+    DWORD targetTid = GetWindowThreadProcessId(target, nullptr);
+    bool attachedFg = false, attachedTarget = false;
+    if (fgTid && fgTid != myTid)
+        attachedFg = AttachThreadInput(myTid, fgTid, TRUE) != FALSE;
+    if (targetTid && targetTid != myTid && targetTid != fgTid)
+        attachedTarget =
+            AttachThreadInput(myTid, targetTid, TRUE) != FALSE;
+    BOOL restoreOk = TRUE;
+    if (restoreIconic && IsIconic(target))
+        restoreOk = ShowWindow(target, SW_RESTORE);
+    // Panel/overlay must stay in the topmost band. A game must
+    // NOT be made permanently topmost; HWND_TOP is enough.
+    SetLastError(0);
+    BOOL posOk = SetWindowPos(
+        target, makeTopmost ? HWND_TOPMOST : HWND_TOP,
+        0, 0, 0, 0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+    DWORD posErr = posOk ? 0 : GetLastError();
+    BOOL topOk = BringWindowToTop(target);
+    SetLastError(0);
+    BOOL fgOk = SetForegroundWindow(target);
+    DWORD fgErr = fgOk ? 0 : GetLastError();
+    HWND active = SetActiveWindow(target);
+    HWND now = GetForegroundWindow();
+    bool verified = now == target ||
+                    (target == g_hwnd && now &&
+                     IsChild(g_hwnd, now));
+    DWORD pid = 0;
+    std::wstring exe = WindowExeForLog(target, &pid);
+    Log("focus window (%s): target=%p exe=%s pid=%lu mode=%s topmost=%d restoreOk=%d setWindowPosOk=%d posErr=%lu bringTopOk=%d setForegroundOk=%d fgErr=%lu attachedFg=%d attachedTarget=%d active=%p foregroundBefore=%p foregroundNow=%p verified=%d",
+        why, (void*)target, ToUtf8(exe.c_str()).c_str(), pid,
+        WindowModeForLog(target), makeTopmost ? 1 : 0,
+        restoreOk ? 1 : 0, posOk ? 1 : 0, posErr,
+        topOk ? 1 : 0, fgOk ? 1 : 0, fgErr,
+        attachedFg ? 1 : 0, attachedTarget ? 1 : 0,
+        (void*)active, (void*)fgBefore, (void*)now,
+        verified ? 1 : 0);
+    if (attachedTarget)
+        AttachThreadInput(myTid, targetTid, FALSE);
+    if (attachedFg)
+        AttachThreadInput(myTid, fgTid, FALSE);
+    return verified;
+}
+static void ScheduleFocusRetry(HWND target, HWND from,
+                               const char* why) {
+    if (!g_hwnd || !target || !IsWindow(target)) return;
+    g_focusRetryTarget = target;
+    g_focusRetryFrom = from;
+    g_focusRetryAttempt = 0;
+    g_focusRetryDeadline = GetTickCount64() + 1200;
+    SetTimer(g_hwnd, 17, 150, nullptr);
+    Log("focus retry scheduled (%s): target=%p from=%p deadlineMs=1200",
+        why, (void*)target, (void*)from);
+}
+static void CancelFocusRetry(const char* why) {
+    if (!g_focusRetryTarget) return;
+    Log("focus retry cancelled (%s): target=%p attempts=%d",
+        why, (void*)g_focusRetryTarget, g_focusRetryAttempt);
+    g_focusRetryTarget = nullptr;
+    g_focusRetryFrom = nullptr;
+    if (g_hwnd) KillTimer(g_hwnd, 17);
+}
+static void FocusRetryTick() {
+    HWND target = g_focusRetryTarget;
+    if (!target || !IsWindow(target)) {
+        CancelFocusRetry("target gone");
+        return;
+    }
+    bool panelTarget = target == g_hwnd;
+    if (panelTarget && !IsWindowVisible(g_hwnd)) {
+        CancelFocusRetry("panel hidden");
+        return;
+    }
+    if (!panelTarget && IsWindowVisible(g_hwnd)) {
+        CancelFocusRetry("panel reopened");
+        return;
+    }
+    HWND fg = GetForegroundWindow();
+    if (fg == target || (panelTarget && fg && IsChild(g_hwnd, fg))) {
+        Log("focus retry verified: target=%p attempts=%d",
+            (void*)target, g_focusRetryAttempt);
+        CancelFocusRetry("verified");
+        return;
+    }
+    if (GetTickCount64() > g_focusRetryDeadline) {
+        Log("focus retry gave up: target=%p foreground=%p exe=%s mode=%s attempts=%d",
+            (void*)target, (void*)fg,
+            ToUtf8(WindowExeForLog(fg).c_str()).c_str(),
+            WindowModeForLog(fg), g_focusRetryAttempt);
+        CancelFocusRetry("deadline");
+        return;
+    }
+    // Do not steal focus back from a third app the user chose.
+    // Explorer/null/the previous game are the expected transient
+    // states while an exclusive-fullscreen game minimises or
+    // restores its display mode.
+    std::wstring fgExe = WindowExeForLog(fg);
+    bool expected = !fg || fg == g_focusRetryFrom ||
+                    fg == g_hwnd || fgExe == L"explorer.exe";
+    if (!expected) {
+        Log("focus retry stopped: third app foreground=%p exe=%s mode=%s",
+            (void*)fg, ToUtf8(fgExe.c_str()).c_str(),
+            WindowModeForLog(fg));
+        CancelFocusRetry("third app");
+        return;
+    }
+    g_focusRetryAttempt++;
+    char why[64];
+    snprintf(why, sizeof(why), "focus retry %d",
+             g_focusRetryAttempt);
+    bool ok = FocusWindowReliable(target, why, panelTarget,
+                                  !panelTarget);
+    if (panelTarget && ok) {
+        // Keep the transparency backplate glued under the panel
+        // after the topmost reassert.
+        SyncPanelPlate("focus retry");
+    }
+    if (ok) CancelFocusRetry("retry verified");
+}
+static void HidePanelOnly(const char* why) {
+    CancelFocusRetry(why);
+    LogWindowSnapshot("panel hide (no focus restore)", why,
+                      GetForegroundWindow());
+    BOOL wasVisible = IsWindowVisible(g_hwnd);
+    BOOL prev = ShowWindow(g_hwnd, SW_HIDE);
+    Log("panel hide (%s): wasVisible=%d showWindowPrev=%d visibleNow=%d foregroundNow=%p exe=%s mode=%s",
+        why, wasVisible ? 1 : 0, prev ? 1 : 0,
+        IsWindowVisible(g_hwnd) ? 1 : 0,
+        (void*)GetForegroundWindow(),
+        ToUtf8(WindowExeForLog(GetForegroundWindow()).c_str()).c_str(),
+        WindowModeForLog(GetForegroundWindow()));
+    OvReassertTopmost(why);
+}
+static void HidePanelRestoreFg(const char* why = "hide panel") {
+    HWND target = FgValid() ? g_lastFg : nullptr;
+    LogWindowSnapshot("panel close target", why, target);
+    CancelFocusRetry(why);
+    BOOL wasVisible = IsWindowVisible(g_hwnd);
+    BOOL prev = ShowWindow(g_hwnd, SW_HIDE);
+    Log("panel hide (%s): wasVisible=%d showWindowPrev=%d visibleNow=%d foregroundAfterHide=%p exe=%s mode=%s",
+        why, wasVisible ? 1 : 0, prev ? 1 : 0,
+        IsWindowVisible(g_hwnd) ? 1 : 0,
+        (void*)GetForegroundWindow(),
+        ToUtf8(WindowExeForLog(GetForegroundWindow()).c_str()).c_str(),
+        WindowModeForLog(GetForegroundWindow()));
+    OvReassertTopmost(why);
+    if (target) {
+        bool ok = FocusWindowReliable(target, why, false, true);
+        if (!ok) ScheduleFocusRetry(target, g_hwnd, why);
+        // Preserve the old settling delay quick actions relied
+        // on before sending keys to the restored window.
         Sleep(150);
+        LogWindowSnapshot("panel close result", why,
+                          GetForegroundWindow());
     }
 }
 
@@ -6360,7 +6865,7 @@ static void SystemAction(int idx) {
             break;
         case 3: // minimize foreground window
             if (FgValid()) {
-                ShowWindow(g_hwnd, SW_HIDE);
+                HidePanelOnly("system minimize");
                 BOOL ok = ShowWindow(g_lastFg, SW_MINIMIZE);
                 Log("system minimize hwnd=%p ok=%d", (void*)g_lastFg, ok ? 1 : 0);
             } else { HidePanelRestoreFg(); Log("system minimize: no foreground window"); }
@@ -6368,7 +6873,7 @@ static void SystemAction(int idx) {
         case 4: // close foreground window
             if (FgValid()) {
                 HWND target = g_lastFg;
-                HidePanelRestoreFg();
+                HidePanelOnly("system close");
                 BOOL ok = PostMessageW(target, WM_CLOSE, 0, 0);
                 Log("system close hwnd=%p PostMessage WM_CLOSE ok=%d err=%lu",
                     (void*)target, ok ? 1 : 0, ok ? 0 : GetLastError());
@@ -6443,7 +6948,7 @@ static void SystemAction(int idx) {
                 Log("system hibernate refused: hibernation disabled");
                 break;
             }
-            ShowWindow(g_hwnd, SW_HIDE);
+            HidePanelOnly("system hibernate");
             Log("system hibernate SetSuspendState(TRUE)");
             BOOL ok = SetSuspendState(TRUE, FALSE, FALSE);
             Log("system hibernate result ok=%d err=%lu", ok ? 1 : 0,
@@ -7123,6 +7628,11 @@ static void RefreshStats() {
     { wchar_t cur[128]{}; GetWindowTextW(g_hStats1, cur, 128);
       if (s1 != cur) { SetWindowTextW(g_hStats1, s1.c_str());
                        InvalidateRect(g_hStats1, nullptr, TRUE); } }
+    // Test header cards: same honest labels/values as the
+    // plain lines above, one card per quantity.
+    SetHeaderCard(0, L"CPU/GPU", FmtVal(die, L"°C"));
+    SetHeaderCard(1, L"PWR", FmtVal(gpu, L"°C"));
+    SetHeaderCard(2, L"VR", FmtVal(vr, L"°C"));
     BattSample(false); // v1.9.5: throttled live battery sampling
     OvPublishBatt();   // v1.9.6: share estimate with overlay
     SYSTEM_POWER_STATUS ps{};
@@ -7152,6 +7662,8 @@ static void RefreshStats() {
     { wchar_t cur[128]{}; GetWindowTextW(g_hStats2, cur, 128);
       if (s2 != cur) { SetWindowTextW(g_hStats2, s2.c_str());
                        InvalidateRect(g_hStats2, nullptr, TRUE); } }
+    SetHeaderCard(4, T(L"Кулер"), FmtVal(rpm, T(L" об/мин")));
+    SetHeaderCard(5, T(L"Батарея"), batt);
     long m = GetMode();
     if (m != g_curMode) {
         g_curMode = m; RefreshModeButtons();
@@ -8433,10 +8945,18 @@ static void GfxSyncUi() {
     // needs GPU Scaling, RIS works without it, so no such
     // hint under RIS. Unsupported RSR still shows the
     // stronger "enable" wording and disabled controls.
+    // Test 2027-01-01 (Alexander, Witcher 3, verified):
+    // panel RSR is the global driver setting and a
+    // per-game Adrenalin profile overrides it; exclusive
+    // fullscreen minimises the game when the panel opens;
+    // borderless profile RSR flickers sharp/blurry, so
+    // the hint names the game's built-in FSR in
+    // borderless mode as the reliable panel-over-game
+    // route.
     sync(g_hRsrEnable, g_hRsrSharp, g_hRsrVal, g_hRsrHint, g_rsrState,
          g_rsrState.supported
-             ? T(L"Для RSR нужен включённый GPU Scaling в AMD Adrenalin")
-             : T(L"Откройте AMD Adrenalin и включите GPU Scaling"));
+             ? T(L"Для RSR нужен GPU Scaling в AMD Adrenalin. RSR из панели глобальный: профиль игры («Компьютерные игры») перекрывает его. В exclusive fullscreen игра сворачивается при открытии панели.")
+             : T(L"Откройте AMD Adrenalin и включите GPU Scaling. RSR из панели глобальный: профиль игры («Компьютерные игры») перекрывает его. В exclusive fullscreen игра сворачивается при открытии панели."));
     sync(g_hRisEnable, g_hRisSharp, g_hRisVal, g_hRisHint, g_risState,
          g_risState.supported ? L""
                               : T(L"RIS недоступен в драйвере AMD"));
@@ -9535,7 +10055,24 @@ static void OvTick(HWND hwnd) {
             wr.bottom - wr.top != wantH)
             OvApplyWindow(hwnd);
     }
+    // Exclusive fullscreen / display-mode changes can leave a
+    // topmost overlay behind the game even though its geometry
+    // is unchanged. Reassert the topmost band every tick;
+    // NOACTIVATE keeps focus with the game/panel.
+    SetLastError(0);
+    BOOL topOk = SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                              SWP_NOMOVE | SWP_NOSIZE |
+                              SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    if (!topOk)
+        Log("overlay topmost reassert failed err=%lu",
+            GetLastError());
     InvalidateRect(hwnd, nullptr, TRUE);
+}
+static void OvReassertTopmost(const char* why) {
+    if (!g_ovHwnd || !IsWindow(g_ovHwnd)) return;
+    BOOL posted = PostMessageW(g_ovHwnd, WM_OV_APPLY, 0, 0);
+    Log("overlay topmost reassert requested (%s): posted=%d err=%lu",
+        why, posted ? 1 : 0, posted ? 0 : GetLastError());
 }
 static LRESULT CALLBACK OvWndProc(HWND hwnd, UINT msg, WPARAM wp,
                                   LPARAM lp) {
@@ -10341,10 +10878,19 @@ static DWORD WINAPI SelfCheckProc(LPVOID param) {
                       ? " fallback=rtss-frames-runtime (ini unchanged)"
                       : ""), fix);
     }
-    // 6. Controllers HID stream. Fix: start the listener if
-    //    it is not running; a running listener reopens the
-    //    device itself with backoff, so give it a bounded
-    //    extra window and re-measure the report flow.
+    // 6. Controllers HID stream. Criterion: reports flowing
+    //    (open=1, reports1s>0) is ok; device open but no
+    //    reports in the 1 s window is sleep/idle, not a
+    //    failure — the pads stop sending reports when they
+    //    sleep after idle, while the HID handle stays open
+    //    (2027-01-01: open=1 reports1s=0 total=17, after
+    //    button presses reports1s=41). There is no safe wake
+    //    request in the listener (it only reads reports), so
+    //    sleep is an honest warn: press a button. Fail stays
+    //    for a device that does not open at all. Fix for
+    //    not-open: start the listener if it is not running;
+    //    a running listener reopens the device itself with
+    //    backoff, so give it a bounded extra window.
     {
         auto measure = [&]() {
             LONG r0 = g_legionReports;
@@ -10352,27 +10898,59 @@ static DWORD WINAPI SelfCheckProc(LPVOID param) {
             return g_legionReports - r0;
         };
         LONG delta = measure();
-        bool ok = g_legionHidOpen && delta > 0;
         int fix = 0;
-        if (!ok && !g_quitting) {
+        if (!g_legionHidOpen && !g_quitting) {
             bool wasRunning = g_legionThread != nullptr;
             if (!wasRunning) LegionListenerStart();
             delta = measure();
-            if (!g_legionHidOpen || delta <= 0) {
+            if (!g_legionHidOpen) {
                 Sleep(2000); // listener reopen backoff window
                 delta = measure();
             }
-            ok = g_legionHidOpen && delta > 0;
-            fix = ok ? 1 : 2;
+            bool flow = g_legionHidOpen && delta > 0;
+            fix = flow ? 1 : (g_legionHidOpen ? 0 : 2);
             ScFixLog("controllers-hid",
-                     wasRunning ? "wait-reopen" : "start-listener", ok,
-                ScFmt("open=%ld reports1s=%ld total=%ld",
-                      g_legionHidOpen, delta, g_legionReports));
+                     wasRunning ? "wait-reopen" : "start-listener",
+                     flow,
+                ScFmt("open=%ld reports1s=%ld total=%ld reason=%s",
+                      g_legionHidOpen, delta, g_legionReports,
+                      flow ? "reports-flowing" :
+                      g_legionHidOpen ? "sleep-idle" :
+                                        "hid-not-open"));
         }
+        // Saved sleep first: if a value is saved (e.g.
+        // "never") and no reports flow, apply it and
+        // measure again before warning. A sleeping pad
+        // cannot be woken by the command, so still-no-
+        // reports stays the honest sleep-idle warn
+        // ("press a button"); that press then triggers
+        // the listener wake re-apply by itself.
+        bool sleepTried = false, sleepOk = false;
+        if (delta <= 0 && !g_quitting && g_gpSleepMinAtomic >= 0) {
+            sleepTried = true;
+            sleepOk = GpApplySavedSleep("selfcheck");
+            delta = measure();
+            bool flow2 = g_legionHidOpen && delta > 0;
+            if (flow2) fix = 1;
+            ScFixLog("controllers-hid", "apply-saved-sleep", flow2,
+                ScFmt("sleepMin=%ld sleepOk=%d open=%ld reports1s=%ld total=%ld reason=%s",
+                      g_gpSleepMinAtomic, sleepOk ? 1 : 0,
+                      g_legionHidOpen, delta, g_legionReports,
+                      flow2 ? "reports-flowing" :
+                      g_legionHidOpen ? "sleep-idle" :
+                                        "hid-not-open"));
+        }
+        bool flow = g_legionHidOpen && delta > 0;
+        bool sleep = g_legionHidOpen && delta <= 0;
         SelfCheckRecord("controllers-hid", L"Контроллеры (HID)",
-            ok ? 0 : 2,
-            ScFmt("open=%ld reports1s=%ld total=%ld",
-                  g_legionHidOpen, delta, g_legionReports), fix);
+            flow ? 0 : sleep ? 1 : 2,
+            ScFmt("open=%ld reports1s=%ld total=%ld reason=%s sleepMin=%ld sleepApply=%s",
+                  g_legionHidOpen, delta, g_legionReports,
+                  flow ? "reports-flowing" :
+                  sleep ? "sleep-idle" : "hid-not-open",
+                  g_gpSleepMinAtomic,
+                  sleepTried ? (sleepOk ? "ok" : "failed") :
+                               "not-needed"), fix);
     }
     // 7. RTSS: optional, only the smooth FPS limit needs it.
     //    No auto-fix by design; honest warn.
@@ -10624,8 +11202,14 @@ static void SelfCheckSignal() {
     std::wstring names;
     std::string key;
     int nProb = 0;
+    bool hidSleep = false;
     AcquireSRWLockShared(&g_selfLock);
     for (auto& it : g_selfItems) {
+        if (strcmp(it.logName, "controllers-hid") == 0 &&
+            it.state == 1 &&
+            it.detail.find("reason=sleep-idle") !=
+                std::string::npos)
+            hidSleep = true;
         if (!SelfCheckIsProblem(it)) continue;
         nProb++;
         if (!key.empty()) key += ",";
@@ -10639,6 +11223,28 @@ static void SelfCheckSignal() {
             Log("selfcheck notify cleared (was %s)",
                 g_selfNotifiedKey.c_str());
             g_selfNotifiedKey.clear();
+        }
+        // Footer status must follow the last check: a clean
+        // re-check clears the old "not working" line, sleep
+        // replaces it with the honest sleep note. Only a
+        // status line this signal itself set is touched.
+        wchar_t cur[384] = {};
+        if (g_hStatus) GetWindowTextW(g_hStatus, cur, 384);
+        std::wstring curS = cur;
+        bool ours = curS.rfind(L"⚠ Самопроверка:", 0) == 0 ||
+                    curS.rfind(L"⚠ Self-check:", 0) == 0 ||
+                    curS.rfind(L"Самопроверка: контроллеры спят", 0) == 0 ||
+                    curS.rfind(L"Self-check: controllers asleep", 0) == 0;
+        if (hidSleep) {
+            std::wstring want =
+                T(L"Самопроверка: контроллеры спят/простой — нажмите кнопку на паде");
+            if (curS != want) {
+                SetStatus(want);
+                Log("selfcheck footer status -> sleep-idle");
+            }
+        } else if (ours) {
+            SetStatus(T(L"Самопроверка: всё работает"));
+            Log("selfcheck footer status -> cleared (clean check)");
         }
         return;
     }
@@ -10684,6 +11290,7 @@ static void SelfCheckRefreshUi() {
         g_selfProblemCount = nProb;
     }
     if (g_hSelfWarn) {
+        static int shownCount = -1;
         if (g_selfProblemCount > 0) {
             wchar_t wb[64];
             swprintf(wb, 64, T(L"⚠ Ошибка: %d"),
@@ -10691,9 +11298,33 @@ static void SelfCheckRefreshUi() {
             SetWindowTextW(g_hSelfWarn, wb);
             ShowWindow(g_hSelfWarn, SW_SHOW);
         } else {
+            // Clear text before hiding and repaint the parent
+            // header rect: invalidating the hidden child alone
+            // left the red badge pixels on the composited /
+            // color-key panel after a clean re-check
+            // (2027-01-01, log: notify cleared, badge stayed).
+            SetWindowTextW(g_hSelfWarn, L"");
             ShowWindow(g_hSelfWarn, SW_HIDE);
         }
-        InvalidateRect(g_hSelfWarn, nullptr, TRUE);
+        HWND parent = GetParent(g_hSelfWarn);
+        if (parent) {
+            RECT r; GetWindowRect(g_hSelfWarn, &r);
+            POINT tl{r.left, r.top}, br{r.right, r.bottom};
+            ScreenToClient(parent, &tl);
+            ScreenToClient(parent, &br);
+            RECT pr{tl.x - 2, tl.y - 2, br.x + 2, br.y + 2};
+            RedrawWindow(parent, &pr, nullptr,
+                         RDW_INVALIDATE | RDW_ERASE |
+                         RDW_ALLCHILDREN | RDW_UPDATENOW);
+        } else {
+            InvalidateRect(g_hSelfWarn, nullptr, TRUE);
+        }
+        if (shownCount != g_selfProblemCount) {
+            Log("selfcheck header badge -> %d (%s)",
+                g_selfProblemCount,
+                g_selfProblemCount > 0 ? "shown" : "hidden");
+            shownCount = g_selfProblemCount;
+        }
     }
     if (!g_hSelfCheckInfo) return;
     std::wstring s;
@@ -10706,14 +11337,20 @@ static void SelfCheckRefreshUi() {
         std::wstring bad, desc;
         std::vector<std::wstring> descProb, descFixed, descOther;
         bool fwFail = false; // v2.7.6 admin hint
+        bool hidSleep = false; // controllers asleep/idle warn
         AcquireSRWLockShared(&g_selfLock);
         for (auto& it : g_selfItems) {
             if (strcmp(it.logName, "firmware") == 0 && it.state == 2)
                 fwFail = true;
+            bool sleep = strcmp(it.logName, "controllers-hid") == 0 &&
+                         it.state == 1 &&
+                         it.detail.find("reason=sleep-idle") !=
+                             std::string::npos;
+            if (sleep) hidSleep = true;
             total++;
             if (it.fix == 1) nFixed++;
             if (it.state == 0) nOk++;
-            else {
+            else if (!sleep) {
                 if (!bad.empty()) bad += L", ";
                 bad += T(it.nameRu);
             }
@@ -10729,7 +11366,8 @@ static void SelfCheckRefreshUi() {
                 line += L": ";
                 line += OvWiden(it.detail);
                 line += L" (";
-                line += it.fix == 1 ? T(L"исправлено само") :
+                line += sleep ? T(L"контроллеры спят/простой — нажмите кнопку на паде") :
+                        it.fix == 1 ? T(L"исправлено само") :
                         it.optional ? T(L"опционально") :
                                       T(L"не исправлено");
                 line += L")";
@@ -10761,7 +11399,11 @@ static void SelfCheckRefreshUi() {
             desc += T(L"Прошивка Lenovo отдаётся только процессу с правами администратора — нажми «Перезапустить от администратора» ниже");
         }
         wchar_t b[512];
-        if (bad.empty() && nFixed > 0)
+        if (hidSleep && bad.empty())
+            swprintf(b, 512,
+                     T(L"Самопроверка: работает %d/%d, контроллеры спят/простой — нажмите кнопку на паде. Детали — в lunacontrol.log"),
+                     nOk, total);
+        else if (bad.empty() && nFixed > 0)
             swprintf(b, 512,
                      T(L"Самопроверка: всё работает (%d/%d), исправлено само: %d"),
                      nOk, total, nFixed);
@@ -10932,6 +11574,11 @@ static void LoadCurrentValues() {
     RefreshDisplaySection();
     RefreshFpsSection();
     GpLoadIni();
+    // Saved controller sleep does not survive in firmware
+    // across restarts/idle: write it back once at startup.
+    // If the pads are asleep this may fail or land without
+    // waking them; wake/reconnect + periodic paths retry.
+    GpApplySavedSleep("startup");
     StickCursorLoadIni(); // v2.6.3
     OvLoadConfig(); OvApplyState("import settings"); // v2.6.5 style
     MacroLoadIni();
@@ -12622,7 +13269,10 @@ static bool SessExeExcluded(const std::wstring& exe) {
         // frames but are not games (RadeonSoftware.exe started a
         // session and held overlay FPS on the desktop, 2027-01-01)
         L"radeonsoftware.exe", L"cnext.exe", L"amdow.exe",
-        L"amdrssserv.exe", L"atieclxx.exe", L"atiesrxx.exe"};
+        L"amdrssserv.exe", L"atieclxx.exe", L"atiesrxx.exe",
+        // Lossless Scaling presents upscaled frames but is not
+        // the game (session started on it, 2027-01-01)
+        L"losslessscaling.exe"};
     for (auto e : skip) if (exe == e) return true;
     if (exe == ExeBaseName(ExePath())) return true; // LunaControl itself
     if (SessInList(g_sessExcludes, exe)) return true; // user exclusion wins
@@ -13261,7 +13911,7 @@ static void BackupSettings() {
 
 // ---------- v2.1.0: tray, export/import, update check ----------
 static void ApplyLanguage(int lang, bool save); // defined below
-static const char* LC_VERSION = "2.10.0";
+static const char* LC_VERSION = "2.11.0";
 static std::wstring g_updateTag, g_updateUrl;
 static std::wstring g_updateName, g_updateBody; // v2.9.0 what's new
 static std::wstring g_savedChangelogTag, g_savedChangelogName,
@@ -13276,6 +13926,7 @@ static unsigned long long g_updateAssetSize = 0;
 static volatile LONG g_updateBusy = 0;
 static volatile LONG g_updateDownloadBusy = 0;
 static bool g_updateDownloadPending = false;
+static bool g_updateManual = false;
 static std::wstring g_updateVerifyToken;
 
 static bool ReadFileBytes(const std::wstring& path, std::string& out) {
@@ -13386,6 +14037,7 @@ static void ImportSettings() {
     LoadProfiles(); RefreshProfilesSection();
     LoadAutoProfile(); RefreshAutoProfileUi();
     GpLoadIni(); // imported ini values
+    GpApplySavedSleep("import", true); // imported sleep, apply now
     StickCursorLoadIni(); // v2.6.3
     TilesLoadIni(); TilesRefresh(); ApplyAppearanceLayout(); // v2.4.8
     RestoreSavedSettings();
@@ -14212,7 +14864,12 @@ static LRESULT CALLBACK WhatsNewProc(HWND hwnd, UINT msg,
             SetTextColor(dc, COL_TEXT);
             SetBkMode(dc, OPAQUE);
             SetBkColor(dc, COL_BG);
-            return (LRESULT)g_brBg;
+            // Stock DC_BRUSH, never a deletable brush object:
+            // controls cache the returned handle, and palette
+            // changes delete the old g_brBg (black slider rects,
+            // 2027-01-01). Color is set per paint, always current.
+            SetDCBrushColor(dc, COL_BG);
+            return (LRESULT)GetStockObject(DC_BRUSH);
         }
         case WM_ERASEBKGND: {
             RECT rc; GetClientRect(hwnd, &rc);
@@ -14387,8 +15044,95 @@ static void WhatsNewMaybeShowAfterUpdate(const char* why) {
     }
     RefreshUpdateButtons();
 }
+
+static std::wstring UpdateIniGet(const wchar_t* key) {
+    wchar_t b[1024] = {};
+    std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+    GetPrivateProfileStringW(L"update", key, L"", b, 1024, ini.c_str());
+    return b;
+}
+static void UpdateIniSet(const wchar_t* key, const std::wstring& v) {
+    std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
+    WritePrivateProfileStringW(L"update", key, v.c_str(), ini.c_str());
+}
+static std::wstring HttpHeaderW(HINTERNET req, DWORD query,
+                                const wchar_t* custom = nullptr) {
+    DWORD len = 0;
+    HttpQueryInfoW(req, query, nullptr, &len, nullptr);
+    if (!len) return L"";
+    std::wstring v(len / sizeof(wchar_t) + 1, L'\0');
+    DWORD got = len;
+    if (!HttpQueryInfoW(req, query, &v[0], &got, nullptr)) return L"";
+    v.resize(wcslen(v.c_str()));
+    (void)custom;
+    return v;
+}
+static bool LoadUpdateCache() {
+    std::wstring tag = UpdateIniGet(L"cache_tag");
+    if (tag.empty()) return false;
+    g_updateTag = tag;
+    g_updateUrl = UpdateIniGet(L"cache_url");
+    g_updateName = UpdateIniGet(L"cache_name");
+    g_updateAssetName = UpdateIniGet(L"cache_asset");
+    g_updateAssetUrl = UpdateIniGet(L"cache_asset_url");
+    g_updateAssetDigest = ToUtf8(UpdateIniGet(L"cache_digest").c_str());
+    g_updateAssetSize = wcstoull(UpdateIniGet(L"cache_size").c_str(),
+                                 nullptr, 10);
+    return true;
+}
+static void SaveUpdateCache(const std::wstring& etag) {
+    if (!etag.empty()) UpdateIniSet(L"etag", etag);
+    UpdateIniSet(L"cache_tag", g_updateTag);
+    UpdateIniSet(L"cache_url", g_updateUrl);
+    UpdateIniSet(L"cache_name", g_updateName);
+    UpdateIniSet(L"cache_asset", g_updateAssetName);
+    UpdateIniSet(L"cache_asset_url", g_updateAssetUrl);
+    UpdateIniSet(L"cache_digest", WideFromUtf8(g_updateAssetDigest));
+    wchar_t b[32]; swprintf(b, 32, L"%llu", g_updateAssetSize);
+    UpdateIniSet(L"cache_size", b);
+}
+// Fallback without the API: github.com/<repo>/releases/latest
+// redirects to /releases/tag/<tag>. This only proves the latest
+// tag; asset size/sha256 still come from the API reply, so a
+// download is never started from the fallback alone.
+static std::string FallbackLatestTag(const std::wstring& repo,
+                                     const std::wstring& ua) {
+    std::wstring url = L"https://github.com/" + repo +
+                       L"/releases/latest";
+    HINTERNET ses = InternetOpenW(ua.c_str(),
+        INTERNET_OPEN_TYPE_PRECONFIG, nullptr, nullptr, 0);
+    if (!ses) return "";
+    DWORD timeout = 8000;
+    InternetSetOptionW(ses, INTERNET_OPTION_CONNECT_TIMEOUT,
+                       &timeout, sizeof(timeout));
+    InternetSetOptionW(ses, INTERNET_OPTION_RECEIVE_TIMEOUT,
+                       &timeout, sizeof(timeout));
+    HINTERNET req = InternetOpenUrlW(ses, url.c_str(), nullptr, 0,
+        INTERNET_FLAG_RELOAD | INTERNET_FLAG_SECURE |
+        INTERNET_FLAG_NO_AUTO_REDIRECT |
+        INTERNET_FLAG_NO_CACHE_WRITE, 0);
+    std::string tag;
+    if (req) {
+        DWORD status = HttpStatusCode(req);
+        std::wstring loc = HttpHeaderW(req, HTTP_QUERY_LOCATION);
+        Log("update fallback redirect http=%lu location=%s",
+            status, ToUtf8(loc.c_str()).c_str());
+        std::string l = ToUtf8(loc.c_str());
+        size_t k = l.rfind("/tag/");
+        if (k != std::string::npos) {
+            tag = l.substr(k + 5);
+            size_t e = tag.find_first_of("/?#");
+            if (e != std::string::npos) tag.resize(e);
+        }
+        InternetCloseHandle(req);
+    } else {
+        Log("update fallback: open url failed err=%lu", GetLastError());
+    }
+    InternetCloseHandle(ses);
+    return tag;
+}
 static DWORD WINAPI UpdateThread(LPVOID) {
-    // result: 0 latest, 1 newer, 2 no repo, 3 failed
+    // result: 0 latest, 1 newer, 2 no repo, 3 failed, 4 rate-limited
     int result = 3;
     wchar_t repo[128] = {};
     std::wstring ini = ExeDir() + L"\\lunacontrol.ini";
@@ -14410,8 +15154,19 @@ static DWORD WINAPI UpdateThread(LPVOID) {
                                &timeout, sizeof(timeout));
             InternetSetOptionW(ses, INTERNET_OPTION_RECEIVE_TIMEOUT,
                                &timeout, sizeof(timeout));
+            std::wstring etag = UpdateIniGet(L"etag");
+            std::wstring headers =
+                L"Accept: application/vnd.github+json\r\n";
+            if (!etag.empty()) {
+                headers += L"If-None-Match: ";
+                headers += etag;
+                headers += L"\r\n";
+            }
+            Log("update check etag=%s cacheTag=%s",
+                etag.empty() ? "none" : ToUtf8(etag.c_str()).c_str(),
+                ToUtf8(UpdateIniGet(L"cache_tag").c_str()).c_str());
             HINTERNET req = InternetOpenUrlW(ses, url.c_str(),
-                L"Accept: application/vnd.github+json\r\n", (DWORD)-1,
+                headers.c_str(), (DWORD)-1,
                 INTERNET_FLAG_RELOAD | INTERNET_FLAG_SECURE, 0);
             if (req) {
                 DWORD status = HttpStatusCode(req);
@@ -14424,10 +15179,42 @@ static DWORD WINAPI UpdateThread(LPVOID) {
                 std::string html = JsonString(body, "html_url");
                 std::string relName = JsonString(body, "name");
                 std::string relBody = JsonString(body, "body");
-                Log("update check repo=%s http=%lu tag=%s bytes=%zu",
+                std::wstring newEtag = HttpHeaderW(req, HTTP_QUERY_ETAG);
+                Log("update check repo=%s http=%lu tag=%s bytes=%zu etag=%s",
                     ToUtf8(repo).c_str(), status, tag.c_str(),
-                    body.size());
-                if (status == 200 && !tag.empty()) {
+                    body.size(),
+                    newEtag.empty() ? "none" :
+                        ToUtf8(newEtag.c_str()).c_str());
+                if (status == 304 && LoadUpdateCache()) {
+                    Log("update check cache used (304) tag=%s",
+                        ToUtf8(g_updateTag.c_str()).c_str());
+                    result = VersionNewer(ToUtf8(g_updateTag.c_str()))
+                                 ? 1 : 0;
+                } else if (status == 403 &&
+                           (body.find("rate limit") !=
+                                std::string::npos ||
+                            body.find("API rate limit") !=
+                                std::string::npos)) {
+                    Log("update check rate-limited by GitHub (403), "
+                        "not a panel failure");
+                    result = 4;
+                    std::string fb = FallbackLatestTag(repo, ua);
+                    if (!fb.empty()) {
+                        g_updateTag.assign(fb.begin(), fb.end());
+                        g_updateUrl = L"https://github.com/" +
+                            std::wstring(repo) +
+                            L"/releases/tag/" + g_updateTag;
+                        g_updateAssetName.clear();
+                        g_updateAssetUrl.clear();
+                        g_updateAssetDigest.clear();
+                        g_updateAssetSize = 0;
+                        Log("update check fallback tag=%s newer=%d",
+                            fb.c_str(), VersionNewer(fb) ? 1 : 0);
+                    } else if (LoadUpdateCache()) {
+                        Log("update check cache used after 403 tag=%s",
+                            ToUtf8(g_updateTag.c_str()).c_str());
+                    }
+                } else if (status == 200 && !tag.empty()) {
                     g_updateTag.assign(tag.begin(), tag.end());
                     g_updateUrl.assign(html.begin(), html.end());
                     g_updateName = WideFromUtf8(relName);
@@ -14436,6 +15223,7 @@ static DWORD WINAPI UpdateThread(LPVOID) {
                         tag.c_str(), g_updateName.size(),
                         g_updateBody.size());
                     ParseReleaseAsset(body, tag); // v2.6.9
+                    SaveUpdateCache(newEtag);
                     result = VersionNewer(tag) ? 1 : 0;
                 }
             } else {
@@ -14463,6 +15251,7 @@ static void RefreshUpdateButtons() {
 static void StartUpdateDownload(); // defined below
 static void CheckUpdates(bool manual) {
     Log("update check start manual=%d", manual ? 1 : 0);
+    g_updateManual = manual;
     if (g_updateDownloadBusy) return;
     if (InterlockedCompareExchange(&g_updateBusy, 1, 0) != 0) return;
     // A fresh check invalidates the previously parsed asset.
@@ -14500,6 +15289,21 @@ static void OnUpdateResult(int result) {
             wcsncpy(nid.szInfoTitle, L"LunaControl", 63);
             wcsncpy(nid.szInfo, b, 255);
             Shell_NotifyIconW(NIM_MODIFY, &nid);
+        }
+    } else if (result == 4) {
+        // GitHub rate limit: honest status, no error signal.
+        // Automatic checks stay quiet unless a newer tag is known.
+        if (!g_updateTag.empty() &&
+            VersionNewer(ToUtf8(g_updateTag.c_str()))) {
+            wchar_t b[220];
+            swprintf(b, 220,
+                T(L"GitHub ограничил проверки обновлений; доступна новая версия: %s — скачивание позже или со страницы релиза"),
+                g_updateTag.c_str());
+            SetStatus(b);
+        } else if (g_updateManual) {
+            SetStatus(T(L"GitHub временно ограничил проверки обновлений (лимит запросов), попробуйте позже"));
+        } else {
+            Log("update check rate-limited on startup, status quiet");
         }
     } else
         SetStatus(T(L"Проверка обновлений не удалась — см. лог"));
@@ -14805,7 +15609,7 @@ static void TrayAdd() {
         MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_DEFAULTCOLOR);
     bool iconFromResource = nid.hIcon != nullptr;
     if (!nid.hIcon) nid.hIcon = MakeTrayIcon(); // fallback drawn moon
-    wcsncpy(nid.szTip, L"LunaControl v2.10.0", 127);
+    wcsncpy(nid.szTip, L"LunaControl v2.11.0", 127);
     BOOL ok = Shell_NotifyIconW(NIM_ADD, &nid);
     Log("tray icon add ok=%d err=%lu", ok ? 1 : 0, GetLastError());
     if (nid.hIcon && !iconFromResource) DestroyIcon(nid.hIcon);
@@ -14840,8 +15644,14 @@ static const TileFuncDef TILE_FUNCS[TILE_FUNC_COUNT] = {
     {"snip", L"Ножницы"}, {"hibernate", L"Гибернация"},
     {"warm", L"Тёплый"}, {"bluetooth", L"Bluetooth"},
     {"wifi", L"Wi-Fi"}, {"mute", L"Звук"}, {"mic", L"Микрофон"},
+    // Test: all eight profiles stay together in the tile
+    // picker. Saved tiles use these stable keys in ini, not
+    // catalog positions, so reordering cannot turn a saved
+    // tile into another function.
     {"profile1", nullptr}, {"profile2", nullptr},
     {"profile3", nullptr}, {"profile4", nullptr},
+    {"profile5", nullptr}, {"profile6", nullptr},
+    {"profile7", nullptr}, {"profile8", nullptr},
     // v2.6.2: winnext/winprev tiles removed (opening the panel
     // just to switch windows makes little sense); the actions
     // stay in macros, quick actions and button assignments.
@@ -14859,20 +15669,13 @@ static const TileFuncDef TILE_FUNCS[TILE_FUNC_COUNT] = {
     {"autoprofile", L"Автопрофиль"}, {"explorer", L"Проводник"},
     {"taskmgr", L"Диспетчер"}, {"kill", L"Завершить"},
     {"stickcursor", L"Стик-курсор"}, // v2.6.3
-    {"profile5", nullptr}, {"profile6", nullptr},
-    {"profile7", nullptr}, {"profile8", nullptr}, // v2.8.0
     {"rsr", L"RSR"}, {"ris", L"RIS"}, // v2.9.0: sharpness cycle tiles
 };
 static const int TILE_DEFAULTS[6] = {0, 2, 1, 3, 7, 8};
 static std::wstring TileFuncName(int fn) {
-    if (fn >= 12 && fn <= 15) {
+    if (fn >= 12 && fn <= 19) {
         wchar_t b[32];
         swprintf(b, 32, T(L"Профиль %d"), fn - 11);
-        return b;
-    }
-    if (fn >= 31 && fn <= 34) { // v2.8.0 profile5..8
-        wchar_t b[32];
-        swprintf(b, 32, T(L"Профиль %d"), fn - 26);
         return b;
     }
     if (fn < 0 || fn >= TILE_FUNC_COUNT) fn = 0;
@@ -14900,19 +15703,18 @@ static bool TileFuncActive(int fn) {
         case 10: return TileCheckOn(g_hMute);   // muted = blue
         case 11: return TileCheckOn(g_hSysMic); // mic muted = blue
         case 12: case 13: case 14: case 15:
+        case 16: case 17: case 18: case 19:
             return g_profiles[fn - 12].filled;
-        case 31: case 32: case 33: case 34:
-            return g_profiles[fn - 27].filled;
-        case 16: return g_sessEnabled;
-        case 17: return TileCheckOn(g_hChargeLimit);
-        case 18: return TileCheckOn(g_hBoost);
-        // case 19 (EPP cycle): no blue, value on second line,
+        case 20: return g_sessEnabled;
+        case 21: return TileCheckOn(g_hChargeLimit);
+        case 22: return TileCheckOn(g_hBoost);
+        // case 23 (EPP cycle): no blue, value on second line,
         // like brightness/resolution.
-        case 21: return g_curHz == 144;
-        case 24: return g_gp.vib > 0;
-        case 25: return TileCheckOn(g_hGpLight);
-        case 26: return TileCheckOn(g_hAutoEnable);
-        case 30: return g_sc.enabled != 0; // v2.6.3
+        case 25: return g_curHz == 144;
+        case 28: return g_gp.vib > 0;
+        case 29: return TileCheckOn(g_hGpLight);
+        case 30: return TileCheckOn(g_hAutoEnable);
+        case 34: return g_sc.enabled != 0; // v2.6.3
         case 35: return g_rsrState.supported && g_rsrState.enabled;
         case 36: return g_risState.supported && g_risState.enabled;
         default: return false; // momentary actions
@@ -14950,32 +15752,30 @@ static std::wstring TileFuncState(int fn) {
         case 10: return TileCheckOn(g_hMute) ? T(L"выкл") : T(L"вкл");
         case 11: return TileCheckOn(g_hSysMic) ? T(L"выкл") : T(L"вкл");
         case 12: case 13: case 14: case 15:
+        case 16: case 17: case 18: case 19:
             return g_profiles[fn - 12].filled
                 ? ProfileDisplayName(fn - 12) : std::wstring(T(L"пустой"));
-        case 31: case 32: case 33: case 34:
-            return g_profiles[fn - 27].filled
-                ? ProfileDisplayName(fn - 27) : std::wstring(T(L"пустой"));
-        case 16: return g_sessEnabled ? T(L"вкл") : T(L"выкл");
-        case 17: return TileCheckOn(g_hChargeLimit) ? T(L"вкл") : T(L"выкл");
-        case 18: return TileCheckOn(g_hBoost) ? T(L"вкл") : T(L"выкл");
-        case 19:
+        case 20: return g_sessEnabled ? T(L"вкл") : T(L"выкл");
+        case 21: return TileCheckOn(g_hChargeLimit) ? T(L"вкл") : T(L"выкл");
+        case 22: return TileCheckOn(g_hBoost) ? T(L"вкл") : T(L"выкл");
+        case 23:
             swprintf(b, 64, L"EPP %d", SliderVal(g_hEpp)); return b;
-        case 20: swprintf(b, 64, L"%d%%", SliderVal(g_hBright)); return b;
-        case 21:
+        case 24: swprintf(b, 64, L"%d%%", SliderVal(g_hBright)); return b;
+        case 25:
             if (g_curHz <= 0) return L"--";
             swprintf(b, 64, L"%d Гц", g_curHz); return b;
-        case 22: swprintf(b, 64, L"%d%%", SliderVal(g_hVol)); return b;
-        case 23:
+        case 26: swprintf(b, 64, L"%d%%", SliderVal(g_hVol)); return b;
+        case 27:
             if (g_curResW <= 0) return L"--";
             swprintf(b, 64, L"%d×%d", g_curResW, g_curResH); return b;
-        case 24: {
+        case 28: {
             const wchar_t* names[4] = {L"Выкл", L"Слабая", L"Средняя", L"Сильная"};
             int v = g_gp.vib < 0 ? 0 : (g_gp.vib > 3 ? 3 : g_gp.vib);
             return T(names[v]);
         }
-        case 25: return TileCheckOn(g_hGpLight) ? T(L"вкл") : T(L"выкл");
-        case 26: return TileCheckOn(g_hAutoEnable) ? T(L"вкл") : T(L"выкл");
-        case 30: return g_sc.enabled ? T(L"вкл") : T(L"выкл"); // v2.6.3
+        case 29: return TileCheckOn(g_hGpLight) ? T(L"вкл") : T(L"выкл");
+        case 30: return TileCheckOn(g_hAutoEnable) ? T(L"вкл") : T(L"выкл");
+        case 34: return g_sc.enabled ? T(L"вкл") : T(L"выкл"); // v2.6.3
         case 35: { // v2.9.0 RSR tile: sharpness / off / no GPU Scaling
             if (!g_rsrState.supported) return L"GPU Scaling";
             if (!g_rsrState.enabled) return T(L"выкл");
@@ -15101,7 +15901,7 @@ static void TilesLoadIni() {
         Log("tiles migration saved count=%d", g_tileCount);
     }
     if (g_tileSel >= g_tileCount) g_tileSel = g_tileCount > 0 ? g_tileCount - 1 : 0;
-    Log("tiles loaded count=%d", g_tileCount);
+    Log("tiles loaded count=%d catalog=profiles1-8-contiguous saved-by-stable-key", g_tileCount);
 }
 static void TilesResetDefaults() {
     g_tileCount = 6;
@@ -15213,17 +16013,14 @@ static void TileDoAction(int idx) {
         case 10: TileToggleCheck(g_hMute); break;
         case 11: TileToggleCheck(g_hSysMic); break;
         case 12: case 13: case 14: case 15:
+        case 16: case 17: case 18: case 19:
             SendMessageW(g_hwnd, WM_COMMAND,
                          IDC_PROF_APPLY0 + (fn - 12), 0);
             break;
-        case 31: case 32: case 33: case 34:
-            SendMessageW(g_hwnd, WM_COMMAND,
-                         IDC_PROF_APPLY0 + (fn - 27), 0);
-            break;
-        case 16: TileToggleCheck(g_hSessEnable); break;
-        case 17: TileToggleCheck(g_hChargeLimit); break;
-        case 18: TileToggleCheck(g_hBoost); break;
-        case 19: { // EPP cycle 0/25/50/75/100 (v2.6.1, one tile)
+        case 20: TileToggleCheck(g_hSessEnable); break;
+        case 21: TileToggleCheck(g_hChargeLimit); break;
+        case 22: TileToggleCheck(g_hBoost); break;
+        case 23: { // EPP cycle 0/25/50/75/100 (v2.6.1, one tile)
             static const int steps[5] = {0, 25, 50, 75, 100};
             int cur = SliderVal(g_hEpp);
             int next = 0;
@@ -15235,7 +16032,7 @@ static void TileDoAction(int idx) {
             SendMessageW(g_hwnd, WM_COMMAND, IDC_APPLY_EPP, 0);
             break;
         }
-        case 20: { // brightness cycle 0/25/50/75/100 via slider handler
+        case 24: { // brightness cycle 0/25/50/75/100 via slider handler
             int cur = SliderVal(g_hBright);
             int next = cur >= 100 ? 0 : ((cur / 25) + 1) * 25;
             SendMessageW(g_hBright, TBM_SETPOS, TRUE, next);
@@ -15243,11 +16040,11 @@ static void TileDoAction(int idx) {
                          MAKELONG(TB_ENDTRACK, 0), (LPARAM)g_hBright);
             break;
         }
-        case 21:
+        case 25:
             SendMessageW(g_hwnd, WM_COMMAND,
                          g_curHz == 144 ? IDC_HZ60 : IDC_HZ144, 0);
             break;
-        case 22: { // volume cycle 0/25/50/75/100 via slider handler
+        case 26: { // volume cycle 0/25/50/75/100 via slider handler
             int cur = SliderVal(g_hVol);
             int next = cur >= 100 ? 0 : ((cur / 25) + 1) * 25;
             SendMessageW(g_hVol, TBM_SETPOS, TRUE, next);
@@ -15255,7 +16052,7 @@ static void TileDoAction(int idx) {
                          MAKELONG(TB_ENDTRACK, 0), (LPARAM)g_hVol);
             break;
         }
-        case 23: { // resolution cycle through RES_LIST
+        case 27: { // resolution cycle through RES_LIST
             int cur = 0;
             for (int i = 0; i < 4; i++)
                 if (g_curResW == RES_LIST[i][0] &&
@@ -15264,16 +16061,16 @@ static void TileDoAction(int idx) {
                          IDC_RES0 + (cur + 1) % 4, 0);
             break;
         }
-        case 24: // vibration cycle off/weak/medium/strong
+        case 28: // vibration cycle off/weak/medium/strong
             SendMessageW(g_hwnd, WM_COMMAND,
                          IDC_GP_VIB0 + (g_gp.vib + 1) % 4, 0);
             break;
-        case 25: TileToggleCheck(g_hGpLight); break;
-        case 26: TileToggleCheck(g_hAutoEnable); break;
-        case 27: SystemAction(0); break; // explorer
-        case 28: SystemAction(1); break; // task manager
-        case 29: SystemAction(5); break; // end task, two-tap confirm
-        case 30: TileToggleCheck(g_hScEnable); break; // v2.6.3
+        case 29: TileToggleCheck(g_hGpLight); break;
+        case 30: TileToggleCheck(g_hAutoEnable); break;
+        case 31: SystemAction(0); break; // explorer
+        case 32: SystemAction(1); break; // task manager
+        case 33: SystemAction(5); break; // end task, two-tap confirm
+        case 34: TileToggleCheck(g_hScEnable); break; // v2.6.3
         case 35: GfxTileCycle(true); break;  // v2.9.0 RSR cycle
         case 36: GfxTileCycle(false); break; // v2.9.0 RIS cycle
     }
@@ -15514,6 +16311,141 @@ static HWND MkButton(HWND parent, const wchar_t* text, int id, int x, int y, int
     RegisterLabel(c, text);
     return c;
 }
+// Test fix 2027-01-01: sliders painted as black rectangles
+// when the palette background went near-white (#FDFDFD) at 60%
+// panel transparency. Root cause: the native trackbar caches
+// the background brush it receives from WM_CTLCOLORSTATIC;
+// every palette step creates a new g_brBg and deletes the old
+// one after repaint, so the cached handle dangles and the
+// control fills its whole rect with a deleted brush (black).
+// Same family as the v2.8.0 stale-brush slider after palette
+// reset. Fix in two layers:
+//   1. WM_CTLCOLOR* handlers return the stock DC_BRUSH with
+//      SetDCBrushColor(COL_BG): no brush object to cache or
+//      delete, color is always the current theme background.
+//   2. Every slider paints itself here: background exactly
+//      COL_BG (keys out under panel transparency, plate shows
+//      through), channel COL_BORDER with COL_ACCENT fill,
+//      thumb COL_TEXT. Native input handling is untouched --
+//      only WM_PAINT/WM_ERASEBKGND/WM_PRINTCLIENT are ours.
+static void DrawSlider(HWND hwnd, HDC dc) {
+    RECT rc; GetClientRect(hwnd, &rc);
+    HBRUSH bg = CreateSolidBrush(COL_BG);
+    FillRect(dc, &rc, bg);
+    DeleteObject(bg);
+    bool enabled = IsWindowEnabled(hwnd) != FALSE;
+    // Own geometry, not TBM_GETCHANNELRECT: the native channel
+    // rect is inset by the thumb and read as a half-cut track
+    // on the width/transparency sliders (2027-01-01). Track
+    // spans the whole control; thumb centre maps the value.
+    int lo = (int)SendMessageW(hwnd, TBM_GETRANGEMIN, 0, 0);
+    int hi = (int)SendMessageW(hwnd, TBM_GETRANGEMAX, 0, 0);
+    int pos = (int)SendMessageW(hwnd, TBM_GETPOS, 0, 0);
+    if (pos < lo) pos = lo;
+    if (pos > hi) pos = hi;
+    const int thumbW = 14, thumbH = 26;
+    int trackL = rc.left + thumbW / 2 + 1;
+    int trackR = rc.right - thumbW / 2 - 1;
+    if (trackR < trackL) trackR = trackL;
+    int cx = hi > lo ? trackL + (trackR - trackL) * (pos - lo) / (hi - lo)
+                     : trackL;
+    int cy = (rc.top + rc.bottom) / 2;
+    RECT th{cx - thumbW / 2, cy - thumbH / 2,
+            cx + thumbW / 2, cy + thumbH / 2};
+    RECT track{trackL, cy - 3, trackR, cy + 3};
+    HBRUSH trackBr = CreateSolidBrush(enabled ? COL_BORDER : COL_MUTED);
+    FillRect(dc, &track, trackBr);
+    DeleteObject(trackBr);
+    if (enabled) {
+        RECT fill{track.left, track.top, cx, track.bottom};
+        if (fill.right > fill.left) {
+            HBRUSH fillBr = CreateSolidBrush(COL_ACCENT);
+            FillRect(dc, &fill, fillBr);
+            DeleteObject(fillBr);
+        }
+    }
+    HBRUSH thumbBr = CreateSolidBrush(enabled ? COL_TEXT : COL_MUTED);
+    HPEN thumbPen = CreatePen(PS_SOLID, 1, COL_BORDER);
+    HGDIOBJ oldBr = SelectObject(dc, thumbBr);
+    HGDIOBJ oldPen = SelectObject(dc, thumbPen);
+    RoundRect(dc, th.left, th.top, th.right, th.bottom, 6, 6);
+    SelectObject(dc, oldBr); SelectObject(dc, oldPen);
+    DeleteObject(thumbBr); DeleteObject(thumbPen);
+    if (GetFocus() == hwnd) {
+        // Solid accent frame, not DrawFocusRect: the dotted
+        // XOR rect left dots behind on repaint (2027-01-01).
+        RECT fr = rc; InflateRect(&fr, -1, -1);
+        HPEN focusPen = CreatePen(PS_SOLID, 1, COL_ACCENT);
+        HGDIOBJ oldFocusPen = SelectObject(dc, focusPen);
+        HGDIOBJ oldFocusBr = SelectObject(dc, GetStockObject(NULL_BRUSH));
+        RoundRect(dc, fr.left, fr.top, fr.right, fr.bottom, 8, 8);
+        SelectObject(dc, oldFocusBr);
+        SelectObject(dc, oldFocusPen);
+        DeleteObject(focusPen);
+    }
+}
+static void InvalidateSliderFull(HWND hwnd) {
+    // Whole control plus a margin of parent background: the
+    // native trackbar invalidates only thumb/channel pieces,
+    // which left dots and stripes of the old thumb position
+    // and focus rect under custom paint + color-key.
+    InvalidateRect(hwnd, nullptr, TRUE);
+    HWND parent = GetParent(hwnd);
+    if (parent) {
+        RECT r; GetWindowRect(hwnd, &r);
+        POINT tl{r.left, r.top}, br{r.right, r.bottom};
+        ScreenToClient(parent, &tl);
+        ScreenToClient(parent, &br);
+        RECT pr{tl.x - 2, tl.y - 2, br.x + 2, br.y + 2};
+        InvalidateRect(parent, &pr, TRUE);
+    }
+}
+static LRESULT CALLBACK SliderPaintProc(HWND hwnd, UINT msg,
+                                        WPARAM wp, LPARAM lp,
+                                        UINT_PTR, DWORD_PTR) {
+    switch (msg) {
+        case WM_ERASEBKGND:
+            return 1; // DrawSlider fills the whole rect
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            HDC dc = BeginPaint(hwnd, &ps);
+            // Paint the whole control, not only the native
+            // update pieces, or old thumb/focus pixels outside
+            // the clip survive as dots and stripes.
+            SelectClipRgn(dc, nullptr);
+            DrawSlider(hwnd, dc);
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        case WM_PRINTCLIENT:
+            DrawSlider(hwnd, (HDC)wp);
+            return 0;
+        case WM_NCDESTROY:
+            RemoveWindowSubclass(hwnd, SliderPaintProc, 1);
+            break;
+    }
+    LRESULT r = DefSubclassProc(hwnd, msg, wp, lp);
+    switch (msg) {
+        case WM_LBUTTONDOWN:
+        case WM_LBUTTONUP:
+        case WM_MOUSEMOVE:
+        case WM_MOUSEWHEEL:
+        case WM_KEYDOWN:
+        case WM_KEYUP:
+        case WM_SETFOCUS:
+        case WM_KILLFOCUS:
+        case WM_ENABLE:
+        case WM_THEMECHANGED:
+        case WM_SYSCOLORCHANGE:
+        case TBM_SETPOS:
+        case TBM_SETRANGE:
+            InvalidateSliderFull(hwnd);
+            break;
+        default:
+            break;
+    }
+    return r;
+}
 static HWND MkSlider(HWND parent, int id, int x, int y, int w, int lo, int hi, int val,
                      int h = 36) {
     HWND c = CreateWindowExW(0, TRACKBAR_CLASSW, nullptr,
@@ -15523,6 +16455,12 @@ static HWND MkSlider(HWND parent, int id, int x, int y, int w, int lo, int hi, i
     SendMessageW(c, TBM_SETRANGE, TRUE, MAKELPARAM(lo, hi));
     SendMessageW(c, TBM_SETPOS, TRUE, val);
     SendMessageW(c, TBM_SETPAGESIZE, 0, 1);
+    SetWindowSubclass(c, SliderPaintProc, 1, 0);
+    static bool logged = false;
+    if (!logged) {
+        logged = true;
+        Log("sliders: custom paint (bg=theme key, no cached brush)");
+    }
     return c;
 }
 static HWND MkCheck(HWND parent, const wchar_t* text, int id, int x, int y, int w) {
@@ -15744,7 +16682,12 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             // glass still shows between controls.
             SetBkMode(dc, OPAQUE);
             SetBkColor(dc, COL_BG);
-            return (LRESULT)g_brBg;
+            // Stock DC_BRUSH, never a deletable brush object:
+            // controls cache the returned handle, and palette
+            // changes delete the old g_brBg (black slider rects,
+            // 2027-01-01). Color is set per paint, always current.
+            SetDCBrushColor(dc, COL_BG);
+            return (LRESULT)GetStockObject(DC_BRUSH);
         }
         case WM_ERASEBKGND: {
             RECT rc; GetClientRect(hwnd, &rc);
@@ -16013,6 +16956,16 @@ static void ApplyAppearanceLayout() {
         int y = (int)(baseY * fs + 0.5);
         bool vis = !(b.canvas && b.section >= 0 && !b.headerRow &&
                      !g_sections[b.section].expanded);
+        // Test header style: cards XOR plain lines, never both.
+        if (!b.canvas) {
+            for (int i = 0; i < 6; i++)
+                if (b.h == g_hHeaderCard[i] && g_headerStyle != 0)
+                    vis = false;
+            if (g_headerStyle == 0 &&
+                (b.h == g_hModeLabel || b.h == g_hStats1 ||
+                 b.h == g_hStats2))
+                vis = false;
+        }
         if (vis && b.canvas && b.section == 0) { // v2.4.8 tiles
             int tid = GetDlgCtrlID(b.h);
             if (tid >= IDC_TILE0 && tid < IDC_TILE0 + TILE_MAX &&
@@ -16073,27 +17026,193 @@ static void ApplyAppearanceLayout() {
     RedrawWindow(g_hwnd, nullptr, nullptr,
                  RDW_INVALIDATE | RDW_ALLCHILDREN);
 }
-// v1.4: panel is always opaque (transparency setting removed
-// at user request; acrylic depended on Windows transparency
-// effects and kept causing rendering glitches).
+// v1.4: panel was always opaque (acrylic depended on Windows
+// transparency effects and kept causing rendering glitches).
+// Test (kossmonavt feedback): optional background transparency.
+// First attempt used whole-window LWA_ALPHA: the background was
+// right but text and buttons went pale too (Alexander verdict
+// 2027-01-01: background may be transparent, text must stay
+// sharp). Per-pixel alpha via UpdateLayeredWindow cannot carry
+// the panel's many child controls, so instead:
+//   - the panel itself is layered with LWA_COLORKEY = COL_BG:
+//     every pixel painted in the exact theme background color
+//     (window/content/canvas erase, static and trackbar chips)
+//     becomes transparent; glyphs, buttons, sliders and borders
+//     keep their own colors and stay fully opaque. ClearType
+//     edges blend toward COL_BG, a dark fringe that reads as an
+//     outline over a light backdrop, not as faded text.
+//   - a solid backplate window sits immediately behind the
+//     panel with LWA_ALPHA, so the keyed-out background shows
+//     as translucent theme color over whatever is behind.
+// Readability fix (Alexander verdict 2027-01-01: at 60% over
+// a white backdrop the plate was light gray, #A3A3A6
+// effective, and white text washed out at ~2.1:1 contrast).
+// The plate therefore does not follow the slider literally:
+// its color is pushed away from the text color (toward black
+// for light text, toward white for dark text on the light
+// theme) by up to 75% at 60%, and its alpha follows a denser
+// scale, alpha = 255 - 1.5 * pct (floor 165 at 60%, ~65%
+// opaque, ~35% show-through). Dark theme over pure white:
+// 30% -> plate #0F1014 alpha 210, effective ~#3A3B3E,
+// contrast ~9.2:1; 45% -> #0A0B0E alpha 188, ~#4A4B4C,
+// ~7.3:1; 60% -> #060608 alpha 165, ~#5E5E5F, ~5.6:1.
+// The slider range stays 0..60 (user choice), readability
+// is kept by the plate scale, not by cutting the range.
+// Keyed pixels are click-through on the panel, so the backplate
+// (NOACTIVATE, never takes focus) catches those clicks instead
+// of the game and forwards wheel/touch scroll to the panel.
+// 0% hides the backplate and removes the layered style again,
+// restoring the exact pre-test rendering path.
 static HBRUSH PanelBgBrush() { return g_brBg; }
-static void ApplyPanelBackground() {
+static HWND g_hPanelPlate = nullptr;
+static HBRUSH g_brPlate = nullptr; // readability-scaled plate
+static COLORREF g_plateCol = RGB(24, 26, 32);
+static LRESULT CALLBACK PanelPlateProc(HWND hwnd, UINT msg,
+                                       WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_ERASEBKGND: {
+            RECT rc; GetClientRect(hwnd, &rc);
+            FillRect((HDC)wp, &rc, g_brPlate ? g_brPlate : g_brBg);
+            return 1;
+        }
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            HDC dc = BeginPaint(hwnd, &ps);
+            FillRect(dc, &ps.rcPaint, g_brPlate ? g_brPlate : g_brBg);
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        case WM_MOUSEWHEEL:
+        case WM_MOUSEHWHEEL:
+            // Scroll starting over a keyed-out background gap
+            // lands here; the panel owns scrolling.
+            if (g_hwnd) return SendMessageW(g_hwnd, msg, wp, lp);
+            return 0;
+        case WM_POINTERDOWN:
+        case WM_POINTERUPDATE:
+        case WM_POINTERUP:
+        case WM_POINTERCAPTURECHANGED:
+            // Touch drag scroll over a background gap: forward
+            // to the content window, same handler as on-panel.
+            if (g_hContent)
+                return SendMessageW(g_hContent, msg, wp, lp);
+            return 0;
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE; // never steal focus from panel/game
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+static bool EnsurePanelPlate() {
+    if (g_hPanelPlate && IsWindow(g_hPanelPlate)) return true;
+    static bool registered = false;
+    HINSTANCE hInst = GetModuleHandleW(nullptr);
+    if (!registered) {
+        WNDCLASSW pc{};
+        pc.lpfnWndProc = PanelPlateProc;
+        pc.hInstance = hInst;
+        pc.hbrBackground = g_brBg;
+        pc.lpszClassName = L"LunaControlPanelPlate";
+        if (!RegisterClassW(&pc) &&
+            GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+            return false;
+        registered = true;
+    }
+    RECT rc; GetWindowRect(g_hwnd, &rc);
+    g_hPanelPlate = CreateWindowExW(
+        WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED |
+        WS_EX_NOACTIVATE,
+        L"LunaControlPanelPlate", L"", WS_POPUP,
+        rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top,
+        nullptr, nullptr, hInst, nullptr);
+    return g_hPanelPlate != nullptr;
+}
+// Keep the backplate glued behind the panel: same rect, z-order
+// immediately below it, visible exactly when the panel is and
+// transparency is on. Called on show/hide, move/size and apply.
+static void SyncPanelPlate(const char* why, int panelVisible) {
+    if (!g_hPanelPlate || !g_hwnd) return;
+    bool vis = panelVisible >= 0 ? panelVisible != 0
+                                 : IsWindowVisible(g_hwnd) != FALSE;
+    bool show = g_panelTransparency > 0 && vis;
+    if (!show) {
+        if (IsWindowVisible(g_hPanelPlate))
+            ShowWindow(g_hPanelPlate, SW_HIDE);
+        return;
+    }
+    RECT rc; GetWindowRect(g_hwnd, &rc);
+    SetWindowPos(g_hPanelPlate, g_hwnd, rc.left, rc.top,
+                 rc.right - rc.left, rc.bottom - rc.top,
+                 SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    (void)why;
+}
+static void ApplyPanelTransparency(const char* why) {
     if (!g_hwnd) return;
+    if (g_panelTransparency < 0) g_panelTransparency = 0;
+    if (g_panelTransparency > 60) g_panelTransparency = 60;
+    bool on = g_panelTransparency > 0;
+    bool layered = on;
+    // Readability scale (see comment above): denser alpha
+    // than the literal slider, plate color pushed away from
+    // the text color so light text stays readable on a white
+    // backdrop and dark text on a black one.
+    BYTE alpha = (BYTE)(255 - 3 * g_panelTransparency / 2);
+    double textLum = 0.299 * GetRValue(COL_TEXT) +
+                     0.587 * GetGValue(COL_TEXT) +
+                     0.114 * GetBValue(COL_TEXT);
+    COLORREF plateTarget = textLum > 128 ? RGB(0, 0, 0)
+                                         : RGB(255, 255, 255);
+    g_plateCol = MixCol(COL_BG, plateTarget,
+                        0.75 * g_panelTransparency / 60.0);
+    HBRUSH oldPlateBr = g_brPlate;
+    g_brPlate = CreateSolidBrush(g_plateCol);
+    BOOL ok = TRUE;
+    if (on) ok = EnsurePanelPlate() ? TRUE : FALSE;
     LONG_PTR ex = GetWindowLongPtrW(g_hwnd, GWL_EXSTYLE);
-    LONG_PTR nex = (ex | WS_EX_COMPOSITED) & ~(LONG_PTR)WS_EX_LAYERED;
+    LONG_PTR nex = (ex | WS_EX_COMPOSITED);
+    if (layered) nex |= WS_EX_LAYERED;
+    else nex &= ~(LONG_PTR)WS_EX_LAYERED;
     if (nex != ex) {
         SetWindowLongPtrW(g_hwnd, GWL_EXSTYLE, nex);
         SetWindowPos(g_hwnd, nullptr, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
                      SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
+    if (on) {
+        // Background pixels key out; text/controls stay opaque.
+        // Re-applied on theme change too (COL_BG moves), via
+        // ApplyPanelBackground -> here.
+        ok = SetLayeredWindowAttributes(g_hwnd, COL_BG, 0,
+                                        LWA_COLORKEY) && ok;
+        if (g_hPanelPlate) {
+            SetClassLongPtrW(g_hPanelPlate, GCLP_HBRBACKGROUND,
+                             (LONG_PTR)g_brPlate);
+            ok = SetLayeredWindowAttributes(g_hPanelPlate, 0,
+                                            alpha, LWA_ALPHA) && ok;
+            InvalidateRect(g_hPanelPlate, nullptr, TRUE);
+        }
+    }
+    SyncPanelPlate(why);
+    if (oldPlateBr) DeleteObject(oldPlateBr);
+    Log("panel transparency -> %d%% path=%s plateAlpha=%d plate=#%02X%02X%02X key=#%02X%02X%02X ok=%d err=%lu (%s)",
+        g_panelTransparency,
+        on ? "colorkey-bg+alpha-backplate" : "opaque",
+        (int)alpha,
+        GetRValue(g_plateCol), GetGValue(g_plateCol),
+        GetBValue(g_plateCol),
+        GetRValue(COL_BG), GetGValue(COL_BG), GetBValue(COL_BG),
+        ok ? 1 : 0, ok ? 0 : GetLastError(), why);
+}
+static void ApplyPanelBackground() {
+    if (!g_hwnd) return;
+    ApplyPanelTransparency("background");
     SetClassLongPtrW(g_hwnd, GCLP_HBRBACKGROUND, (LONG_PTR)g_brBg);
     if (g_hContent)
         SetClassLongPtrW(g_hContent, GCLP_HBRBACKGROUND, (LONG_PTR)g_brBg);
     if (g_hCanvas)
         SetClassLongPtrW(g_hCanvas, GCLP_HBRBACKGROUND, (LONG_PTR)g_brBg);
     RedrawWindow(g_hwnd, nullptr, nullptr,
-                 RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_ERASE);
+                 RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_ERASE |
+                 RDW_UPDATENOW);
 }
 // v2.8.0: trackbars keep the background brush they got from
 // WM_CTLCOLORSTATIC and do not always repaint it on the panel-wide
@@ -16107,12 +17226,9 @@ static BOOL CALLBACK RepaintTrackbarCb(HWND h, LPARAM lp) {
     if (!GetClassNameW(h, cls, 64) ||
         wcscmp(cls, TRACKBAR_CLASSW) != 0)
         return TRUE;
-    if (!IsWindowVisible(h)) return TRUE;
-    RECT r, view, inter;
-    if (g_hContent && GetWindowRect(h, &r) &&
-        GetWindowRect(g_hContent, &view) &&
-        !IntersectRect(&inter, &r, &view))
-        return TRUE;
+    // Every slider, not only visible ones: off-viewport
+    // controls kept stale thumb/focus pixels and showed them
+    // after scrolling (2027-01-01 dots/stripes).
     RedrawWindow(h, nullptr, nullptr,
                  RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
     (*(int*)lp)++;
@@ -16123,8 +17239,10 @@ static void ForceTrackbarRepaint(bool logIt) {
     int n = 0;
     EnumChildWindows(g_hCanvas, RepaintTrackbarCb, (LPARAM)&n);
     if (logIt)
-        Log("theme trackbars repainted n=%d bg=#%02X%02X%02X", n,
-            GetRValue(COL_BG), GetGValue(COL_BG), GetBValue(COL_BG));
+        Log("theme trackbars repainted n=%d bg=#%02X%02X%02X text=#%02X%02X%02X paint=custom", n,
+            GetRValue(COL_BG), GetGValue(COL_BG), GetBValue(COL_BG),
+            GetRValue(COL_TEXT), GetGValue(COL_TEXT),
+            GetBValue(COL_TEXT));
 }
 static void AppearanceSaveIni() {
     IniSetInt("panel", "width", g_panelWidth);
@@ -16133,6 +17251,9 @@ static void AppearanceSaveIni() {
     IniSetInt("appearance", "custom_bg", (int)g_customBg); // v2.8.0
     IniSetInt("appearance", "custom_btn", (int)g_customBtn);
     IniSetInt("appearance", "custom_text", (int)g_customText);
+    IniSetInt("appearance", "start_screen", g_startScreen); // test
+    IniSetInt("appearance", "panel_transparency", g_panelTransparency);
+    IniSetInt("appearance", "header_style", g_headerStyle); // test
 }
 static void AppearanceSyncLabels() {
     wchar_t b[32];
@@ -16143,6 +17264,21 @@ static void AppearanceSyncLabels() {
     }
     for (int i = 0; i < THEME_COUNT; i++)
         if (g_hAppTheme[i]) InvalidateRect(g_hAppTheme[i], nullptr, TRUE);
+    for (int i = 0; i < 2; i++) // test: start screen highlight
+        if (g_hStartScreenBtn[i])
+            InvalidateRect(g_hStartScreenBtn[i], nullptr, TRUE);
+    for (int i = 0; i < 2; i++) // test: header style highlight
+        if (g_hHeaderStyleBtn[i])
+            InvalidateRect(g_hHeaderStyleBtn[i], nullptr, TRUE);
+    if (g_hPanelTransp) {
+        SendMessageW(g_hPanelTransp, TBM_SETPOS, TRUE,
+                     g_panelTransparency);
+        swprintf(b, 32, L"%d%%", g_panelTransparency);
+        if (g_hPanelTranspVal) {
+            SetWindowTextW(g_hPanelTranspVal, b);
+            InvalidateRect(g_hPanelTranspVal, nullptr, TRUE);
+        }
+    }
 }
 static int EffectivePanelWidth() {
     RECT work = PanelWorkArea();
@@ -16166,16 +17302,20 @@ static void DockPanelRight(const char* why) {
     int effW = EffectivePanelWidth();
     int x = (int)work.right - effW;
     if (x < work.left) x = (int)work.left;
-    SetWindowPos(g_hwnd, HWND_TOPMOST, x, work.top, effW,
-                 work.bottom - work.top,
-                 SWP_NOACTIVATE | SWP_NOCOPYBITS);
+    SetLastError(0);
+    BOOL dockOk = SetWindowPos(g_hwnd, HWND_TOPMOST, x, work.top,
+                               effW, work.bottom - work.top,
+                               SWP_NOACTIVATE | SWP_NOCOPYBITS);
+    DWORD dockErr = dockOk ? 0 : GetLastError();
     RECT rc; GetWindowRect(g_hwnd, &rc);
     if (rc.right != work.right || rc.left < work.left) {
         int nx = (int)(rc.left + (work.right - rc.right));
         if (nx < work.left) nx = (int)work.left;
-        SetWindowPos(g_hwnd, HWND_TOPMOST, nx, work.top, effW,
-                     work.bottom - work.top,
-                     SWP_NOACTIVATE | SWP_NOCOPYBITS);
+        SetLastError(0);
+        dockOk = SetWindowPos(g_hwnd, HWND_TOPMOST, nx, work.top,
+                              effW, work.bottom - work.top,
+                              SWP_NOACTIVATE | SWP_NOCOPYBITS);
+        dockErr = dockOk ? 0 : GetLastError();
         GetWindowRect(g_hwnd, &rc);
     }
     UINT dpi = 96;
@@ -16185,10 +17325,10 @@ static void DockPanelRight(const char* why) {
         auto fn = (GetDpiFn)GetProcAddress(u32, "GetDpiForWindow");
         if (fn) dpi = fn(g_hwnd);
     }
-    Log("dock panel (%s): work=%ld,%ld-%ld,%ld panel=%ld,%ld-%ld,%ld effW=%d dpi=%u scale=%u%%",
+    Log("dock panel (%s): work=%ld,%ld-%ld,%ld panel=%ld,%ld-%ld,%ld effW=%d dpi=%u scale=%u%% setWindowPosOk=%d err=%lu",
         why, work.left, work.top, work.right, work.bottom,
         rc.left, rc.top, rc.right, rc.bottom, effW, dpi,
-        dpi * 100 / 96);
+        dpi * 100 / 96, dockOk ? 1 : 0, dockErr);
     docking = false;
 }
 static void ApplyPanelWidthLive() {
@@ -16213,6 +17353,49 @@ static void ToggleSection(int idx) {
             tl.y > g_scrollPos + g_viewH - 48)
             ScrollTo(tl.y - 8);
     }
+}
+// Test (kossmonavt feedback): apply the chosen start screen
+// when the panel opens. Tiles: tiles expanded as the first
+// screen, every other section collapsed into the list below,
+// scroll at top, nav focus on the first tile. Sections: the
+// saved per-section states from ini, exactly as before. The
+// tiles override is NOT written to the sections ini keys, so
+// switching back to Sections restores the user's own layout.
+static void ApplyStartScreen(const char* why) {
+    if (g_sections.empty()) return;
+    if (g_startScreen == 0) { // tiles
+        for (size_t i = 0; i < g_sections.size(); i++)
+            g_sections[i].expanded = (i == 0);
+        ApplyAppearanceLayout();
+        ScrollTo(0);
+        if (g_hTile[0] && IsWindowVisible(g_hTile[0])) {
+            HWND prev = g_navFocus;
+            g_navFocus = g_hTile[0];
+            if (prev && IsWindow(prev))
+                InvalidateRect(prev, nullptr, TRUE);
+            InvalidateRect(g_navFocus, nullptr, TRUE);
+        }
+        Log("start screen applied: tiles (%s)", why);
+    } else { // sections, saved states
+        for (size_t i = 0; i < g_sections.size() &&
+                           i < (size_t)SECTION_COUNT; i++)
+            g_sections[i].expanded =
+                IniGetInt("sections", SECTION_KEYS[i],
+                          g_sectionExpandedInit[i] ? 1 : 0) != 0;
+        ApplyAppearanceLayout();
+        Log("start screen applied: sections (%s)", why);
+    }
+}
+// Test (kossmonavt feedback): header cards vs plain lines.
+// Cards need a taller fixed header (two card rows), so the
+// viewport top moves with the style; sections/scroll below
+// only see a different viewport height, nothing else moves.
+static void ApplyHeaderStyle(const char* why) {
+    g_baseViewTop = g_headerStyle == 0 ? 174 : 138;
+    ApplyAppearanceLayout();
+    RefreshStats(); // card/plain values current at once
+    Log("header style applied: %s viewTop=%d (%s)",
+        g_headerStyle == 0 ? "cards" : "plain", g_viewTop, why);
 }
 static void ApplyThemeLive(int theme) {
     ApplyThemeColors(theme);
@@ -16541,7 +17724,7 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     const int CW = W - 2 * M;         // content width
     // Fixed header: title, mode, live stats.
     int y = 12;
-    MkStatic(hwnd, L"LunaControl v2.10.0", M, y, 280, 30, g_fontTitle);
+    MkStatic(hwnd, L"LunaControl v2.11.0", M, y, 280, 30, g_fontTitle);
     // v2.7.4 self-check error signal in the header, hidden
     // while everything needed works.
     g_hSelfWarn = MkStatic(hwnd, L"", M + 228, y + 4, CW - 228 - 48,
@@ -16550,13 +17733,42 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     ShowWindow(g_hSelfWarn, SW_HIDE);
     MkButton(hwnd, L"✕", IDC_CLOSE, W - M - 40, y, 40, 36);
     y += 38;
+    // Plain header lines (style 1, as before). Created always;
+    // ApplyAppearanceLayout shows cards XOR these lines.
     g_hModeLabel = MkStatic(hwnd, L"Режим: --", M, y, CW, 24, g_fontBold);
-    y += 28;
-    g_hStats1 = MkStatic(hwnd, L"CPU --    GPU --    VR --", M, y, CW, 24, g_font);
-    y += 26;
-    g_hStats2 = MkStatic(hwnd, L"Кулер --    Батарея --", M, y, CW, 24, g_font);
-    y += 34;
-    g_viewTop = y;
+    g_hStats1 = MkStatic(hwnd, L"CPU --    GPU --    VR --", M, y + 28, CW, 24, g_font);
+    g_hStats2 = MkStatic(hwnd, L"Кулер --    Батарея --", M, y + 54, CW, 24, g_font);
+    UnregisterLabel(g_hModeLabel); // dynamic text, own refresh
+    UnregisterLabel(g_hStats1);
+    UnregisterLabel(g_hStats2);
+    // Test header cards (style 0, default): two rows of three
+    // owner-drawn plates in tile style. Row 1 temperatures,
+    // row 2 mode / fan / battery (battery widest, its value
+    // carries percent + state + time). No tab stop: header
+    // info is read-only, stick focus stays on real controls.
+    {
+        const wchar_t* init[6] = {L"CPU/GPU\n--", L"PWR\n--",
+            L"VR\n--", L"Режим\n--", L"Кулер\n--", L"Батарея\n--"};
+        int tw = (CW - 2 * 8) / 3;
+        for (int i = 0; i < 3; i++)
+            g_hHeaderCard[i] = MkStatic(hwnd, init[i],
+                M + i * (tw + 8), y, tw, 54, g_font, SS_OWNERDRAW);
+        int mw = (CW - 2 * 8) * 28 / 100;
+        int fw = (CW - 2 * 8) * 32 / 100;
+        int bw2 = CW - 2 * 8 - mw - fw;
+        g_hHeaderCard[3] = MkStatic(hwnd, init[3], M, y + 62,
+                                    mw, 54, g_font, SS_OWNERDRAW);
+        g_hHeaderCard[4] = MkStatic(hwnd, init[4], M + mw + 8,
+                                    y + 62, fw, 54, g_font,
+                                    SS_OWNERDRAW);
+        g_hHeaderCard[5] = MkStatic(hwnd, init[5],
+            M + mw + fw + 16, y + 62, bw2, 54, g_font,
+            SS_OWNERDRAW);
+        for (int i = 0; i < 6; i++)
+            UnregisterLabel(g_hHeaderCard[i]); // dynamic values
+    }
+    // Cards: 50 + 54 + 8 + 54 + 8 = 174. Plain: 138 as before.
+    g_viewTop = g_headerStyle == 0 ? 174 : 138;
     const int bottomH = 108; // v2.2.6 hint + 3-line status           // hint + status, fixed
     g_viewH = H - g_viewTop - bottomH;
     if (g_viewH < 100) g_viewH = 100;
@@ -16774,9 +17986,11 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     g_hRsrVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24, g_font);
     UnregisterLabel(g_hRsrVal);
     y += 42;
-    g_hRsrHint = MkStatic(c, L"", M, y, CW, 24, g_font);
+    // Test 2027-01-01: multi-line RSR hint (GPU Scaling,
+    // global vs per-game profile, borderless vs exclusive).
+    g_hRsrHint = MkStatic(c, L"", M, y, CW, 110, g_font);
     UnregisterLabel(g_hRsrHint); // dynamic: GfxSyncUi owns it
-    y += 28;
+    y += 114;
     g_hRisEnable = MkCheck(c, L"RIS (Radeon Image Sharpening)", IDC_RIS_ENABLE, M, y, CW);
     y += 40;
     MkStatic(c, L"Резкость RIS", M, y + 6, 110, 24, g_font);
@@ -16922,6 +18136,19 @@ static void BuildLayout(HWND hwnd, int W, int H) {
                                      M + 134 + i * (bw + 6), y, bw, 40);
     }
     y += 48;
+    MkStatic(c, L"Сон контроллеров", M, y, CW, 24, g_fontSection); y += 26;
+    MkStatic(c, L"Через какое время бездействия контроллеры уходят в сон. «Никогда» — не уходить в сон. Текущее значение из контроллера не читается — подсвечено сохранённое в программе.",
+             M, y, CW, 66, g_font); y += 66;
+    {
+        const wchar_t* names[6] = {L"5 мин", L"10 мин", L"15 мин",
+                                   L"30 мин", L"60 мин", L"Никогда"};
+        int bw = (CW - 2 * 6) / 3;
+        for (int i = 0; i < 6; i++)
+            g_hGpSleep[i] = MkButton(c, names[i], IDC_GP_SLEEP0 + i,
+                                     M + (i % 3) * (bw + 6),
+                                     y + (i / 3) * 46, bw, 40);
+        y += 92;
+    }
     MkStatic(c, L"Переназначение кнопок", M, y, CW, 24, g_fontSection); y += 26;
     MkStatic(c, L"Текущие назначения из контроллера не читаются — показаны сохранённые в программе. Стрелки применяют сразу.",
              M, y, CW, 66, g_font); y += 66;
@@ -17245,6 +18472,33 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     g_hAppWidthVal = MkStatic(c, L"--", M + CW - 48, y + 6, 48, 24,
                               g_fontBold);
     y += 42;
+    // Test: panel transparency + start screen choice.
+    MkStatic(c, L"Прозрачность панели", M, y + 6, 150, 24, g_font);
+    g_hPanelTransp = MkSlider(c, IDC_PANEL_TRANSP, M + 154, y,
+                              CW - 154 - 52, 0, 60, g_panelTransparency);
+    g_hPanelTranspVal = MkStatic(c, L"0%", M + CW - 48, y + 6, 48, 24,
+                                 g_fontBold);
+    y += 42;
+    MkStatic(c, L"Стартовый экран", M, y, CW, 24, g_font); y += 26;
+    {
+        int bw = (CW - 8) / 2;
+        g_hStartScreenBtn[0] = MkButton(c, L"Плитки",
+                                        IDC_START_SCREEN0, M, y, bw, 42);
+        g_hStartScreenBtn[1] = MkButton(c, L"Разделы",
+                                        IDC_START_SCREEN0 + 1,
+                                        M + bw + 8, y, bw, 42);
+        y += 54;
+    }
+    MkStatic(c, L"Шапка", M, y, CW, 24, g_font); y += 26;
+    {
+        int bw = (CW - 8) / 2;
+        g_hHeaderStyleBtn[0] = MkButton(c, L"Плашки",
+                                        IDC_HEADER_STYLE0, M, y, bw, 42);
+        g_hHeaderStyleBtn[1] = MkButton(c, L"Обычная",
+                                        IDC_HEADER_STYLE0 + 1,
+                                        M + bw + 8, y, bw, 42);
+        y += 54;
+    }
     MkStatic(c, L"Тема", M, y, CW, 24, g_font); y += 26;
     // v2.8.0 point 8: full palette instead of 10 themes.
     MkButton(c, L"Палитра", IDC_PALETTE, M, y, CW, 44);
@@ -17352,6 +18606,82 @@ static void BuildLayout(HWND hwnd, int W, int H) {
     AppearanceSyncLabels();
     ApplyAppearanceLayout();
 }
+// Test header cards: text is "label\nvalue", updated only
+// when it actually changes so the 1 s stats tick does not
+// repaint six plates every second for nothing.
+static void SetHeaderCard(int idx, const std::wstring& label,
+                          const std::wstring& value) {
+    if (idx < 0 || idx >= 6 || !g_hHeaderCard[idx]) return;
+    std::wstring s = label + L"\n" + value;
+    wchar_t cur[160] = {};
+    GetWindowTextW(g_hHeaderCard[idx], cur, 160);
+    if (s != cur) {
+        SetWindowTextW(g_hHeaderCard[idx], s.c_str());
+        InvalidateRect(g_hHeaderCard[idx], nullptr, TRUE);
+    }
+}
+static bool IsHeaderCard(HWND h) {
+    for (int i = 0; i < 6; i++)
+        if (h == g_hHeaderCard[i]) return true;
+    return false;
+}
+// Card plate in tile style: opaque COL_BTN fill (never the
+// keyed COL_BG, so panel transparency leaves cards solid
+// like buttons and only the gaps between them go see-through),
+// border, muted label line, bold value line. Value font
+// shrinks to fit (battery state text on a narrow panel).
+static void DrawHeaderCard(const DRAWITEMSTRUCT* di) {
+    HDC dc = di->hDC;
+    RECT rc = di->rcItem;
+    FillRect(dc, &rc, PanelBgBrush()); // corners = panel bg
+    COLORREF fill = COL_BTN == COL_BG ? COL_BTN_HI : COL_BTN;
+    if (fill == COL_BG) fill = MixCol(COL_BG, COL_ACCENT, 0.25);
+    HBRUSH br = CreateSolidBrush(fill);
+    HPEN pen = CreatePen(PS_SOLID, 1, COL_BORDER);
+    HGDIOBJ oldBr = SelectObject(dc, br);
+    HGDIOBJ oldPen = SelectObject(dc, pen);
+    RoundRect(dc, rc.left, rc.top, rc.right, rc.bottom, 10, 10);
+    SelectObject(dc, oldBr); SelectObject(dc, oldPen);
+    DeleteObject(br); DeleteObject(pen);
+    wchar_t text[160] = {};
+    GetWindowTextW(di->hwndItem, text, 160);
+    wchar_t* nl = wcschr(text, L'\n');
+    std::wstring label = nl ? std::wstring(text, nl) : text;
+    std::wstring value = nl ? std::wstring(nl + 1) : L"";
+    SetBkMode(dc, TRANSPARENT);
+    int midY = rc.top + (rc.bottom - rc.top) / 2;
+    RECT r1{rc.left + 4, rc.top + 4, rc.right - 4, midY + 2};
+    RECT r2{rc.left + 4, midY, rc.right - 4, rc.bottom - 4};
+    SelectObject(dc, g_font);
+    SetTextColor(dc, COL_MUTED);
+    DrawTextW(dc, label.c_str(), -1, &r1,
+              DT_CENTER | DT_VCENTER | DT_SINGLELINE |
+              DT_END_ELLIPSIS);
+    HFONT useFont = g_fontBold, tmpFont = nullptr;
+    {
+        HGDIOBJ oldF = SelectObject(dc, g_fontBold);
+        SIZE sz{};
+        GetTextExtentPoint32W(dc, value.c_str(),
+                              (int)value.size(), &sz);
+        int avail = (rc.right - rc.left) - 10;
+        if (sz.cx > avail && avail > 20 && sz.cx > 0) {
+            int px = PanelFontPx() * avail / sz.cx;
+            if (px < 9) px = 9;
+            tmpFont = CreateFontW(-px, 0, 0, 0, FW_SEMIBOLD,
+                0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                DEFAULT_PITCH, L"Segoe UI");
+            if (tmpFont) useFont = tmpFont;
+        }
+        SelectObject(dc, oldF);
+    }
+    SelectObject(dc, useFont);
+    SetTextColor(dc, COL_TEXT);
+    DrawTextW(dc, value.c_str(), -1, &r2,
+              DT_CENTER | DT_VCENTER | DT_SINGLELINE |
+              DT_END_ELLIPSIS);
+    if (tmpFont) DeleteObject(tmpFont);
+}
 static void DrawButton(const DRAWITEMSTRUCT* di) {
     HWND h = di->hwndItem;
     int id = GetDlgCtrlID(h);
@@ -17370,6 +18700,8 @@ static void DrawButton(const DRAWITEMSTRUCT* di) {
     }
     if (id >= IDC_GP_LMODE0 && id < IDC_GP_LMODE0 + 4 && id - IDC_GP_LMODE0 + 1 == g_gp.lmode) highlight = true;
     if (id >= IDC_GP_TPVIB0 && id < IDC_GP_TPVIB0 + 4 && id - IDC_GP_TPVIB0 + 1 == g_gp.tpVib) highlight = true;
+    if (id >= IDC_GP_SLEEP0 && id < IDC_GP_SLEEP0 + 6 &&
+        GP_SLEEP_VALUES[id - IDC_GP_SLEEP0] == g_gp.sleepMin) highlight = true;
     if (id >= IDC_FPS0 && id < IDC_FPS0 + 8 &&
         FPS_VALUES[id - IDC_FPS0] == g_fpsLimit) highlight = true;
     if (id >= IDC_OV_LAYOUT0 && id < IDC_OV_LAYOUT0 + 3) {
@@ -17385,6 +18717,10 @@ static void DrawButton(const DRAWITEMSTRUCT* di) {
         id - IDC_OV_STYLE0 == OvCfgCopy().style) highlight = true;
     if (id >= IDC_APP_THEME0 && id < IDC_APP_THEME0 + THEME_COUNT &&
         id - IDC_APP_THEME0 == g_theme) highlight = true;
+    if (id >= IDC_START_SCREEN0 && id < IDC_START_SCREEN0 + 2 &&
+        id - IDC_START_SCREEN0 == g_startScreen) highlight = true;
+    if (id >= IDC_HEADER_STYLE0 && id < IDC_HEADER_STYLE0 + 2 &&
+        id - IDC_HEADER_STYLE0 == g_headerStyle) highlight = true;
     if (id == IDC_LANG_RU && g_lang == 0) highlight = true;
     if (id == IDC_LANG_EN && g_lang == 1) highlight = true;
     if (TileIdActive(id)) highlight = true; // v2.4.8 blue = on
@@ -17488,6 +18824,67 @@ static bool NavXInputConnected() {
     XI_STATE st{};
     return pXInputGetState(0, &st) == ERROR_SUCCESS;
 }
+// ---------- stale RTSS text-slot cleanup ----------
+// The RTSS text panel was removed by Alexander's decision
+// (2027-01-01): the ordinary panel behaviour over exclusive
+// fullscreen is preferred. This only clears a LunaControl slot
+// left behind by that test or a crashed copy, once at startup.
+// It never opens a panel, writes text, or touches a game.
+static void RtssStaleOsdClear(const char* why) {
+    HANDLE h = OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE,
+                                "RTSSSharedMemoryV2");
+    if (!h) return; // RTSS absent: nothing stale to clear
+    uint8_t* base = (uint8_t*)MapViewOfFile(
+        h, FILE_MAP_ALL_ACCESS, 0, 0, 0);
+    if (!base) { CloseHandle(h); return; }
+    auto u32 = [&](size_t off) {
+        uint32_t v; memcpy(&v, base + off, 4); return v;
+    };
+    uint32_t sig = u32(0), version = u32(4);
+    uint32_t entrySize = u32(20), arrOffset = u32(24);
+    uint32_t arrSize = u32(28);
+    bool plausible = sig == 0x52545353u && // 'RTSS'
+        version >= 0x00020000u &&
+        entrySize >= 512 && entrySize <= 4u * 1024 * 1024 &&
+        arrSize >= 2 && arrSize <= 1024 &&
+        arrOffset >= 40 && arrOffset <= 64u * 1024 * 1024;
+    if (plausible) {
+        for (uint32_t i = 1; i < arrSize; i++) {
+            uint8_t* entry = base + arrOffset +
+                             (size_t)i * entrySize;
+            size_t n = 0;
+            while (n < 256 && entry[256 + n]) n++;
+            if (n != 11 || memcmp(entry + 256, "LunaControl", 11))
+                continue;
+            bool locked = true;
+            if (version >= 0x0002000eu) {
+                volatile long* busy =
+                    (volatile long*)(base + 36);
+                locked = _interlockedbittestandset(busy, 0) == 0;
+            }
+            if (locked) {
+                memset(entry, 0, 256);       // szOSD
+                memset(entry + 256, 0, 256); // szOSDOwner
+                if (version >= 0x00020007u &&
+                    entrySize >= 512 + 4096)
+                    memset(entry + 512, 0, 4096); // szOSDEx
+                if (version >= 0x0002000eu)
+                    InterlockedExchange(
+                        (volatile long*)(base + 36), 0);
+                InterlockedIncrement((volatile long*)(base + 32));
+                Log("stale RTSS text slot cleared (%s): slot=%u version=0x%08X",
+                    why, i, version);
+            } else {
+                Log("stale RTSS text slot busy (%s): slot=%u version=0x%08X, left untouched",
+                    why, i, version);
+            }
+            break;
+        }
+    }
+    UnmapViewOfFile(base);
+    CloseHandle(h);
+}
+
 struct NavItem { HWND h; RECT r; bool canvas; };
 static std::vector<NavItem> NavItems() {
     std::vector<NavItem> v;
@@ -17760,7 +19157,7 @@ static void NavPoll() {
         }
         return;
     }
-    if (edge & XI_B) { Log("nav B hide panel"); ShowWindow(g_hwnd, SW_HIDE); return; }
+    if (edge & XI_B) { Log("nav B hide panel"); HidePanelRestoreFg("nav B"); return; }
     if (edge & XI_LB) { NavJumpSection(-1); return; }
     if (edge & XI_RB) { NavJumpSection(1); return; }
     const int DZ = 11468; // 0.35 * 32767
@@ -17790,41 +19187,58 @@ static void NavPoll() {
 // XInput directly still see the pad regardless of focus; blocking
 // that needs a filter driver (HidHide), deliberately not done.
 static void ForcePanelForeground(const char* why) {
-    HWND fg = GetForegroundWindow();
-    DWORD fgTid = fg ? GetWindowThreadProcessId(fg, nullptr) : 0;
-    DWORD myTid = GetCurrentThreadId();
-    bool attached = false;
-    if (fgTid && fgTid != myTid)
-        attached = AttachThreadInput(myTid, fgTid, TRUE) != FALSE;
-    BringWindowToTop(g_hwnd);
-    BOOL ok = SetForegroundWindow(g_hwnd);
-    SetActiveWindow(g_hwnd);
+    HWND fgBefore = GetForegroundWindow();
+    LogWindowSnapshot("panel foreground before", why, fgBefore);
+    bool ok = FocusWindowReliable(g_hwnd, why, true, false);
     if (g_navFocus && IsWindow(g_navFocus) &&
         IsWindowVisible(g_navFocus))
         SetFocus(g_navFocus);
     else
         SetFocus(g_hwnd);
-    if (attached) AttachThreadInput(myTid, fgTid, FALSE);
-    Log("panel foreground (%s): was=%p setOk=%d attached=%d now=%p panel=%p",
-        why, (void*)fg, ok ? 1 : 0, attached ? 1 : 0,
-        (void*)GetForegroundWindow(), (void*)g_hwnd);
+    SyncPanelPlate(why);
+    LogWindowSnapshot("panel foreground after", why,
+                      GetForegroundWindow());
+    if (!ok) ScheduleFocusRetry(g_hwnd, fgBefore, why);
+    else CancelFocusRetry(why);
 }
 static void TogglePanel() {
     if (IsWindowVisible(g_hwnd)) {
         g_profNameEditing = false;
         if (WhatsNewWindowVisible()) WhatsNewCloseWindow("panel hide");
-        ShowWindow(g_hwnd, SW_HIDE);
+        HidePanelRestoreFg("toggle panel");
     } else {
         HWND fg = GetForegroundWindow();
         if (fg && fg != g_hwnd && !IsChild(g_hwnd, fg)) {
             g_lastFg = fg;
-            wchar_t title[128] = {};
-            GetWindowTextW(fg, title, 128);
-            Log("panel open: last foreground hwnd=%p title=%s",
-                (void*)fg, ToUtf8(title).c_str());
         }
+        bool openedOverD3dFullscreen =
+            fg && fg != g_hwnd && !IsChild(g_hwnd, fg) &&
+            strcmp(WindowModeForLog(fg), "d3d-fullscreen") == 0;
+        LogWindowSnapshot("panel open foreground", "toggle panel", fg);
+        ApplyPanelTransparency("panel show ordinary");
         DockPanelRight("panel show"); // v2.6.0
-        ShowWindow(g_hwnd, SW_SHOW);
+        ApplyStartScreen("panel show"); // test
+        // Ordinary panel window: over exclusive fullscreen
+        // the game minimises on focus steal and the close
+        // path restores its focus (Alexander's chosen
+        // behaviour; no RTSS text panel).
+        {
+            LONG_PTR ex = GetWindowLongPtrW(g_hwnd, GWL_EXSTYLE);
+            LONG_PTR nex = ex & ~(LONG_PTR)WS_EX_NOACTIVATE;
+            if (nex != ex) {
+                SetWindowLongPtrW(g_hwnd, GWL_EXSTYLE, nex);
+                SetWindowPos(g_hwnd, nullptr, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
+                             SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            }
+        }
+        BOOL prev = ShowWindow(g_hwnd, SW_SHOW);
+        Log("panel show: showWindowPrev=%d visibleNow=%d foreground=%p exe=%s mode=%s",
+            prev ? 1 : 0, IsWindowVisible(g_hwnd) ? 1 : 0,
+            (void*)GetForegroundWindow(),
+            ToUtf8(WindowExeForLog(GetForegroundWindow()).c_str()).c_str(),
+            WindowModeForLog(GetForegroundWindow()));
+        OvReassertTopmost("panel open");
         ForcePanelForeground("toggle panel");
         RedrawWindow(g_hwnd, nullptr, nullptr,
                      RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
@@ -17840,6 +19254,8 @@ static void TogglePanel() {
         RefreshSessionsUi();
             OvRefreshUi();
         TilesRefresh(); // v2.4.8 state on panel open
+        if (openedOverD3dFullscreen)
+            SetStatus(T(L"Exclusive fullscreen: игра свёрнута. Безрамочный режим — панель поверх игры, но RSR профиля может мигать; без мигания надёжнее FSR игры."));
         if (g_whatsNewPending)
             WhatsNewMaybeShowAfterUpdate("panel show");
     }
@@ -17863,6 +19279,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_TIMER:
+            if (wp == 17) { FocusRetryTick(); return 0; } // test: fullscreen focus retry
             if (wp == 16) { VibPreviewTick(); return 0; } // v2.9.0
             if (wp == 9) { NavPoll(); return 0; }
             if (wp == 11) { // v1.9.2 macro recording 10 s cap
@@ -17879,6 +19296,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 return 0;
             }
             if (wp == 1) { // 1 s stats
+                GpSleepPeriodicTick(); // saved "never" refresh, gated inside
                 if (IsWindowVisible(hwnd)) RefreshStats();
                 else OvUpdateWmiCache();
             } else if (wp == 3) { // throttled brightness apply
@@ -17905,6 +19323,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 KillTimer(hwnd, 15);
                 DockPanelRight("display settle");
                 if (g_ovHwnd) PostMessageW(g_ovHwnd, WM_OV_APPLY, 0, 0);
+                if (IsWindowVisible(hwnd))
+                    ForcePanelForeground("display settle");
             } else if (wp == 4) { // debounced WM_DISPLAYCHANGE
                 KillTimer(hwnd, 4);
                 int w = 0, h = 0, hz = 0;
@@ -17923,6 +19343,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 DockPanelRight(changed ? "display change"
                                        : "display change (mode already stored)");
                 if (g_ovHwnd) PostMessageW(g_ovHwnd, WM_OV_APPLY, 0, 0);
+                if (IsWindowVisible(hwnd))
+                    ForcePanelForeground("display change");
                 // DPI/work area can settle after the mode does;
                 // one more pass 1.5 s later, cheap and idempotent.
                 SetTimer(hwnd, 15, 1500, nullptr);
@@ -17971,6 +19393,13 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == 1) DockPanelRight("selfcheck");
             SelfCheckRefreshUi();
             SelfCheckSignal(); // v2.7.4 no-op until check done
+            return 0;
+        case WM_APP_SLEEP_REAPPLY: // wp: 1 reopen, 2 wake
+            InterlockedExchange(&g_gpSleepReapplyPending, 0);
+            // Wake always rewrites (sleep may have reset the
+            // setting); a plain reopen dedups vs startup.
+            // No status line: this must not spam the footer.
+            GpApplySavedSleep("reconnect", wp == 2);
             return 0;
         case WM_APP_UPDATE:
             OnUpdateResult((int)wp);
@@ -18041,7 +19470,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_TILE_PREV: TileCycleFunc(g_tileSel, -1); break;
                 case IDC_TILE_NEXT: TileCycleFunc(g_tileSel, +1); break;
                 case IDC_TILE_REMOVE: TileRemoveClicked(); break;
-                case IDC_CLOSE: ShowWindow(hwnd, SW_HIDE); break;
+                case IDC_CLOSE: HidePanelRestoreFg("close button"); break;
                 case IDC_MODE_QUIET: ApplyMode(MODE_QUIET); break;
                 case IDC_MODE_BALANCED: ApplyMode(MODE_BALANCED); break;
                 case IDC_MODE_PERF: ApplyMode(MODE_PERF); break;
@@ -18218,6 +19647,29 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_OV_PALETTE0 + 2: case IDC_OV_PALETTE0 + 3:
                 case IDC_OV_PALETTE0 + 4:
                     OvSetPalette(id - IDC_OV_PALETTE0); break;
+                case IDC_START_SCREEN0: case IDC_START_SCREEN0 + 1: {
+                    g_startScreen = id - IDC_START_SCREEN0;
+                    AppearanceSaveIni();
+                    AppearanceSyncLabels();
+                    Log("start screen setting -> %s",
+                        g_startScreen == 0 ? "tiles" : "sections");
+                    SetStatus(T(g_startScreen == 0
+                        ? L"Стартовый экран: плитки (при открытии панели)"
+                        : L"Стартовый экран: разделы (как раньше)"));
+                    break;
+                }
+                case IDC_HEADER_STYLE0: case IDC_HEADER_STYLE0 + 1: {
+                    g_headerStyle = id - IDC_HEADER_STYLE0;
+                    AppearanceSaveIni();
+                    AppearanceSyncLabels();
+                    Log("header style setting -> %s",
+                        g_headerStyle == 0 ? "cards" : "plain");
+                    ApplyHeaderStyle("setting");
+                    SetStatus(T(g_headerStyle == 0
+                        ? L"Шапка: плашки"
+                        : L"Шапка: обычная (как раньше)"));
+                    break;
+                }
                 case IDC_PALETTE: TogglePaletteWindow(); break;
                 case IDC_PALETTE_RESET: PaletteResetDefault(); break;
                 case IDC_PROF_ADD: ProfileAddClicked(); break;
@@ -18382,6 +19834,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_GP_TPVIB0: case IDC_GP_TPVIB0 + 1:
                 case IDC_GP_TPVIB0 + 2: case IDC_GP_TPVIB0 + 3:
                     GpApplyTpVib(id - IDC_GP_TPVIB0 + 1); break;
+                case IDC_GP_SLEEP0: case IDC_GP_SLEEP0 + 1:
+                case IDC_GP_SLEEP0 + 2: case IDC_GP_SLEEP0 + 3:
+                case IDC_GP_SLEEP0 + 4: case IDC_GP_SLEEP0 + 5:
+                    GpApplySleep(GP_SLEEP_VALUES[id - IDC_GP_SLEEP0]);
+                    break;
                 case IDC_GP_REMAP_PREV0: case IDC_GP_REMAP_PREV0 + 1:
                 case IDC_GP_REMAP_PREV0 + 2: case IDC_GP_REMAP_PREV0 + 3:
                 case IDC_GP_REMAP_PREV0 + 4:
@@ -18774,6 +20231,20 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 OvSetFontSize(SliderVal(g_hOvFont));
             } else if (ctrl == g_hOvBgTransp) {
                 OvSetBgTransparency(SliderVal(g_hOvBgTransp));
+            } else if (ctrl == g_hPanelTransp) {
+                g_panelTransparency = SliderVal(g_hPanelTransp);
+                if (g_hPanelTranspVal) {
+                    wchar_t b[16];
+                    swprintf(b, 16, L"%d%%", g_panelTransparency);
+                    SetWindowTextW(g_hPanelTranspVal, b);
+                    InvalidateRect(g_hPanelTranspVal, nullptr, TRUE);
+                }
+                ApplyPanelTransparency("slider"); // live, also mid-drag
+                wchar_t b[64];
+                swprintf(b, 64, T(L"Прозрачность панели: %d%%"),
+                         g_panelTransparency);
+                SetStatus(b);
+                if (LOWORD(wp) != TB_THUMBTRACK) AppearanceSaveIni();
             } else if (ctrl == g_hAppWidth) {
                 g_panelWidth = SliderVal(g_hAppWidth);
                 AppearanceSyncLabels();
@@ -18903,9 +20374,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                          RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
             return 0;
         }
-        case WM_DRAWITEM:
-            DrawButton((const DRAWITEMSTRUCT*)lp);
+        case WM_DRAWITEM: {
+            const DRAWITEMSTRUCT* di = (const DRAWITEMSTRUCT*)lp;
+            if (IsHeaderCard(di->hwndItem)) DrawHeaderCard(di);
+            else DrawButton(di);
             return TRUE;
+        }
         case WM_CTLCOLORSTATIC:
         case WM_CTLCOLORBTN:
         case WM_CTLCOLOREDIT: {
@@ -18924,7 +20398,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             // glass still shows between controls.
             SetBkMode(dc, OPAQUE);
             SetBkColor(dc, COL_BG);
-            return (LRESULT)g_brBg;
+            // Stock DC_BRUSH, never a deletable brush object:
+            // controls cache the returned handle, and palette
+            // changes delete the old g_brBg (black slider rects,
+            // 2027-01-01). Color is set per paint, always current.
+            SetDCBrushColor(dc, COL_BG);
+            return (LRESULT)GetStockObject(DC_BRUSH);
         }
         case WM_ERASEBKGND: {
             RECT rc; GetClientRect(hwnd, &rc);
@@ -18940,11 +20419,19 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_SHOWWINDOW: // v2.9.0: no preview buzz behind a hidden panel
             if (!wp) VibPreviewStop("panel hidden");
+            SyncPanelPlate("showwindow", wp ? 1 : 0); // test: bg plate
+            return DefWindowProcW(hwnd, msg, wp, lp);
+        case WM_WINDOWPOSCHANGED: // test: keep bg plate glued
+            SyncPanelPlate("poschanged");
+            return DefWindowProcW(hwnd, msg, wp, lp);
+        case WM_MOUSEACTIVATE:
             return DefWindowProcW(hwnd, msg, wp, lp);
         case WM_CLOSE:
-            if (!g_quitting) { ShowWindow(hwnd, SW_HIDE); return 0; }
+            if (!g_quitting) { HidePanelRestoreFg("WM_CLOSE"); return 0; }
             MacroHoldReleaseAll(3, "quit");
             DestroyWindow(hwnd);
+            return 0;
+        case WM_ENDSESSION:
             return 0;
         case WM_DESTROY:
             MacroHoldReleaseAll(3, "quit");
@@ -19021,7 +20508,8 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     // Log (append, beside exe).
     std::wstring logPath = ExeDir() + L"\\lunacontrol.log";
     g_log = _wfopen(logPath.c_str(), L"ab");
-    Log("=== LunaControl v2.10.0 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
+    Log("=== LunaControl v2.11.0 start (admin=%d) ===", IsUserAnAdmin() ? 1 : 0);
+    RtssStaleOsdClear("startup"); // removed RTSS panel leftovers only
     if (restartAdmin)
         Log("restart as admin: took over from the unelevated copy");
     if (elevationDeclined)
@@ -19094,6 +20582,23 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     }
     g_theme = (int)GetPrivateProfileIntW(L"appearance", L"theme", 0, iniPath.c_str());
     if (g_theme < 0 || g_theme > 10) g_theme = 0;
+    // Test: start screen + panel transparency. Absent keys:
+    // tiles first (new default being evaluated), opaque panel.
+    g_startScreen = (int)GetPrivateProfileIntW(
+        L"appearance", L"start_screen", 0, iniPath.c_str());
+    if (g_startScreen < 0 || g_startScreen > 1) g_startScreen = 0;
+    g_panelTransparency = (int)GetPrivateProfileIntW(
+        L"appearance", L"panel_transparency", 0, iniPath.c_str());
+    if (g_panelTransparency < 0) g_panelTransparency = 0;
+    if (g_panelTransparency > 60) g_panelTransparency = 60;
+    // Test: header cards default, plain lines as the choice.
+    g_headerStyle = (int)GetPrivateProfileIntW(
+        L"appearance", L"header_style", 0, iniPath.c_str());
+    if (g_headerStyle < 0 || g_headerStyle > 1) g_headerStyle = 0;
+    Log("ini: start_screen=%s panel_transparency=%d%% header_style=%s",
+        g_startScreen == 0 ? "tiles" : "sections",
+        g_panelTransparency,
+        g_headerStyle == 0 ? "cards" : "plain");
     ApplyThemeColors(g_theme);
     Log("ini: width=%d start_hidden=%d theme=%d panel_scale=%d (fixed)",
         g_panelWidth, startHidden, g_theme, g_panelScale);
@@ -19216,6 +20721,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
                                    iniPath.c_str()))
         CheckUpdates(false);
     WheelHookInstall(); // v2.4.9 wheel by cursor, not focus
+    ApplyStartScreen("startup"); // test
     ShowWindow(g_hwnd, startHidden ? SW_HIDE : SW_SHOW);
     if (!startHidden) ForcePanelForeground("startup");
     UpdateWindow(g_hwnd);
@@ -19239,7 +20745,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
                 Log("Esc exit profile name editing");
                 continue;
             }
-            ShowWindow(g_hwnd, SW_HIDE);
+            HidePanelRestoreFg("Esc");
             continue;
         }
         if (msg.message == WM_KEYDOWN && msg.wParam == VK_RETURN &&

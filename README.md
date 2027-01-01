@@ -6,8 +6,7 @@ A lightweight native Windows control panel for the **Lenovo Legion Go (first
 generation)** — a single-exe alternative to Legion Space and GoTweaks.
 English UI by default, Russian switchable in Appearance.
 
-Tested on a Lenovo Legion Go (1st gen) running Windows 11 Home.
-Other Windows editions and custom builds may behave differently.
+Tested on a Lenovo Legion Go (1st gen) running Windows 11 Home. Other Windows editions and custom builds may behave differently.
 
 ## Screenshots
 
@@ -23,6 +22,74 @@ Other Windows editions and custom builds may behave differently.
     <td align="center"><img src="docs/screenshots/gamepad.png" width="260" alt="Gamepad settings"><br>Gamepad: vibration, lighting, remap</td>
   </tr>
 </table>
+
+## What's new in v2.11.0 (from v2.10.0):
+- Start screen Tiles / Sections in Appearance: Tiles opens the
+  panel with the tile section expanded first and the other
+  sections collapsed below; Sections keeps the previous
+  behaviour and your saved section states. Tiles is the
+  default, including with an old ini without the new key
+  ([appearance] start_screen).
+- Panel transparency 0-60% in Appearance: only the panel
+  background goes translucent; text, buttons, sliders and
+  header cards stay fully opaque and sharp at any value,
+  including on a white background. 0% (opaque, as before) by
+  default ([appearance] panel_transparency).
+- Header cards: CPU/GPU, PWR and VR on the top row, Mode, Fan
+  and Battery below, with the same honest labels as v2.10.0.
+  Appearance switches Header between Cards (default, also with
+  an old ini) and Plain, the previous lines ([appearance]
+  header_style).
+- Tile picker order: all eight profiles now sit together in
+  the tile function list (Profile 1-8 in a row). Saved tiles
+  reference functions by stable ini keys (profile1..profile8
+  and so on), not by list position, so existing tiles keep
+  their functions and no ini migration is needed.
+- Controller sleep in the Gamepad section: 5 / 10 / 15 / 30 /
+  60 minutes of idle time, or Never. Honestly: the current
+  value cannot be read back from the controllers, so the
+  highlighted button is the value saved in the program
+  ([gamepad] sleep_min, written only after a successful write
+  to both controllers).
+- Self-check and sleeping controllers: controllers that are
+  open but idle/asleep are now a warning ("controllers
+  asleep/idle - press a button on the pad"), not a failure
+  with an error badge; a real failure remains only when the
+  HID devices do not open at all. The status line at the
+  bottom follows the latest self-check result, and the header
+  error badge clears after a clean run.
+- Update check under the GitHub rate limit: an HTTP 403 rate-
+  limit reply is shown as a temporary GitHub limit, not as a
+  broken check, and the automatic startup check stays quiet.
+  Repeat checks use an ETag and a cache of the last result in
+  lunacontrol.ini [update], so an unchanged release answers
+  304 and does not burn the API limit. Under the limit the
+  latest version is also detected without the API via the
+  releases-page redirect and reported honestly; downloading
+  still waits for the API answer, because asset size and
+  sha256 are taken only from there.
+- Honest RSR and fullscreen hints: RSR from the panel is
+  global, a per-game profile in AMD Adrenalin overrides it,
+  and GPU Scaling must be on; the hint in Display & Sound says
+  so. In exclusive fullscreen the game minimises when the
+  panel opens and returns to fullscreen when the panel closes,
+  with focus handed back, and the status line says so plainly.
+  For stable operation, the game's built-in FSR in borderless
+  mode is recommended. RSR tests were performed on AMD
+  Adrenalin 25.30.44. No DLL is injected into the game.
+- Lossless Scaling is excluded from game sessions and the
+  overlay: a session no longer starts on losslessscaling.exe
+  or switches to it, and overlay FPS/frametime are not taken
+  from it. Lossless Scaling is a paid program on Steam and is
+  not available in every region, so it is only a
+  recommendation for borderless upscaling with the panel over
+  the game, never a requirement.
+- Slider and repaint fixes: sliders draw their full track with
+  a clear thumb and focus frame, and moving sliders or
+  changing colours/transparency no longer leaves dots and
+  stripes of the previous position behind.
+- When updating, replace only LunaControl.exe; your
+  lunacontrol.ini is never touched.
 
 ## What's new in v2.10.0 (from v2.9.0):
 - Macro "Hold key" mode for push-to-talk:
@@ -1172,7 +1239,9 @@ Other Windows editions and custom builds may behave differently.
   triggered directly from Y1/Y2/Y3/M2/M3
   HID button bits), stick cursor (one stick drives the cursor,
   LT/RT mouse clicks), dead zones, calibration (sticks/triggers),
-  button/stick test,
+  button/stick test, controller sleep timer
+  (5/10/15/30/60 min or Never, no readback -- the saved value
+  is highlighted),
   Legion L/R short + long press. Note: on the tested device the firmware
   ignores extra-button remapping to plain gamepad/key/mouse actions;
   macros work via direct button reading while LunaControl runs
@@ -1183,6 +1252,15 @@ Other Windows editions and custom builds may behave differently.
   by themselves
 - Up to 8 profiles with names, added/removed like tiles, auto-profile
   per game, save/restore all settings, export/import settings as one file
+- Start screen Tiles / Sections, panel background transparency
+  0-60% (text and controls stay opaque), header as info cards
+  (CPU/GPU, PWR, VR, Mode, Fan, Battery) or plain lines --
+  all in Appearance, tiles + cards by default
+- RSR / RIS from the panel via AMD ADLX with driver readback.
+  Honestly: RSR needs GPU Scaling in AMD Adrenalin, panel RSR
+  is global and a per-game Adrenalin profile overrides it; in
+  exclusive fullscreen the game minimises while the panel is
+  open. No DLL is injected into the game
 - Collapsible section panel (accordion), gamepad stick navigation
   (A select, B back, LB/RB sections), full per-element color palette
   with live preview and default-color reset, tray icon
@@ -1213,6 +1291,13 @@ Hotkeys: `Ctrl+Alt+C` panel, `Ctrl+Alt+O` overlay layout, `Ctrl+Alt+Q` quit,
   RTSS is installed/running and has an "Install RTSS" / "Start RTSS"
   button (official guru3d page, waits for the install, launches RTSS
   and verifies shared memory).
+
+- **Lossless Scaling** (Steam) -- **optional, paid, and not
+  available in every region**. Only a recommendation for
+  borderless upscaling with the panel over the game; the
+  game's built-in FSR in borderless mode does the same job
+  where available. LunaControl excludes Lossless Scaling
+  from game sessions and the overlay either way.
 
 ## Build
 
